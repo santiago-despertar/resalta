@@ -311,7 +311,7 @@
   "busquedas": 27100,
   "dificultad": 17,
   "slug": "tipo-de-rostro",
-  "estado": "pendiente"
+  "estado": "escrito"
  },
  {
   "n": 28,
@@ -322,7 +322,7 @@
   "busquedas": 12100,
   "dificultad": 12,
   "slug": "tipos-de-nariz",
-  "estado": "pendiente"
+  "estado": "escrito"
  },
  {
   "n": 29,
@@ -333,7 +333,7 @@
   "busquedas": 9900,
   "dificultad": 18,
   "slug": "tipos-de-ojos",
-  "estado": "pendiente",
+  "estado": "escrito",
   "tipo": "long tail",
   "mercado_busquedas": "MX"
  },
