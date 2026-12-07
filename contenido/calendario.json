@@ -346,7 +346,7 @@
   "busquedas": 1300,
   "dificultad": 7,
   "slug": "a-que-famoso-me-parezco",
-  "estado": "pendiente",
+  "estado": "escrito",
   "tipo": "long tail",
   "mercado_busquedas": "MX",
   "nota": "Página puente hacia la herramienta de parecido con famosos cuando exista; mientras, CTA a la calificación gratis."
@@ -360,7 +360,7 @@
   "busquedas": 3600,
   "dificultad": 12,
   "slug": "foxy-eyes",
-  "estado": "pendiente",
+  "estado": "escrito",
   "tipo": "long tail",
   "mercado_busquedas": "MX"
  },
@@ -373,7 +373,7 @@
   "busquedas": 14800,
   "dificultad": 14,
   "slug": "como-quitar-las-ojeras",
-  "estado": "pendiente"
+  "estado": "escrito"
  },
  {
   "n": 33,
@@ -384,7 +384,7 @@
   "busquedas": 14800,
   "dificultad": 14,
   "slug": "comisura-de-los-labios",
-  "estado": "pendiente"
+  "estado": "escrito"
  },
  {
   "n": 34,
@@ -928,7 +928,7 @@
  },
  {
   "n": 82,
-  "fecha": "2027-02-03",
+  "fecha": "2027-02-02",
   "keyword": "peinados para cara redonda",
   "titulo": "Peinados para cara redonda que alargan el rostro",
   "pilar": "Barba, pelo y lentes",
@@ -942,7 +942,7 @@
  },
  {
   "n": 83,
-  "fecha": "2027-02-04",
+  "fecha": "2027-02-03",
   "keyword": "entradas cabello",
   "titulo": "Entradas en el cabello: qué hacer y qué corte te favorece",
   "pilar": "Barba, pelo y lentes",
@@ -953,7 +953,7 @@
  },
  {
   "n": 84,
-  "fecha": "2027-02-05",
+  "fecha": "2027-02-04",
   "keyword": "relleno de ojeras",
   "titulo": "Relleno de ojeras con ácido hialurónico: para quién sí",
   "pilar": "Procedimientos",
@@ -964,7 +964,7 @@
  },
  {
   "n": 85,
-  "fecha": "2027-02-06",
+  "fecha": "2027-02-05",
   "keyword": "mewing que es",
   "titulo": "Qué es el mewing y de dónde salió",
   "pilar": "Looksmaxxing",
@@ -975,7 +975,7 @@
  },
  {
   "n": 86,
-  "fecha": "2027-02-07",
+  "fecha": "2027-02-06",
   "keyword": "laminado de cejas desventajas",
   "titulo": "Desventajas del laminado de cejas",
   "pilar": "Ojos y cejas",
@@ -986,7 +986,7 @@
  },
  {
   "n": 87,
-  "fecha": "2027-02-08",
+  "fecha": "2027-02-07",
   "keyword": "danna paola antes y después",
   "titulo": "Danna Paola antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -1000,7 +1000,7 @@
  },
  {
   "n": 88,
-  "fecha": "2027-02-09",
+  "fecha": "2027-02-08",
   "keyword": "kenia os antes y después",
   "titulo": "Kenia Os antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -1014,7 +1014,7 @@
  },
  {
   "n": 90,
-  "fecha": "2027-02-11",
+  "fecha": "2027-02-09",
   "keyword": "verano suave colorimetría",
   "titulo": "Verano suave: paleta y cómo combinarla",
   "pilar": "Colorimetría",
@@ -1028,7 +1028,7 @@
  },
  {
   "n": 91,
-  "fecha": "2027-02-12",
+  "fecha": "2027-02-10",
   "keyword": "forma de las cejas",
   "titulo": "Cómo encontrar la forma de cejas ideal para tu cara",
   "pilar": "Ojos y cejas",
@@ -1039,7 +1039,7 @@
  },
  {
   "n": 92,
-  "fecha": "2027-02-13",
+  "fecha": "2027-02-11",
   "keyword": "cantopexia",
   "titulo": "Cantopexia: qué es, para quién y resultados",
   "pilar": "Procedimientos",
@@ -1052,7 +1052,7 @@
  },
  {
   "n": 93,
-  "fecha": "2027-02-14",
+  "fecha": "2027-02-12",
   "keyword": "aumento de labios",
   "titulo": "Aumento de labios: opciones, precio y duración",
   "pilar": "Procedimientos",
@@ -1063,7 +1063,7 @@
  },
  {
   "n": 94,
-  "fecha": "2027-02-15",
+  "fecha": "2027-02-13",
   "keyword": "manchas en la cara",
   "titulo": "Manchas en la cara: tipos, causas y qué funciona",
   "pilar": "Piel y envejecimiento",
@@ -1074,7 +1074,7 @@
  },
  {
   "n": 95,
-  "fecha": "2027-02-16",
+  "fecha": "2027-02-14",
   "keyword": "rinoplastia ultrasónica",
   "titulo": "Rinoplastia ultrasónica: ventajas y diferencias",
   "pilar": "Nariz",
@@ -1085,7 +1085,7 @@
  },
  {
   "n": 96,
-  "fecha": "2027-02-17",
+  "fecha": "2027-02-15",
   "keyword": "lentes para cara redonda mujer",
   "titulo": "Lentes para cara redonda en mujeres",
   "pilar": "Barba, pelo y lentes",
@@ -1096,7 +1096,7 @@
  },
  {
   "n": 97,
-  "fecha": "2027-02-18",
+  "fecha": "2027-02-16",
   "keyword": "eiza gonzález antes y después",
   "titulo": "Eiza González antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -1110,7 +1110,7 @@
  },
  {
   "n": 98,
-  "fecha": "2027-02-19",
+  "fecha": "2027-02-17",
   "keyword": "lentes para cara redonda hombre",
   "titulo": "Lentes para cara redonda en hombres",
   "pilar": "Barba, pelo y lentes",
@@ -1121,7 +1121,7 @@
  },
  {
   "n": 99,
-  "fecha": "2027-02-20",
+  "fecha": "2027-02-18",
   "keyword": "mandíbula tipo 3",
   "titulo": "Mandíbula clase 3: qué es y cómo afecta tu perfil",
   "pilar": "Mandíbula y perfil",
@@ -1132,7 +1132,7 @@
  },
  {
   "n": 100,
-  "fecha": "2027-02-21",
+  "fecha": "2027-02-19",
   "keyword": "exfoliante para labios",
   "titulo": "Exfoliante para labios: cómo hacerlo y cada cuánto",
   "pilar": "Labios y sonrisa",
@@ -1143,7 +1143,7 @@
  },
  {
   "n": 101,
-  "fecha": "2027-02-22",
+  "fecha": "2027-02-20",
   "keyword": "mentón retraido",
   "titulo": "Mentón retraído: cómo se ve y cómo se corrige",
   "pilar": "Mandíbula y perfil",
@@ -1154,7 +1154,7 @@
  },
  {
   "n": 102,
-  "fecha": "2027-02-23",
+  "fecha": "2027-02-21",
   "keyword": "dimorfismo sexual",
   "titulo": "Dimorfismo sexual en la cara: qué rasgos se ven más masculinos o femeninos",
   "pilar": "Armonía y medidas",
@@ -1167,7 +1167,7 @@
  },
  {
   "n": 103,
-  "fecha": "2027-02-24",
+  "fecha": "2027-02-22",
   "keyword": "ácido hialurónico labios precio",
   "titulo": "¿Cuánto cuesta el ácido hialurónico en labios?",
   "pilar": "Procedimientos",
@@ -1178,7 +1178,7 @@
  },
  {
   "n": 104,
-  "fecha": "2027-02-25",
+  "fecha": "2027-02-23",
   "keyword": "diseño de cejas para hombre",
   "titulo": "Diseño de cejas para hombre sin que se note",
   "pilar": "Ojos y cejas",
@@ -1189,7 +1189,7 @@
  },
  {
   "n": 105,
-  "fecha": "2027-02-26",
+  "fecha": "2027-02-24",
   "keyword": "qué son los pómulos",
   "titulo": "Qué son los pómulos y cómo cambian tu cara con los años",
   "pilar": "Armonía y medidas",
@@ -1200,7 +1200,7 @@
  },
  {
   "n": 106,
-  "fecha": "2027-02-27",
+  "fecha": "2027-02-25",
   "keyword": "blefaroplastia sin cirugía",
   "titulo": "Blefaroplastia sin cirugía: opciones y qué esperar",
   "pilar": "Procedimientos",
@@ -1213,7 +1213,7 @@
  },
  {
   "n": 107,
-  "fecha": "2027-02-28",
+  "fecha": "2027-02-26",
   "keyword": "cejas de hombre",
   "titulo": "Cejas de hombre: cómo arreglarlas sin exagerar",
   "pilar": "Ojos y cejas",
@@ -1224,7 +1224,7 @@
  },
  {
   "n": 108,
-  "fecha": "2027-03-01",
+  "fecha": "2027-02-27",
   "keyword": "labios resecos",
   "titulo": "Labios resecos: por qué pasa y cómo cuidarlos",
   "pilar": "Labios y sonrisa",
@@ -1235,7 +1235,7 @@
  },
  {
   "n": 109,
-  "fecha": "2027-03-02",
+  "fecha": "2027-02-28",
   "keyword": "otoño suave colorimetría",
   "titulo": "Otoño suave: paleta, rasgos y ejemplos",
   "pilar": "Colorimetría",
@@ -1249,7 +1249,7 @@
  },
  {
   "n": 110,
-  "fecha": "2027-03-03",
+  "fecha": "2027-03-01",
   "keyword": "tipos de mandíbula",
   "titulo": "Tipos de mandíbula y cómo cambian la forma de tu cara",
   "pilar": "Mandíbula y perfil",
@@ -1260,7 +1260,7 @@
  },
  {
   "n": 111,
-  "fecha": "2027-03-04",
+  "fecha": "2027-03-02",
   "keyword": "filtrum",
   "titulo": "Filtrum: qué es, cómo se mide y qué proporción se ve más armónica",
   "pilar": "Medidas",
@@ -1274,7 +1274,7 @@
  },
  {
   "n": 112,
-  "fecha": "2027-03-05",
+  "fecha": "2027-03-03",
   "keyword": "biopolimeros en labios",
   "titulo": "Biopolímeros en labios: por qué evitarlos",
   "pilar": "Procedimientos",
@@ -1285,7 +1285,7 @@
  },
  {
   "n": 113,
-  "fecha": "2027-03-06",
+  "fecha": "2027-03-04",
   "keyword": "labios carnosos",
   "titulo": "Labios carnosos: cómo conseguirlos de forma natural",
   "pilar": "Labios y sonrisa",
@@ -1296,7 +1296,7 @@
  },
  {
   "n": 114,
-  "fecha": "2027-03-07",
+  "fecha": "2027-03-05",
   "keyword": "colorimetría ropa",
   "titulo": "Colorimetría en la ropa: cómo elegir colores que te favorecen",
   "pilar": "Colorimetría",
@@ -1310,7 +1310,7 @@
  },
  {
   "n": 115,
-  "fecha": "2027-03-08",
+  "fecha": "2027-03-06",
   "keyword": "cuanto tarda en crecer las cejas",
   "titulo": "¿Cuánto tardan en crecer las cejas?",
   "pilar": "Ojos y cejas",
@@ -1321,7 +1321,7 @@
  },
  {
   "n": 116,
-  "fecha": "2027-03-09",
+  "fecha": "2027-03-07",
   "keyword": "manchas en la cara rojas",
   "titulo": "Manchas rojas en la cara: causas comunes",
   "pilar": "Piel y envejecimiento",
@@ -1332,7 +1332,7 @@
  },
  {
   "n": 117,
-  "fecha": "2027-03-10",
+  "fecha": "2027-03-08",
   "keyword": "corte bob para cara redonda y cachetona",
   "titulo": "Corte bob para cara redonda y mejillas llenas: cómo pedirlo",
   "pilar": "Barba, pelo y lentes",
@@ -1346,7 +1346,7 @@
  },
  {
   "n": 118,
-  "fecha": "2027-03-11",
+  "fecha": "2027-03-09",
   "keyword": "pómulos altos",
   "titulo": "Pómulos altos: cómo se mide su altura y por qué destacan",
   "pilar": "Medidas",
@@ -1360,7 +1360,7 @@
  },
  {
   "n": 119,
-  "fecha": "2027-03-12",
+  "fecha": "2027-03-10",
   "keyword": "acido hialuronico en labios",
   "titulo": "Ácido hialurónico en labios: lo que debes saber",
   "pilar": "Procedimientos",
@@ -1371,7 +1371,7 @@
  },
  {
   "n": 120,
-  "fecha": "2027-03-13",
+  "fecha": "2027-03-11",
   "keyword": "porque mis labios tienen dos colores",
   "titulo": "Labios de dos tonos: por qué pasa y qué hacer",
   "pilar": "Labios y sonrisa",
@@ -1382,7 +1382,7 @@
  },
  {
   "n": 121,
-  "fecha": "2027-03-14",
+  "fecha": "2027-03-12",
   "keyword": "perfil facial",
   "titulo": "Perfil facial: qué es y cómo se evalúa",
   "pilar": "Mandíbula y perfil",
@@ -1393,7 +1393,7 @@
  },
  {
   "n": 122,
-  "fecha": "2027-03-15",
+  "fecha": "2027-03-13",
   "keyword": "hipoplasia maxilar",
   "titulo": "Hipoplasia maxilar: cómo afecta la cara y opciones",
   "pilar": "Mandíbula y perfil",
@@ -1406,7 +1406,7 @@
  },
  {
   "n": 123,
-  "fecha": "2027-03-16",
+  "fecha": "2027-03-14",
   "keyword": "carillas dentales precio",
   "titulo": "Carillas dentales: cuánto cuestan",
   "pilar": "Labios y sonrisa",
@@ -1417,7 +1417,7 @@
  },
  {
   "n": 124,
-  "fecha": "2027-03-17",
+  "fecha": "2027-03-15",
   "keyword": "subtono de piel",
   "titulo": "Subtono de piel: cómo saber si eres frío, cálido o neutro",
   "pilar": "Colorimetría",
@@ -1431,7 +1431,7 @@
  },
  {
   "n": 125,
-  "fecha": "2027-03-18",
+  "fecha": "2027-03-16",
   "keyword": "mandíbula definida",
   "titulo": "Cómo tener una mandíbula más definida sin cirugía",
   "pilar": "Mandíbula y perfil",
@@ -1442,7 +1442,7 @@
  },
  {
   "n": 126,
-  "fecha": "2027-03-19",
+  "fecha": "2027-03-17",
   "keyword": "visagismo de cejas",
   "titulo": "Visagismo de cejas: qué es y cómo funciona",
   "pilar": "Ojos y cejas",
@@ -1453,7 +1453,7 @@
  },
  {
   "n": 127,
-  "fecha": "2027-03-20",
+  "fecha": "2027-03-18",
   "keyword": "manchas en la cara blancas",
   "titulo": "Manchas blancas en la cara: causas frecuentes",
   "pilar": "Piel y envejecimiento",
@@ -1464,7 +1464,7 @@
  },
  {
   "n": 128,
-  "fecha": "2027-03-21",
+  "fecha": "2027-03-19",
   "keyword": "corte de pelo hombre cara ovalada",
   "titulo": "Corte de pelo para hombre con cara ovalada",
   "pilar": "Barba, pelo y lentes",
@@ -1478,7 +1478,7 @@
  },
  {
   "n": 129,
-  "fecha": "2027-03-22",
+  "fecha": "2027-03-20",
   "keyword": "mandíbula cuadrada",
   "titulo": "Mandíbula cuadrada: qué la define y cómo resaltarla",
   "pilar": "Mandíbula y perfil",
@@ -1489,7 +1489,7 @@
  },
  {
   "n": 130,
-  "fecha": "2027-03-23",
+  "fecha": "2027-03-21",
   "keyword": "bichectomía mal hecha",
   "titulo": "Bichectomía mal hecha: señales y soluciones",
   "pilar": "Procedimientos",
@@ -1500,7 +1500,7 @@
  },
  {
   "n": 131,
-  "fecha": "2027-03-24",
+  "fecha": "2027-03-22",
   "keyword": "ejercicios faciales",
   "titulo": "Ejercicios faciales: qué dice la evidencia",
   "pilar": "Piel y envejecimiento",
@@ -1511,7 +1511,7 @@
  },
  {
   "n": 132,
-  "fecha": "2027-03-25",
+  "fecha": "2027-03-23",
   "keyword": "cortes para cara redonda y cachetona",
   "titulo": "Cortes para cara redonda y mejillas llenas",
   "pilar": "Barba, pelo y lentes",
@@ -1525,7 +1525,7 @@
  },
  {
   "n": 133,
-  "fecha": "2027-03-26",
+  "fecha": "2027-03-24",
   "keyword": "belinda antes y después",
   "titulo": "Belinda antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -1539,7 +1539,7 @@
  },
  {
   "n": 134,
-  "fecha": "2027-03-27",
+  "fecha": "2027-03-25",
   "keyword": "distancia interpupilar",
   "titulo": "Distancia interpupilar: cómo medirla y qué dice de tu rostro",
   "pilar": "Medidas",
@@ -1553,7 +1553,7 @@
  },
  {
   "n": 135,
-  "fecha": "2027-03-28",
+  "fecha": "2027-03-26",
   "keyword": "cuanto dura la rinomodelación",
   "titulo": "¿Cuánto dura una rinomodelación?",
   "pilar": "Nariz",
@@ -1564,7 +1564,7 @@
  },
  {
   "n": 136,
-  "fecha": "2027-03-29",
+  "fecha": "2027-03-27",
   "keyword": "que es el mentón",
   "titulo": "Qué es el mentón y por qué define tu perfil",
   "pilar": "Mandíbula y perfil",
@@ -1575,7 +1575,7 @@
  },
  {
   "n": 137,
-  "fecha": "2027-03-30",
+  "fecha": "2027-03-28",
   "keyword": "como quitar la papada",
   "titulo": "Cómo quitar la papada: lo que funciona y lo que no",
   "pilar": "Mandíbula y perfil",
@@ -1586,7 +1586,7 @@
  },
  {
   "n": 138,
-  "fecha": "2027-03-31",
+  "fecha": "2027-03-29",
   "keyword": "cara hinchada",
   "titulo": "Cara hinchada: causas comunes y cómo desinflamarla",
   "pilar": "Piel y envejecimiento",
@@ -1597,7 +1597,7 @@
  },
  {
   "n": 139,
-  "fecha": "2027-04-01",
+  "fecha": "2027-03-30",
   "keyword": "protector solar facial",
   "titulo": "Protector solar facial: cómo elegirlo según tu piel",
   "pilar": "Piel y envejecimiento",
@@ -1608,7 +1608,7 @@
  },
  {
   "n": 140,
-  "fecha": "2027-04-02",
+  "fecha": "2027-03-31",
   "keyword": "lentes para cara cuadrada",
   "titulo": "Lentes para cara cuadrada",
   "pilar": "Barba, pelo y lentes",
@@ -1619,7 +1619,7 @@
  },
  {
   "n": 141,
-  "fecha": "2027-04-03",
+  "fecha": "2027-04-01",
   "keyword": "frente grande",
   "titulo": "Frente grande: por qué se ve así y cómo equilibrarla",
   "pilar": "Armonía y medidas",
@@ -1632,7 +1632,7 @@
  },
  {
   "n": 142,
-  "fecha": "2027-04-04",
+  "fecha": "2027-04-02",
   "keyword": "colorimetría otoño",
   "titulo": "Colorimetría otoño: colores, rasgos y cómo saber si eres otoño",
   "pilar": "Colorimetría",
@@ -1646,7 +1646,7 @@
  },
  {
   "n": 143,
-  "fecha": "2027-04-05",
+  "fecha": "2027-04-03",
   "keyword": "mandíbula prominente",
   "titulo": "Mandíbula prominente: qué es y qué opciones hay",
   "pilar": "Mandíbula y perfil",
@@ -1657,7 +1657,7 @@
  },
  {
   "n": 144,
-  "fecha": "2027-04-06",
+  "fecha": "2027-04-04",
   "keyword": "mandíbula chueca",
   "titulo": "Mandíbula chueca: por qué pasa y qué se puede hacer",
   "pilar": "Mandíbula y perfil",
@@ -1668,7 +1668,7 @@
  },
  {
   "n": 145,
-  "fecha": "2027-04-07",
+  "fecha": "2027-04-05",
   "keyword": "mandíbula grande",
   "titulo": "Mandíbula grande: cuándo favorece y cuándo no",
   "pilar": "Mandíbula y perfil",
@@ -1679,7 +1679,7 @@
  },
  {
   "n": 146,
-  "fecha": "2027-04-08",
+  "fecha": "2027-04-06",
   "keyword": "armonización facial con ácido hialurónico",
   "titulo": "Armonización facial con ácido hialurónico: cómo funciona",
   "pilar": "Procedimientos",
@@ -1690,7 +1690,7 @@
  },
  {
   "n": 147,
-  "fecha": "2027-04-09",
+  "fecha": "2027-04-07",
   "keyword": "expansion maxilar",
   "titulo": "Expansión maxilar: qué es y cómo cambia la cara",
   "pilar": "Mandíbula y perfil",
@@ -1703,7 +1703,7 @@
  },
  {
   "n": 148,
-  "fecha": "2027-04-10",
+  "fecha": "2027-04-08",
   "keyword": "minoxidil barba",
   "titulo": "Minoxidil para la barba: qué esperar mes a mes",
   "pilar": "Barba, pelo y lentes",
@@ -1714,7 +1714,7 @@
  },
  {
   "n": 149,
-  "fecha": "2027-04-11",
+  "fecha": "2027-04-09",
   "keyword": "rinomodelación con ácido hialurónico",
   "titulo": "Rinomodelación con ácido hialurónico: cómo funciona y qué esperar",
   "pilar": "Nariz",
@@ -1725,7 +1725,7 @@
  },
  {
   "n": 150,
-  "fecha": "2027-04-12",
+  "fecha": "2027-04-10",
   "keyword": "tipo de rostro hombre",
   "titulo": "Tipos de rostro en hombres y cómo reconocer el tuyo",
   "pilar": "Armonía y medidas",
@@ -1736,7 +1736,7 @@
  },
  {
   "n": 151,
-  "fecha": "2027-04-13",
+  "fecha": "2027-04-11",
   "keyword": "diseño de cejas para mujer",
   "titulo": "Diseño de cejas para mujer según tu rostro",
   "pilar": "Ojos y cejas",
@@ -1747,7 +1747,7 @@
  },
  {
   "n": 152,
-  "fecha": "2027-04-14",
+  "fecha": "2027-04-12",
   "keyword": "lifting de cejas",
   "titulo": "Lifting de cejas: con y sin cirugía",
   "pilar": "Procedimientos",
@@ -1758,7 +1758,7 @@
  },
  {
   "n": 153,
-  "fecha": "2027-04-15",
+  "fecha": "2027-04-13",
   "keyword": "kylie jenner antes y después",
   "titulo": "Kylie Jenner antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -1772,7 +1772,7 @@
  },
  {
   "n": 154,
-  "fecha": "2027-04-16",
+  "fecha": "2027-04-14",
   "keyword": "galilea montijo antes y después",
   "titulo": "Galilea Montijo antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -1786,7 +1786,7 @@
  },
  {
   "n": 155,
-  "fecha": "2027-04-17",
+  "fecha": "2027-04-15",
   "keyword": "ojos sanpaku",
   "titulo": "Ojos sanpaku: qué son y cómo se mide la esclera visible",
   "pilar": "Medidas",
@@ -1800,7 +1800,7 @@
  },
  {
   "n": 156,
-  "fecha": "2027-04-18",
+  "fecha": "2027-04-16",
   "keyword": "cómo bajar la papada",
   "titulo": "Cómo bajar la papada: postura, grasa y estructura",
   "pilar": "Mandíbula y perfil",
@@ -1811,7 +1811,7 @@
  },
  {
   "n": 157,
-  "fecha": "2027-04-19",
+  "fecha": "2027-04-17",
   "keyword": "colorimetría para el cabello",
   "titulo": "Qué color de cabello te favorece según tu colorimetría",
   "pilar": "Colorimetría",
@@ -1825,7 +1825,7 @@
  },
  {
   "n": 158,
-  "fecha": "2027-04-20",
+  "fecha": "2027-04-18",
   "keyword": "rinoplastia secundaria",
   "titulo": "Rinoplastia secundaria: cuándo se necesita",
   "pilar": "Nariz",
@@ -1836,7 +1836,7 @@
  },
  {
   "n": 159,
-  "fecha": "2027-04-21",
+  "fecha": "2027-04-19",
   "keyword": "rinoplastia o septoplastia",
   "titulo": "Rinoplastia o septoplastia: la diferencia",
   "pilar": "Nariz",
@@ -1847,7 +1847,7 @@
  },
  {
   "n": 160,
-  "fecha": "2027-04-22",
+  "fecha": "2027-04-20",
   "keyword": "ácido hialurónico mentón",
   "titulo": "Ácido hialurónico en el mentón: resultados y duración",
   "pilar": "Procedimientos",
@@ -1858,7 +1858,7 @@
  },
  {
   "n": 161,
-  "fecha": "2027-04-23",
+  "fecha": "2027-04-21",
   "keyword": "pexia de cejas",
   "titulo": "Pexia de cejas: qué es y para quién",
   "pilar": "Procedimientos",
@@ -1869,7 +1869,7 @@
  },
  {
   "n": 162,
-  "fecha": "2027-04-24",
+  "fecha": "2027-04-22",
   "keyword": "aumento de mentón",
   "titulo": "Aumento de mentón: implante, relleno o genioplastia",
   "pilar": "Procedimientos",
@@ -1880,7 +1880,7 @@
  },
  {
   "n": 163,
-  "fecha": "2027-04-25",
+  "fecha": "2027-04-23",
   "keyword": "6 mes rinoplastia mes a mes",
   "titulo": "Recuperación de rinoplastia mes a mes",
   "pilar": "Nariz",
@@ -1891,7 +1891,7 @@
  },
  {
   "n": 164,
-  "fecha": "2027-04-26",
+  "fecha": "2027-04-24",
   "keyword": "cara hinchada por estrés",
   "titulo": "Cara hinchada por estrés: qué pasa y qué hacer",
   "pilar": "Piel y envejecimiento",
@@ -1902,7 +1902,7 @@
  },
  {
   "n": 165,
-  "fecha": "2027-04-27",
+  "fecha": "2027-04-25",
   "keyword": "cuánto cuesta una rinoplastia en méxico",
   "titulo": "¿Cuánto cuesta una rinoplastia en México?",
   "pilar": "Nariz",
@@ -1913,7 +1913,7 @@
  },
  {
   "n": 166,
-  "fecha": "2027-04-28",
+  "fecha": "2027-04-26",
   "keyword": "colorimetría verano",
   "titulo": "Colorimetría verano: paleta suave y fría",
   "pilar": "Colorimetría",
@@ -1927,7 +1927,7 @@
  },
  {
   "n": 167,
-  "fecha": "2027-04-29",
+  "fecha": "2027-04-27",
   "keyword": "ojos de cazador",
   "titulo": "Ojos de cazador (hunter eyes): qué son y cómo se miden",
   "pilar": "Looksmaxxing",
@@ -1940,7 +1940,7 @@
  },
  {
   "n": 168,
-  "fecha": "2027-04-30",
+  "fecha": "2027-04-28",
   "keyword": "mandíbula partes",
   "titulo": "Partes de la mandíbula y cuáles se ven en tu cara",
   "pilar": "Mandíbula y perfil",
@@ -1951,7 +1951,7 @@
  },
  {
   "n": 169,
-  "fecha": "2027-05-01",
+  "fecha": "2027-04-29",
   "keyword": "blefaroplastia mal hechas",
   "titulo": "Blefaroplastia mal hecha: señales y cómo evitarla",
   "pilar": "Procedimientos",
@@ -1964,7 +1964,7 @@
  },
  {
   "n": 170,
-  "fecha": "2027-05-02",
+  "fecha": "2027-04-30",
   "keyword": "estilos de barba y bigote",
   "titulo": "Barba y bigote: estilos y cómo elegir",
   "pilar": "Barba, pelo y lentes",
@@ -1975,7 +1975,7 @@
  },
  {
   "n": 171,
-  "fecha": "2027-05-03",
+  "fecha": "2027-05-01",
   "keyword": "arrugas",
   "titulo": "Arrugas: por qué salen y cómo prevenirlas",
   "pilar": "Piel y envejecimiento",
@@ -1986,7 +1986,7 @@
  },
  {
   "n": 172,
-  "fecha": "2027-05-04",
+  "fecha": "2027-05-02",
   "keyword": "perfil convexo",
   "titulo": "Perfil convexo: qué es y cómo se corrige",
   "pilar": "Mandíbula y perfil",
@@ -1999,7 +1999,7 @@
  },
  {
   "n": 173,
-  "fecha": "2027-05-05",
+  "fecha": "2027-05-03",
   "keyword": "tercios faciales",
   "titulo": "Tercios faciales: cómo medirlos en tu cara",
   "pilar": "Armonía y medidas",
@@ -2012,7 +2012,7 @@
  },
  {
   "n": 174,
-  "fecha": "2027-05-06",
+  "fecha": "2027-05-04",
   "keyword": "manchas en la cara por sol",
   "titulo": "Manchas por sol en la cara: cómo prevenirlas y aclararlas",
   "pilar": "Piel y envejecimiento",
@@ -2023,7 +2023,7 @@
  },
  {
   "n": 175,
-  "fecha": "2027-05-07",
+  "fecha": "2027-05-05",
   "keyword": "anitta antes y después",
   "titulo": "Anitta antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -2037,7 +2037,7 @@
  },
  {
   "n": 176,
-  "fecha": "2027-05-08",
+  "fecha": "2027-05-06",
   "keyword": "estilos de barba moderna",
   "titulo": "Estilos de barba modernos",
   "pilar": "Barba, pelo y lentes",
@@ -2048,7 +2048,7 @@
  },
  {
   "n": 177,
-  "fecha": "2027-05-09",
+  "fecha": "2027-05-07",
   "keyword": "faja para papada",
   "titulo": "Fajas para la papada: ¿sirven de algo?",
   "pilar": "Mandíbula y perfil",
@@ -2059,7 +2059,7 @@
  },
  {
   "n": 178,
-  "fecha": "2027-05-10",
+  "fecha": "2027-05-08",
   "keyword": "cuanto cuesta una blefaroplastia en mexico",
   "titulo": "Cuánto cuesta una blefaroplastia en México",
   "pilar": "Procedimientos",
@@ -2072,7 +2072,7 @@
  },
  {
   "n": 179,
-  "fecha": "2027-05-11",
+  "fecha": "2027-05-09",
   "keyword": "arrugas en la frente",
   "titulo": "Arrugas en la frente: causas y opciones",
   "pilar": "Piel y envejecimiento",
@@ -2083,7 +2083,7 @@
  },
  {
   "n": 180,
-  "fecha": "2027-05-12",
+  "fecha": "2027-05-10",
   "keyword": "lifting facial",
   "titulo": "Lifting facial: qué cambia y cuándo vale la pena",
   "pilar": "Procedimientos",
@@ -2094,7 +2094,7 @@
  },
  {
   "n": 181,
-  "fecha": "2027-05-13",
+  "fecha": "2027-05-11",
   "keyword": "rinomodelación con hilos tensores",
   "titulo": "Rinomodelación con hilos: ¿qué tanto cambia?",
   "pilar": "Nariz",
@@ -2105,7 +2105,7 @@
  },
  {
   "n": 182,
-  "fecha": "2027-05-14",
+  "fecha": "2027-05-12",
   "keyword": "mandíbula marcada mujer",
   "titulo": "Mandíbula marcada en mujeres: qué la define y cómo resaltarla",
   "pilar": "Mandíbula y perfil",
@@ -2116,7 +2116,7 @@
  },
  {
   "n": 183,
-  "fecha": "2027-05-15",
+  "fecha": "2027-05-13",
   "keyword": "maxilar inferior",
   "titulo": "Maxilar inferior: forma, ángulo y estética de la mandíbula",
   "pilar": "Mandíbula y perfil",
@@ -2129,7 +2129,7 @@
  },
  {
   "n": 184,
-  "fecha": "2027-05-16",
+  "fecha": "2027-05-14",
   "keyword": "el mewing funciona",
   "titulo": "¿El mewing funciona en adultos?",
   "pilar": "Looksmaxxing",
@@ -2140,7 +2140,7 @@
  },
  {
   "n": 185,
-  "fecha": "2027-05-17",
+  "fecha": "2027-05-15",
   "keyword": "labios grandes",
   "titulo": "Labios grandes: proporción ideal según tu cara",
   "pilar": "Labios y sonrisa",
@@ -2151,7 +2151,7 @@
  },
  {
   "n": 186,
-  "fecha": "2027-05-18",
+  "fecha": "2027-05-16",
   "keyword": "rostro cuadrado",
   "titulo": "Rostro cuadrado: cómo saber si lo tienes y qué te favorece",
   "pilar": "Armonía y medidas",
@@ -2165,7 +2165,7 @@
  },
  {
   "n": 187,
-  "fecha": "2027-05-19",
+  "fecha": "2027-05-17",
   "keyword": "cejas rectas",
   "titulo": "Cejas rectas: a quién le quedan",
   "pilar": "Ojos y cejas",
@@ -2176,7 +2176,7 @@
  },
  {
   "n": 188,
-  "fecha": "2027-05-20",
+  "fecha": "2027-05-18",
   "keyword": "cejas delgadas",
   "titulo": "Cejas delgadas: cómo hacer que se vean más llenas",
   "pilar": "Ojos y cejas",
@@ -2187,7 +2187,7 @@
  },
  {
   "n": 189,
-  "fecha": "2027-05-21",
+  "fecha": "2027-05-19",
   "keyword": "cejas como hacer crecer",
   "titulo": "Cómo hacer crecer las cejas",
   "pilar": "Ojos y cejas",
@@ -2198,7 +2198,7 @@
  },
  {
   "n": 190,
-  "fecha": "2027-05-22",
+  "fecha": "2027-05-20",
   "keyword": "la mujer más bonita del mundo",
   "titulo": "La mujer más bonita del mundo según las medidas faciales",
   "pilar": "Famosos",
@@ -2212,7 +2212,7 @@
  },
  {
   "n": 191,
-  "fecha": "2027-05-23",
+  "fecha": "2027-05-21",
   "keyword": "cabello corto mujer cara redonda",
   "titulo": "Cabello corto en mujer con cara redonda: ideas que funcionan",
   "pilar": "Barba, pelo y lentes",
@@ -2226,7 +2226,7 @@
  },
  {
   "n": 193,
-  "fecha": "2027-05-25",
+  "fecha": "2027-05-22",
   "keyword": "arrugas debajo de los ojos",
   "titulo": "Arrugas debajo de los ojos: causas y tratamientos",
   "pilar": "Piel y envejecimiento",
@@ -2237,7 +2237,7 @@
  },
  {
   "n": 194,
-  "fecha": "2027-05-26",
+  "fecha": "2027-05-23",
   "keyword": "serum para manchas en la cara",
   "titulo": "Sérum para manchas: qué ingredientes buscar",
   "pilar": "Piel y envejecimiento",
@@ -2248,7 +2248,7 @@
  },
  {
   "n": 195,
-  "fecha": "2027-05-27",
+  "fecha": "2027-05-24",
   "keyword": "mandíbula marcada hombre",
   "titulo": "Mandíbula marcada en hombres: lo que más cambia",
   "pilar": "Mandíbula y perfil",
@@ -2259,7 +2259,7 @@
  },
  {
   "n": 196,
-  "fecha": "2027-05-28",
+  "fecha": "2027-05-25",
   "keyword": "corte shaggy cara redonda",
   "titulo": "Corte shaggy en cara redonda: cuándo favorece",
   "pilar": "Barba, pelo y lentes",
@@ -2273,7 +2273,7 @@
  },
  {
   "n": 197,
-  "fecha": "2027-05-29",
+  "fecha": "2027-05-26",
   "keyword": "porque tengo ojeras si duermo bien",
   "titulo": "¿Por qué tengo ojeras si duermo bien?",
   "pilar": "Ojos y cejas",
@@ -2284,7 +2284,7 @@
  },
  {
   "n": 198,
-  "fecha": "2027-05-30",
+  "fecha": "2027-05-27",
   "keyword": "tipos de arrugas",
   "titulo": "Tipos de arrugas y cómo tratar cada una",
   "pilar": "Piel y envejecimiento",
@@ -2295,7 +2295,7 @@
  },
  {
   "n": 199,
-  "fecha": "2027-05-31",
+  "fecha": "2027-05-28",
   "keyword": "rinoplastia precio méxico",
   "titulo": "Precio de la rinoplastia: qué incluye y qué no",
   "pilar": "Nariz",
@@ -2306,7 +2306,7 @@
  },
  {
   "n": 200,
-  "fecha": "2027-06-01",
+  "fecha": "2027-05-29",
   "keyword": "bad bunny antes y después",
   "titulo": "Bad Bunny antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -2320,7 +2320,7 @@
  },
  {
   "n": 201,
-  "fecha": "2027-06-02",
+  "fecha": "2027-05-30",
   "keyword": "cómo verse más joven",
   "titulo": "Cómo verse más joven: lo que de verdad cambia tu edad visual",
   "pilar": "Piel y envejecimiento",
@@ -2333,7 +2333,7 @@
  },
  {
   "n": 202,
-  "fecha": "2027-06-03",
+  "fecha": "2027-05-31",
   "keyword": "porque sale la papada",
   "titulo": "¿Por qué sale la papada aunque no tengas sobrepeso?",
   "pilar": "Mandíbula y perfil",
@@ -2344,7 +2344,7 @@
  },
  {
   "n": 203,
-  "fecha": "2027-06-04",
+  "fecha": "2027-06-01",
   "keyword": "tipos de manchas en la cara",
   "titulo": "Tipos de manchas en la cara y cómo distinguirlas",
   "pilar": "Piel y envejecimiento",
@@ -2355,7 +2355,7 @@
  },
  {
   "n": 204,
-  "fecha": "2027-06-05",
+  "fecha": "2027-06-02",
   "keyword": "tipos de mandíbula hombre",
   "titulo": "Tipos de mandíbula en hombres",
   "pilar": "Mandíbula y perfil",
@@ -2366,7 +2366,7 @@
  },
  {
   "n": 205,
-  "fecha": "2027-06-06",
+  "fecha": "2027-06-03",
   "keyword": "punta de nariz gorda despues de rinoplastia",
   "titulo": "Punta de nariz ancha después de la rinoplastia: qué es normal",
   "pilar": "Nariz",
@@ -2377,7 +2377,7 @@
  },
  {
   "n": 206,
-  "fecha": "2027-06-07",
+  "fecha": "2027-06-04",
   "keyword": "precio de bichectomía",
   "titulo": "Bichectomía: precio, riesgos y cuándo no conviene",
   "pilar": "Procedimientos",
@@ -2388,7 +2388,7 @@
  },
  {
   "n": 207,
-  "fecha": "2027-06-08",
+  "fecha": "2027-06-05",
   "keyword": "colorimetría fría",
   "titulo": "Colorimetría fría: cómo saber si tu piel es fría",
   "pilar": "Colorimetría",
@@ -2402,7 +2402,7 @@
  },
  {
   "n": 208,
-  "fecha": "2027-06-09",
+  "fecha": "2027-06-06",
   "keyword": "cejas para cara redonda",
   "titulo": "Cejas para cara redonda: la forma que más favorece",
   "pilar": "Ojos y cejas",
@@ -2416,7 +2416,7 @@
  },
  {
   "n": 209,
-  "fecha": "2027-06-10",
+  "fecha": "2027-06-07",
   "keyword": "kim kardashian antes y después",
   "titulo": "Kim Kardashian antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -2430,7 +2430,7 @@
  },
  {
   "n": 210,
-  "fecha": "2027-06-11",
+  "fecha": "2027-06-08",
   "keyword": "ángulo nasolabial",
   "titulo": "Ángulo nasolabial: qué es y cómo se mide de perfil",
   "pilar": "Medidas",
@@ -2444,7 +2444,7 @@
  },
  {
   "n": 211,
-  "fecha": "2027-06-12",
+  "fecha": "2027-06-09",
   "keyword": "signos de envejecimiento facial",
   "titulo": "Signos de envejecimiento facial por edad",
   "pilar": "Piel y envejecimiento",
@@ -2457,7 +2457,7 @@
  },
  {
   "n": 212,
-  "fecha": "2027-06-13",
+  "fecha": "2027-06-10",
   "keyword": "mandíbula pequeña",
   "titulo": "Mandíbula pequeña: cómo equilibrar tu perfil",
   "pilar": "Mandíbula y perfil",
@@ -2468,7 +2468,7 @@
  },
  {
   "n": 213,
-  "fecha": "2027-06-14",
+  "fecha": "2027-06-11",
   "keyword": "arrugas cuello",
   "titulo": "Arrugas del cuello: cómo prevenirlas y tratarlas",
   "pilar": "Piel y envejecimiento",
@@ -2479,7 +2479,7 @@
  },
  {
   "n": 214,
-  "fecha": "2027-06-15",
+  "fecha": "2027-06-12",
   "keyword": "colorimetría en el maquillaje",
   "titulo": "Colorimetría en el maquillaje: base, rubor y labial según tu subtono",
   "pilar": "Colorimetría",
@@ -2493,7 +2493,7 @@
  },
  {
   "n": 215,
-  "fecha": "2027-06-16",
+  "fecha": "2027-06-13",
   "keyword": "remedio casero para ojeras",
   "titulo": "Remedios caseros para ojeras: cuáles sirven",
   "pilar": "Ojos y cejas",
@@ -2504,7 +2504,7 @@
  },
  {
   "n": 216,
-  "fecha": "2027-06-17",
+  "fecha": "2027-06-14",
   "keyword": "lentes para cara ovalada hombres",
   "titulo": "Lentes para cara ovalada en hombres",
   "pilar": "Barba, pelo y lentes",
@@ -2515,7 +2515,7 @@
  },
  {
   "n": 217,
-  "fecha": "2027-06-18",
+  "fecha": "2027-06-15",
   "keyword": "colorimetría primavera",
   "titulo": "Colorimetría primavera: colores que te iluminan la cara",
   "pilar": "Colorimetría",
@@ -2529,7 +2529,7 @@
  },
  {
   "n": 218,
-  "fecha": "2027-06-19",
+  "fecha": "2027-06-16",
   "keyword": "ejercicios faciales de yoga",
   "titulo": "Yoga facial: ¿sirve para verte más joven?",
   "pilar": "Piel y envejecimiento",
@@ -2540,7 +2540,7 @@
  },
  {
   "n": 219,
-  "fecha": "2027-06-20",
+  "fecha": "2027-06-17",
   "keyword": "soy joven y tengo arrugas en la frente",
   "titulo": "Soy joven y tengo arrugas en la frente: ¿es normal?",
   "pilar": "Piel y envejecimiento",
@@ -2551,7 +2551,7 @@
  },
  {
   "n": 220,
-  "fecha": "2027-06-21",
+  "fecha": "2027-06-18",
   "keyword": "colorimetría invierno profundo",
   "titulo": "Invierno profundo: colores que te favorecen y cuáles evitar",
   "pilar": "Colorimetría",
@@ -2565,7 +2565,7 @@
  },
  {
   "n": 221,
-  "fecha": "2027-06-22",
+  "fecha": "2027-06-19",
   "keyword": "karol g antes y después",
   "titulo": "Karol G antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -2579,7 +2579,7 @@
  },
  {
   "n": 222,
-  "fecha": "2027-06-23",
+  "fecha": "2027-06-20",
   "keyword": "contorno segun tipo de rostro",
   "titulo": "Contorno según tu tipo de rostro: dónde poner luz y sombra",
   "pilar": "Armonía y medidas",
@@ -2590,7 +2590,7 @@
  },
  {
   "n": 223,
-  "fecha": "2027-06-24",
+  "fecha": "2027-06-21",
   "keyword": "mandíbula larga",
   "titulo": "Mandíbula larga: qué significa para tu perfil",
   "pilar": "Mandíbula y perfil",
@@ -2601,7 +2601,7 @@
  },
  {
   "n": 224,
-  "fecha": "2027-06-25",
+  "fecha": "2027-06-22",
   "keyword": "cirugía de ojeras",
   "titulo": "Cirugía de ojeras: blefaroplastia y otras opciones",
   "pilar": "Procedimientos",
@@ -2612,7 +2612,7 @@
  },
  {
   "n": 225,
-  "fecha": "2027-06-26",
+  "fecha": "2027-06-23",
   "keyword": "bichectomía envejece",
   "titulo": "¿La bichectomía envejece? Lo que pasa con los años",
   "pilar": "Procedimientos",
@@ -2623,7 +2623,7 @@
  },
  {
   "n": 226,
-  "fecha": "2027-06-27",
+  "fecha": "2027-06-24",
   "keyword": "mandíbula desviada ejercicios",
   "titulo": "¿Los ejercicios corrigen una mandíbula desviada?",
   "pilar": "Mandíbula y perfil",
@@ -2634,7 +2634,7 @@
  },
  {
   "n": 227,
-  "fecha": "2027-06-28",
+  "fecha": "2027-06-25",
   "keyword": "reducción de mentón",
   "titulo": "Reducción de mentón: cuándo se hace y qué esperar",
   "pilar": "Procedimientos",
@@ -2645,7 +2645,7 @@
  },
  {
   "n": 228,
-  "fecha": "2027-06-29",
+  "fecha": "2027-06-26",
   "keyword": "tipo de perfil facial",
   "titulo": "Tipos de perfil facial: recto, convexo y cóncavo",
   "pilar": "Mandíbula y perfil",
@@ -2656,7 +2656,7 @@
  },
  {
   "n": 229,
-  "fecha": "2027-06-30",
+  "fecha": "2027-06-27",
   "keyword": "labios gruesos",
   "titulo": "Labios gruesos o finos: qué te favorece",
   "pilar": "Labios y sonrisa",
@@ -2667,7 +2667,7 @@
  },
  {
   "n": 230,
-  "fecha": "2027-07-01",
+  "fecha": "2027-06-28",
   "keyword": "cejas arqueadas",
   "titulo": "Cejas arqueadas: cómo elegir el arco correcto",
   "pilar": "Ojos y cejas",
@@ -2678,7 +2678,7 @@
  },
  {
   "n": 231,
-  "fecha": "2027-07-02",
+  "fecha": "2027-06-29",
   "keyword": "arrugas nasogenianas",
   "titulo": "Surcos nasogenianos: por qué se marcan y cómo suavizarlos",
   "pilar": "Piel y envejecimiento",
@@ -2689,7 +2689,7 @@
  },
  {
   "n": 232,
-  "fecha": "2027-07-03",
+  "fecha": "2027-06-30",
   "keyword": "lentes según tipo de rostro",
   "titulo": "Qué lentes te quedan según tu tipo de rostro",
   "pilar": "Barba, pelo y lentes",
@@ -2700,7 +2700,7 @@
  },
  {
   "n": 233,
-  "fecha": "2027-07-04",
+  "fecha": "2027-07-01",
   "keyword": "ojeras pigmentadas",
   "titulo": "Ojeras pigmentadas: cómo reconocerlas y aclararlas",
   "pilar": "Ojos y cejas",
@@ -2711,7 +2711,7 @@
  },
  {
   "n": 234,
-  "fecha": "2027-07-05",
+  "fecha": "2027-07-02",
   "keyword": "estilos de barba candado",
   "titulo": "Barba candado: a quién le queda",
   "pilar": "Barba, pelo y lentes",
@@ -2722,7 +2722,7 @@
  },
  {
   "n": 235,
-  "fecha": "2027-07-06",
+  "fecha": "2027-07-03",
   "keyword": "lentes para cara cuadrada hombre",
   "titulo": "Lentes para cara cuadrada en hombres",
   "pilar": "Barba, pelo y lentes",
@@ -2733,7 +2733,7 @@
  },
  {
   "n": 236,
-  "fecha": "2027-07-07",
+  "fecha": "2027-07-04",
   "keyword": "colorimetría otoño cálido",
   "titulo": "Otoño cálido: colores, maquillaje y cabello",
   "pilar": "Colorimetría",
@@ -2747,7 +2747,7 @@
  },
  {
   "n": 237,
-  "fecha": "2027-07-08",
+  "fecha": "2027-07-05",
   "keyword": "ejercitador de mandíbula",
   "titulo": "Ejercitadores de mandíbula: ¿sirven para marcar la cara?",
   "pilar": "Mandíbula y perfil",
@@ -2758,7 +2758,7 @@
  },
  {
   "n": 238,
-  "fecha": "2027-07-09",
+  "fecha": "2027-07-06",
   "keyword": "grasa facial",
   "titulo": "Grasa facial: cuánto influye en cómo te ves",
   "pilar": "Piel y envejecimiento",
@@ -2769,7 +2769,7 @@
  },
  {
   "n": 239,
-  "fecha": "2027-07-10",
+  "fecha": "2027-07-07",
   "keyword": "carillas dentales horribles",
   "titulo": "Carillas que se ven falsas: cómo evitarlas",
   "pilar": "Labios y sonrisa",
@@ -2780,7 +2780,7 @@
  },
  {
   "n": 240,
-  "fecha": "2027-07-11",
+  "fecha": "2027-07-08",
   "keyword": "estilos de barba para cara redonda",
   "titulo": "Barba para cara redonda: los estilos que más afinan",
   "pilar": "Barba, pelo y lentes",
@@ -2791,7 +2791,7 @@
  },
  {
   "n": 241,
-  "fecha": "2027-07-12",
+  "fecha": "2027-07-09",
   "keyword": "cortes de flequillo según el rostro",
   "titulo": "Qué flequillo te queda según tu tipo de rostro",
   "pilar": "Barba, pelo y lentes",
@@ -2805,7 +2805,7 @@
  },
  {
   "n": 242,
-  "fecha": "2027-07-13",
+  "fecha": "2027-07-10",
   "keyword": "cuanto dura el laminado de cejas",
   "titulo": "¿Cuánto dura el laminado de cejas?",
   "pilar": "Ojos y cejas",
@@ -2816,7 +2816,7 @@
  },
  {
   "n": 243,
-  "fecha": "2027-07-14",
+  "fecha": "2027-07-11",
   "keyword": "aumento de mentón con ácido hialurónico",
   "titulo": "Aumento de mentón con ácido hialurónico: lo que debes saber",
   "pilar": "Procedimientos",
@@ -2827,7 +2827,7 @@
  },
  {
   "n": 244,
-  "fecha": "2027-07-15",
+  "fecha": "2027-07-12",
   "keyword": "ejercicio para la papada",
   "titulo": "Ejercicios para la papada: ¿realmente funcionan?",
   "pilar": "Mandíbula y perfil",
@@ -2838,7 +2838,7 @@
  },
  {
   "n": 245,
-  "fecha": "2027-07-16",
+  "fecha": "2027-07-13",
   "keyword": "ojos almendrados hombres",
   "titulo": "Ojos almendrados en hombres: rasgos y ejemplos",
   "pilar": "Ojos y cejas",
@@ -2851,7 +2851,7 @@
  },
  {
   "n": 246,
-  "fecha": "2027-07-17",
+  "fecha": "2027-07-14",
   "keyword": "lentes para cara diamante",
   "titulo": "Lentes para cara diamante",
   "pilar": "Barba, pelo y lentes",
@@ -2862,7 +2862,7 @@
  },
  {
   "n": 247,
-  "fecha": "2027-07-18",
+  "fecha": "2027-07-15",
   "keyword": "colorimetría invierno",
   "titulo": "Colorimetría invierno: paleta y cómo reconocerla",
   "pilar": "Colorimetría",
@@ -2876,7 +2876,7 @@
  },
  {
   "n": 248,
-  "fecha": "2027-07-19",
+  "fecha": "2027-07-16",
   "keyword": "porque amanezco con la cara hinchada",
   "titulo": "¿Por qué amaneces con la cara hinchada?",
   "pilar": "Piel y envejecimiento",
@@ -2887,7 +2887,7 @@
  },
  {
   "n": 249,
-  "fecha": "2027-07-20",
+  "fecha": "2027-07-17",
   "keyword": "mandíbula hacia adelante",
   "titulo": "Mandíbula hacia adelante: causas y opciones estéticas",
   "pilar": "Mandíbula y perfil",
@@ -2898,7 +2898,7 @@
  },
  {
   "n": 250,
-  "fecha": "2027-07-21",
+  "fecha": "2027-07-18",
   "keyword": "como tener mandíbula marcada",
   "titulo": "Cómo tener la mandíbula marcada: guía sin cirugía",
   "pilar": "Mandíbula y perfil",
@@ -2909,7 +2909,7 @@
  },
  {
   "n": 251,
-  "fecha": "2027-07-22",
+  "fecha": "2027-07-19",
   "keyword": "rinomodelación punta caída",
   "titulo": "Rinomodelación para punta caída",
   "pilar": "Nariz",
@@ -2920,7 +2920,7 @@
  },
  {
   "n": 252,
-  "fecha": "2027-07-23",
+  "fecha": "2027-07-20",
   "keyword": "ojos separados",
   "titulo": "Ojos separados: cómo se mide la distancia entre los ojos",
   "pilar": "Medidas",
@@ -2934,7 +2934,7 @@
  },
  {
   "n": 253,
-  "fecha": "2027-07-24",
+  "fecha": "2027-07-21",
   "keyword": "estilos de barba italiana",
   "titulo": "Barba italiana: qué es y cómo hacerla",
   "pilar": "Barba, pelo y lentes",
@@ -2945,7 +2945,7 @@
  },
  {
   "n": 254,
-  "fecha": "2027-07-25",
+  "fecha": "2027-07-22",
   "keyword": "corte de cejas para hombre",
   "titulo": "Corte de cejas en hombre: cuándo queda bien",
   "pilar": "Ojos y cejas",
@@ -2956,7 +2956,7 @@
  },
  {
   "n": 255,
-  "fecha": "2027-07-26",
+  "fecha": "2027-07-23",
   "keyword": "estilos de barba larga",
   "titulo": "Barba larga: cómo llevarla bien",
   "pilar": "Barba, pelo y lentes",
@@ -2967,7 +2967,7 @@
  },
  {
   "n": 256,
-  "fecha": "2027-07-27",
+  "fecha": "2027-07-24",
   "keyword": "calvicie",
   "titulo": "Calvicie: cómo cambia tu cara y qué opciones hay",
   "pilar": "Barba, pelo y lentes",
@@ -2978,7 +2978,7 @@
  },
  {
   "n": 257,
-  "fecha": "2027-07-28",
+  "fecha": "2027-07-25",
   "keyword": "lentes para cara redonda y cachetona",
   "titulo": "Lentes para cara redonda con mejillas llenas",
   "pilar": "Barba, pelo y lentes",
@@ -2989,7 +2989,7 @@
  },
  {
   "n": 258,
-  "fecha": "2027-07-29",
+  "fecha": "2027-07-26",
   "keyword": "shakira antes y después",
   "titulo": "Shakira antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -3003,7 +3003,7 @@
  },
  {
   "n": 259,
-  "fecha": "2027-07-30",
+  "fecha": "2027-07-27",
   "keyword": "mandíbula y quijada",
   "titulo": "Mandíbula y quijada: diferencias y cómo marcarla",
   "pilar": "Mandíbula y perfil",
@@ -3014,7 +3014,7 @@
  },
  {
   "n": 260,
-  "fecha": "2027-07-31",
+  "fecha": "2027-07-28",
   "keyword": "cómo hacer mewing",
   "titulo": "Cómo hacer mewing bien: la postura de lengua paso a paso",
   "pilar": "Looksmaxxing",
@@ -3025,7 +3025,7 @@
  },
  {
   "n": 261,
-  "fecha": "2027-08-01",
+  "fecha": "2027-07-29",
   "keyword": "rinomodelación antes y después",
   "titulo": "Rinomodelación antes y después: casos donde sí funciona",
   "pilar": "Nariz",
@@ -3036,7 +3036,7 @@
  },
  {
   "n": 262,
-  "fecha": "2027-08-02",
+  "fecha": "2027-07-30",
   "keyword": "forma de labios",
   "titulo": "Forma de labios: cómo leer la tuya",
   "pilar": "Labios y sonrisa",
@@ -3047,7 +3047,7 @@
  },
  {
   "n": 263,
-  "fecha": "2027-08-03",
+  "fecha": "2027-07-31",
   "keyword": "mentón hombre",
   "titulo": "El mentón ideal en hombres: proporciones y opciones",
   "pilar": "Mandíbula y perfil",
@@ -3058,7 +3058,7 @@
  },
  {
   "n": 264,
-  "fecha": "2027-08-04",
+  "fecha": "2027-08-01",
   "keyword": "rinoplastia sin cirugía",
   "titulo": "Rinoplastia sin cirugía: qué se puede corregir",
   "pilar": "Nariz",
@@ -3069,7 +3069,7 @@
  },
  {
   "n": 265,
-  "fecha": "2027-08-05",
+  "fecha": "2027-08-02",
   "keyword": "tipos de ojos hombres",
   "titulo": "Tipos de ojos en hombres y cuáles se ven más atractivos",
   "pilar": "Ojos y cejas",
@@ -3082,7 +3082,7 @@
  },
  {
   "n": 266,
-  "fecha": "2027-08-06",
+  "fecha": "2027-08-03",
   "keyword": "ojeras por no dormir",
   "titulo": "Ojeras por no dormir: cuánto influye el sueño",
   "pilar": "Ojos y cejas",
@@ -3093,7 +3093,7 @@
  },
  {
   "n": 267,
-  "fecha": "2027-08-07",
+  "fecha": "2027-08-04",
   "keyword": "simulador de rinoplastia",
   "titulo": "Simulador de rinoplastia: qué tan real es",
   "pilar": "Nariz",
@@ -3104,7 +3104,7 @@
  },
  {
   "n": 268,
-  "fecha": "2027-08-08",
+  "fecha": "2027-08-05",
   "keyword": "lentes para cara cuadrada mujer",
   "titulo": "Lentes para cara cuadrada en mujeres",
   "pilar": "Barba, pelo y lentes",
@@ -3115,7 +3115,7 @@
  },
  {
   "n": 269,
-  "fecha": "2027-08-09",
+  "fecha": "2027-08-06",
   "keyword": "bella hadid antes y después",
   "titulo": "Bella Hadid antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -3129,7 +3129,7 @@
  },
  {
   "n": 271,
-  "fecha": "2027-08-11",
+  "fecha": "2027-08-07",
   "keyword": "ejercicio de mandíbula",
   "titulo": "Ejercicios de mandíbula: qué sí hacen y qué no",
   "pilar": "Mandíbula y perfil",
@@ -3140,7 +3140,7 @@
  },
  {
   "n": 272,
-  "fecha": "2027-08-12",
+  "fecha": "2027-08-08",
   "keyword": "mentón partido",
   "titulo": "Mentón partido: por qué aparece y si se puede cambiar",
   "pilar": "Mandíbula y perfil",
@@ -3151,7 +3151,7 @@
  },
  {
   "n": 273,
-  "fecha": "2027-08-13",
+  "fecha": "2027-08-09",
   "keyword": "porque salen ojeras",
   "titulo": "Por qué salen ojeras: las causas principales",
   "pilar": "Ojos y cejas",
@@ -3162,7 +3162,7 @@
  },
  {
   "n": 274,
-  "fecha": "2027-08-14",
+  "fecha": "2027-08-10",
   "keyword": "cara hinchada por retencion de liquidos",
   "titulo": "Cara hinchada por retención de líquidos: cómo bajarla",
   "pilar": "Piel y envejecimiento",
@@ -3173,7 +3173,7 @@
  },
  {
   "n": 275,
-  "fecha": "2027-08-15",
+  "fecha": "2027-08-11",
   "keyword": "relleno de mentón",
   "titulo": "Relleno de mentón: cuánto cambia el perfil y cuánto cuesta",
   "pilar": "Procedimientos",
@@ -3184,7 +3184,7 @@
  },
  {
   "n": 276,
-  "fecha": "2027-08-16",
+  "fecha": "2027-08-12",
   "keyword": "arrugas en los ojos a los 30",
   "titulo": "Arrugas en los ojos a los 30: qué es normal",
   "pilar": "Piel y envejecimiento",
@@ -3195,7 +3195,7 @@
  },
  {
   "n": 277,
-  "fecha": "2027-08-17",
+  "fecha": "2027-08-13",
   "keyword": "rostro corazón mujer",
   "titulo": "Rostro corazón: cómo reconocerlo y qué te favorece",
   "pilar": "Armonía y medidas",
@@ -3209,7 +3209,7 @@
  },
  {
   "n": 279,
-  "fecha": "2027-08-19",
+  "fecha": "2027-08-14",
   "keyword": "dua lipa antes y después",
   "titulo": "Dua Lipa antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -3223,7 +3223,7 @@
  },
  {
   "n": 280,
-  "fecha": "2027-08-20",
+  "fecha": "2027-08-15",
   "keyword": "botox para arrugas",
   "titulo": "Bótox para arrugas: zonas, duración y precio",
   "pilar": "Procedimientos",
@@ -3234,7 +3234,7 @@
  },
  {
   "n": 281,
-  "fecha": "2027-08-21",
+  "fecha": "2027-08-16",
   "keyword": "calvicie cortes de cabello para hombres con entradas",
   "titulo": "Cortes de cabello para hombres con entradas",
   "pilar": "Barba, pelo y lentes",
@@ -3245,7 +3245,7 @@
  },
  {
   "n": 282,
-  "fecha": "2027-08-22",
+  "fecha": "2027-08-17",
   "keyword": "como tener simetría facial",
   "titulo": "Cómo mejorar la simetría facial de forma natural",
   "pilar": "Armonía y medidas",
@@ -3256,7 +3256,7 @@
  },
  {
   "n": 283,
-  "fecha": "2027-08-23",
+  "fecha": "2027-08-18",
   "keyword": "rinoplastia riesgos muerte",
   "titulo": "Riesgos reales de la rinoplastia",
   "pilar": "Nariz",
@@ -3267,7 +3267,7 @@
  },
  {
   "n": 284,
-  "fecha": "2027-08-24",
+  "fecha": "2027-08-19",
   "keyword": "minoxidil para las cejas",
   "titulo": "Minoxidil para las cejas: ¿funciona?",
   "pilar": "Ojos y cejas",
@@ -3278,7 +3278,7 @@
  },
  {
   "n": 285,
-  "fecha": "2027-08-25",
+  "fecha": "2027-08-20",
   "keyword": "calvicie en la coronilla",
   "titulo": "Calvicie en la coronilla: cómo detectarla y qué hacer",
   "pilar": "Barba, pelo y lentes",
@@ -3289,7 +3289,7 @@
  },
  {
   "n": 286,
-  "fecha": "2027-08-26",
+  "fecha": "2027-08-21",
   "keyword": "lipo enzimas papada",
   "titulo": "Lipoenzimas para la papada: cómo funcionan y riesgos",
   "pilar": "Procedimientos",
@@ -3300,7 +3300,7 @@
  },
  {
   "n": 287,
-  "fecha": "2027-08-27",
+  "fecha": "2027-08-22",
   "keyword": "carboxiterapia ojeras",
   "titulo": "Carboxiterapia para ojeras: cómo funciona",
   "pilar": "Procedimientos",
@@ -3311,7 +3311,7 @@
  },
  {
   "n": 288,
-  "fecha": "2027-08-28",
+  "fecha": "2027-08-23",
   "keyword": "acné adultos",
   "titulo": "Acné en adultos: por qué aparece y cómo controlarlo",
   "pilar": "Piel y envejecimiento",
@@ -3322,7 +3322,7 @@
  },
  {
   "n": 289,
-  "fecha": "2027-08-29",
+  "fecha": "2027-08-24",
   "keyword": "colorimetría otoño profundo",
   "titulo": "Otoño profundo: paleta y cómo saber si eres",
   "pilar": "Colorimetría",
@@ -3336,7 +3336,7 @@
  },
  {
   "n": 290,
-  "fecha": "2027-08-30",
+  "fecha": "2027-08-25",
   "keyword": "colorimetría estaciones",
   "titulo": "Las estaciones de la colorimetría explicadas fácil",
   "pilar": "Colorimetría",
@@ -3350,7 +3350,7 @@
  },
  {
   "n": 291,
-  "fecha": "2027-08-31",
+  "fecha": "2027-08-26",
   "keyword": "corto corte de pelo cara alargada",
   "titulo": "Cortes cortos para cara alargada",
   "pilar": "Barba, pelo y lentes",
@@ -3364,7 +3364,7 @@
  },
  {
   "n": 292,
-  "fecha": "2027-09-01",
+  "fecha": "2027-08-27",
   "keyword": "ojos caídos",
   "titulo": "Ojos caídos: por qué pasa y qué se puede hacer",
   "pilar": "Ojos y cejas",
@@ -3375,7 +3375,7 @@
  },
  {
   "n": 293,
-  "fecha": "2027-09-02",
+  "fecha": "2027-08-28",
   "keyword": "cortes para rostro alargado hombre",
   "titulo": "Cortes para hombre con rostro alargado",
   "pilar": "Barba, pelo y lentes",
@@ -3389,7 +3389,7 @@
  },
  {
   "n": 294,
-  "fecha": "2027-09-03",
+  "fecha": "2027-08-29",
   "keyword": "primavera cálida colorimetría",
   "titulo": "Primavera cálida: paleta y rasgos típicos",
   "pilar": "Colorimetría",
@@ -3403,7 +3403,7 @@
  },
  {
   "n": 295,
-  "fecha": "2027-09-04",
+  "fecha": "2027-08-30",
   "keyword": "que tipos de ojos tengo",
   "titulo": "¿Qué tipo de ojos tengo? Cómo saberlo con una foto",
   "pilar": "Ojos y cejas",
@@ -3416,7 +3416,7 @@
  },
  {
   "n": 296,
-  "fecha": "2027-09-05",
+  "fecha": "2027-08-31",
   "keyword": "arrugas entrecejo",
   "titulo": "Arrugas del entrecejo: cómo suavizarlas",
   "pilar": "Piel y envejecimiento",
@@ -3427,7 +3427,7 @@
  },
  {
   "n": 297,
-  "fecha": "2027-09-06",
+  "fecha": "2027-09-01",
   "keyword": "tipos de calvicie",
   "titulo": "Tipos de calvicie: la escala Norwood explicada",
   "pilar": "Barba, pelo y lentes",
@@ -3438,7 +3438,7 @@
  },
  {
   "n": 298,
-  "fecha": "2027-09-07",
+  "fecha": "2027-09-02",
   "keyword": "corte pixie largo cara redonda",
   "titulo": "Pixie largo para cara redonda: cómo lograr que estilice",
   "pilar": "Barba, pelo y lentes",
@@ -3452,7 +3452,7 @@
  },
  {
   "n": 299,
-  "fecha": "2027-09-08",
+  "fecha": "2027-09-03",
   "keyword": "invierno frío colorimetría",
   "titulo": "Invierno frío: colores que te favorecen",
   "pilar": "Colorimetría",
@@ -3466,7 +3466,7 @@
  },
  {
   "n": 300,
-  "fecha": "2027-09-09",
+  "fecha": "2027-09-04",
   "keyword": "doble mentón",
   "titulo": "Doble mentón: por qué aparece y cómo reducirlo",
   "pilar": "Mandíbula y perfil",
@@ -3477,7 +3477,7 @@
  },
  {
   "n": 301,
-  "fecha": "2027-09-10",
+  "fecha": "2027-09-05",
   "keyword": "lentes para cara ovalada mujer",
   "titulo": "Lentes para cara ovalada en mujeres",
   "pilar": "Barba, pelo y lentes",
@@ -3488,7 +3488,7 @@
  },
  {
   "n": 302,
-  "fecha": "2027-09-11",
+  "fecha": "2027-09-06",
   "keyword": "peinado para frente grande",
   "titulo": "Peinados para frente grande que la disimulan",
   "pilar": "Barba, pelo y lentes",
@@ -3501,7 +3501,7 @@
  },
  {
   "n": 303,
-  "fecha": "2027-09-12",
+  "fecha": "2027-09-07",
   "keyword": "nariz grande mujer",
   "titulo": "Nariz grande en mujer: cuándo armoniza y cuándo no",
   "pilar": "Nariz",
@@ -3514,7 +3514,7 @@
  },
  {
   "n": 304,
-  "fecha": "2027-09-13",
+  "fecha": "2027-09-08",
   "keyword": "corte de pelo hombre gordo",
   "titulo": "Cortes de pelo para hombre con rostro lleno",
   "pilar": "Barba, pelo y lentes",
@@ -3527,7 +3527,7 @@
  },
  {
   "n": 305,
-  "fecha": "2027-09-14",
+  "fecha": "2027-09-09",
   "keyword": "corte de pelo hombre con barba",
   "titulo": "Corte de pelo con barba: combinaciones según tu cara",
   "pilar": "Barba, pelo y lentes",
@@ -3540,7 +3540,7 @@
  },
  {
   "n": 306,
-  "fecha": "2027-09-15",
+  "fecha": "2027-09-10",
   "keyword": "bárbara de regil antes y después",
   "titulo": "Bárbara de Regil antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -3554,7 +3554,7 @@
  },
  {
   "n": 307,
-  "fecha": "2027-09-16",
+  "fecha": "2027-09-11",
   "keyword": "cejas gruesas",
   "titulo": "Cejas gruesas o delgadas: qué te favorece",
   "pilar": "Ojos y cejas",
@@ -3565,7 +3565,7 @@
  },
  {
   "n": 308,
-  "fecha": "2027-09-17",
+  "fecha": "2027-09-12",
   "keyword": "hombre ojeras",
   "titulo": "Ojeras en hombres: causas y soluciones simples",
   "pilar": "Ojos y cejas",
@@ -3576,7 +3576,7 @@
  },
  {
   "n": 309,
-  "fecha": "2027-09-18",
+  "fecha": "2027-09-13",
   "keyword": "mentonera para papada",
   "titulo": "Mentonera para la papada: qué esperar de verdad",
   "pilar": "Mandíbula y perfil",
@@ -3587,7 +3587,7 @@
  },
  {
   "n": 310,
-  "fecha": "2027-09-19",
+  "fecha": "2027-09-14",
   "keyword": "acné mecanico",
   "titulo": "Acné mecánico: el que causan la fricción y el cubrebocas",
   "pilar": "Piel y envejecimiento",
@@ -3598,7 +3598,7 @@
  },
  {
   "n": 311,
-  "fecha": "2027-09-20",
+  "fecha": "2027-09-15",
   "keyword": "rostro corazón hombre",
   "titulo": "Rostro corazón en hombres: cortes y barba que equilibran",
   "pilar": "Armonía y medidas",
@@ -3612,7 +3612,7 @@
  },
  {
   "n": 312,
-  "fecha": "2027-09-21",
+  "fecha": "2027-09-16",
   "keyword": "rostro alargado",
   "titulo": "Rostro alargado: rasgos y cómo equilibrarlo",
   "pilar": "Armonía y medidas",
@@ -3626,7 +3626,7 @@
  },
  {
   "n": 313,
-  "fecha": "2027-09-22",
+  "fecha": "2027-09-17",
   "keyword": "reducción de mandíbula",
   "titulo": "Reducción de mandíbula: opciones con y sin cirugía",
   "pilar": "Procedimientos",
@@ -3637,7 +3637,7 @@
  },
  {
   "n": 314,
-  "fecha": "2027-09-23",
+  "fecha": "2027-09-18",
   "keyword": "tipos de acné y causas",
   "titulo": "Tipos de acné y sus causas",
   "pilar": "Piel y envejecimiento",
@@ -3648,7 +3648,7 @@
  },
  {
   "n": 315,
-  "fecha": "2027-09-24",
+  "fecha": "2027-09-19",
   "keyword": "ojos caídos hombres",
   "titulo": "Ojos caídos en hombres: hunter eyes vs prey eyes",
   "pilar": "Ojos y cejas",
@@ -3659,7 +3659,7 @@
  },
  {
   "n": 316,
-  "fecha": "2027-09-25",
+  "fecha": "2027-09-20",
   "keyword": "cafeina para las ojeras",
   "titulo": "¿La cafeína sirve para las ojeras?",
   "pilar": "Ojos y cejas",
@@ -3670,7 +3670,7 @@
  },
  {
   "n": 317,
-  "fecha": "2027-09-26",
+  "fecha": "2027-09-21",
   "keyword": "luis miguel antes y después",
   "titulo": "Luis Miguel antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -3684,7 +3684,7 @@
  },
  {
   "n": 318,
-  "fecha": "2027-09-27",
+  "fecha": "2027-09-22",
   "keyword": "estilos de barba modernos",
   "titulo": "Estilos de barba modernos según tu forma de cara",
   "pilar": "Barba, pelo y lentes",
@@ -3695,7 +3695,7 @@
  },
  {
   "n": 319,
-  "fecha": "2027-09-28",
+  "fecha": "2027-09-23",
   "keyword": "colorimetría para morenas",
   "titulo": "Colorimetría para piel morena: colores que más favorecen",
   "pilar": "Colorimetría",
@@ -3709,7 +3709,7 @@
  },
  {
   "n": 320,
-  "fecha": "2027-09-29",
+  "fecha": "2027-09-24",
   "keyword": "lentes para cara alargada",
   "titulo": "Lentes para cara alargada",
   "pilar": "Barba, pelo y lentes",
@@ -3720,7 +3720,7 @@
  },
  {
   "n": 321,
-  "fecha": "2027-09-30",
+  "fecha": "2027-09-25",
   "keyword": "tipos de nariz respingada",
   "titulo": "Nariz respingada: qué es y cómo se mide",
   "pilar": "Nariz",
@@ -3731,7 +3731,7 @@
  },
  {
   "n": 322,
-  "fecha": "2027-10-01",
+  "fecha": "2027-09-26",
   "keyword": "tipos de ojos rasgados",
   "titulo": "Ojos rasgados: tipos y características",
   "pilar": "Ojos y cejas",
@@ -3744,7 +3744,7 @@
  },
  {
   "n": 323,
-  "fecha": "2027-10-02",
+  "fecha": "2027-09-27",
   "keyword": "rinomodelación con ácido hialurónico es peligroso",
   "titulo": "¿La rinomodelación con ácido hialurónico es peligrosa?",
   "pilar": "Nariz",
@@ -3755,7 +3755,7 @@
  },
  {
   "n": 324,
-  "fecha": "2027-10-03",
+  "fecha": "2027-09-28",
   "keyword": "tipos de cejas hombre",
   "titulo": "Tipos de cejas en hombres y cuál va con tu cara",
   "pilar": "Ojos y cejas",
@@ -3766,7 +3766,7 @@
  },
  {
   "n": 325,
-  "fecha": "2027-10-04",
+  "fecha": "2027-09-29",
   "keyword": "ángulo gonial",
   "titulo": "Ángulo gonial: qué es y cómo se mide el ángulo de la mandíbula",
   "pilar": "Medidas",
@@ -3780,7 +3780,7 @@
  },
  {
   "n": 326,
-  "fecha": "2027-10-05",
+  "fecha": "2027-09-30",
   "keyword": "radiesse mandíbula",
   "titulo": "Radiesse en la mandíbula: cómo funciona y cuánto dura",
   "pilar": "Procedimientos",
@@ -3791,7 +3791,7 @@
  },
  {
   "n": 327,
-  "fecha": "2027-10-06",
+  "fecha": "2027-10-01",
   "keyword": "labios finitos",
   "titulo": "Labios finos: opciones para darles volumen",
   "pilar": "Labios y sonrisa",
@@ -3802,7 +3802,7 @@
  },
  {
   "n": 328,
-  "fecha": "2027-10-07",
+  "fecha": "2027-10-02",
   "keyword": "diferencia entre remolino y calvicie",
   "titulo": "¿Remolino o calvicie? Cómo diferenciarlos",
   "pilar": "Barba, pelo y lentes",
@@ -3813,7 +3813,7 @@
  },
  {
   "n": 329,
-  "fecha": "2027-10-08",
+  "fecha": "2027-10-03",
   "keyword": "exfoliación de labios",
   "titulo": "Cómo exfoliar los labios para que se vean mejor",
   "pilar": "Labios y sonrisa",
@@ -3824,7 +3824,7 @@
  },
  {
   "n": 331,
-  "fecha": "2027-10-10",
+  "fecha": "2027-10-04",
   "keyword": "contorno para cara redonda",
   "titulo": "Contorno para cara redonda: dónde poner sombra y luz",
   "pilar": "Armonía y medidas",
@@ -3838,7 +3838,7 @@
  },
  {
   "n": 332,
-  "fecha": "2027-10-11",
+  "fecha": "2027-10-05",
   "keyword": "ojos juntos",
   "titulo": "Ojos juntos: qué significa y cómo se mide",
   "pilar": "Medidas",
@@ -3852,7 +3852,7 @@
  },
  {
   "n": 333,
-  "fecha": "2027-10-12",
+  "fecha": "2027-10-06",
   "keyword": "como mejorar la asimetría facial",
   "titulo": "Cómo mejorar la asimetría facial: qué se puede cambiar y qué no",
   "pilar": "Medidas",
@@ -3866,7 +3866,7 @@
  },
  {
   "n": 334,
-  "fecha": "2027-10-13",
+  "fecha": "2027-10-07",
   "keyword": "ojeras estructurales",
   "titulo": "Ojeras estructurales: cuando el problema es el hueso y la grasa",
   "pilar": "Ojos y cejas",
@@ -3877,7 +3877,7 @@
  },
  {
   "n": 335,
-  "fecha": "2027-10-14",
+  "fecha": "2027-10-08",
   "keyword": "tipos de nariz de perfil",
   "titulo": "Tu nariz de perfil: ángulos que la definen",
   "pilar": "Nariz",
@@ -3888,7 +3888,7 @@
  },
  {
   "n": 336,
-  "fecha": "2027-10-15",
+  "fecha": "2027-10-09",
   "keyword": "vitamina c para ojeras",
   "titulo": "Vitamina C para las ojeras: qué esperar",
   "pilar": "Ojos y cejas",
@@ -3899,7 +3899,7 @@
  },
  {
   "n": 337,
-  "fecha": "2027-10-16",
+  "fecha": "2027-10-10",
   "keyword": "estilos de barba corta sin bigote",
   "titulo": "Barba corta sin bigote: cuándo funciona",
   "pilar": "Barba, pelo y lentes",
@@ -3910,7 +3910,7 @@
  },
  {
   "n": 338,
-  "fecha": "2027-10-17",
+  "fecha": "2027-10-11",
   "keyword": "acné y puntos negros",
   "titulo": "Acné y puntos negros: cómo tratarlos sin irritar",
   "pilar": "Piel y envejecimiento",
@@ -3921,7 +3921,7 @@
  },
  {
   "n": 339,
-  "fecha": "2027-10-18",
+  "fecha": "2027-10-12",
   "keyword": "cómo eliminar cicatrices de acné profundas",
   "titulo": "Cicatrices de acné profundas: tratamientos que sí funcionan",
   "pilar": "Piel y envejecimiento",
@@ -3932,7 +3932,7 @@
  },
  {
   "n": 340,
-  "fecha": "2027-10-19",
+  "fecha": "2027-10-13",
   "keyword": "maquillaje para cara redonda",
   "titulo": "Maquillaje para cara redonda: contorno y rubor paso a paso",
   "pilar": "Armonía y medidas",
@@ -3946,7 +3946,7 @@
  },
  {
   "n": 341,
-  "fecha": "2027-10-20",
+  "fecha": "2027-10-14",
   "keyword": "como tener ojos de cazador",
   "titulo": "Cómo tener ojos de cazador: qué sí se puede cambiar",
   "pilar": "Looksmaxxing",
@@ -3959,7 +3959,7 @@
  },
  {
   "n": 342,
-  "fecha": "2027-10-21",
+  "fecha": "2027-10-15",
   "keyword": "rosalía antes y después",
   "titulo": "Rosalía antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -3973,7 +3973,7 @@
  },
  {
   "n": 343,
-  "fecha": "2027-10-22",
+  "fecha": "2027-10-16",
   "keyword": "rostro perfecto hombre",
   "titulo": "Rostro armónico en hombres: proporciones y ejemplos",
   "pilar": "Armonía y medidas",
@@ -3986,7 +3986,7 @@
  },
  {
   "n": 344,
-  "fecha": "2027-10-23",
+  "fecha": "2027-10-17",
   "keyword": "rostro perfecto",
   "titulo": "Qué hace armónico a un rostro (y por qué no existe el rostro perfecto)",
   "pilar": "Armonía y medidas",
@@ -3999,7 +3999,7 @@
  },
  {
   "n": 345,
-  "fecha": "2027-10-24",
+  "fecha": "2027-10-18",
   "keyword": "mentón pequeño",
   "titulo": "Mentón pequeño: qué opciones hay para equilibrar el perfil",
   "pilar": "Mandíbula y perfil",
@@ -4010,7 +4010,7 @@
  },
  {
   "n": 346,
-  "fecha": "2027-10-25",
+  "fecha": "2027-10-19",
   "keyword": "arrugas dinámicas",
   "titulo": "Arrugas dinámicas y estáticas: la diferencia que cambia el tratamiento",
   "pilar": "Piel y envejecimiento",
@@ -4021,7 +4021,7 @@
  },
  {
   "n": 347,
-  "fecha": "2027-10-26",
+  "fecha": "2027-10-20",
   "keyword": "análisis facial",
   "titulo": "Análisis facial: qué mide y cómo hacerlo online",
   "pilar": "Armonía y medidas",
@@ -4034,7 +4034,7 @@
  },
  {
   "n": 348,
-  "fecha": "2027-10-27",
+  "fecha": "2027-10-21",
   "keyword": "quintos faciales",
   "titulo": "Quintos faciales: cómo se mide el ancho de la cara en cinco partes",
   "pilar": "Medidas",
@@ -4048,7 +4048,7 @@
  },
  {
   "n": 349,
-  "fecha": "2027-10-28",
+  "fecha": "2027-10-22",
   "keyword": "aretes para cara redonda",
   "titulo": "Aretes para cara redonda: los que alargan el rostro",
   "pilar": "Armonía y medidas",
@@ -4062,7 +4062,7 @@
  },
  {
   "n": 350,
-  "fecha": "2027-10-29",
+  "fecha": "2027-10-23",
   "keyword": "lentes para cara rectangular",
   "titulo": "Lentes para cara rectangular",
   "pilar": "Barba, pelo y lentes",
@@ -4073,7 +4073,7 @@
  },
  {
   "n": 351,
-  "fecha": "2027-10-30",
+  "fecha": "2027-10-24",
   "keyword": "corte para rostro cuadrado hombre",
   "titulo": "Cortes para hombre con rostro cuadrado",
   "pilar": "Barba, pelo y lentes",
@@ -4087,7 +4087,7 @@
  },
  {
   "n": 352,
-  "fecha": "2027-10-31",
+  "fecha": "2027-10-25",
   "keyword": "como desinflamar la cara hinchada",
   "titulo": "Cómo desinflamar la cara en la mañana",
   "pilar": "Piel y envejecimiento",
@@ -4098,7 +4098,7 @@
  },
  {
   "n": 353,
-  "fecha": "2027-11-01",
+  "fecha": "2027-10-26",
   "keyword": "arrugas del sueño",
   "titulo": "Arrugas del sueño: cómo tu forma de dormir marca tu cara",
   "pilar": "Piel y envejecimiento",
@@ -4109,7 +4109,7 @@
  },
  {
   "n": 354,
-  "fecha": "2027-11-02",
+  "fecha": "2027-10-27",
   "keyword": "frente amplia",
   "titulo": "Frente amplia: cómo saber si la tienes y cómo equilibrarla",
   "pilar": "Armonía y medidas",
@@ -4120,7 +4120,7 @@
  },
  {
   "n": 355,
-  "fecha": "2027-11-03",
+  "fecha": "2027-10-28",
   "keyword": "simetría facial pobre",
   "titulo": "Simetría facial baja: qué significa y qué se puede hacer",
   "pilar": "Armonía y medidas",
@@ -4131,7 +4131,7 @@
  },
  {
   "n": 356,
-  "fecha": "2027-11-04",
+  "fecha": "2027-10-29",
   "keyword": "flequillo para cara ovalada",
   "titulo": "Flequillo para cara ovalada: todas las opciones",
   "pilar": "Barba, pelo y lentes",
@@ -4145,7 +4145,7 @@
  },
  {
   "n": 357,
-  "fecha": "2027-11-05",
+  "fecha": "2027-10-30",
   "keyword": "metodo de la toalla mandíbula",
   "titulo": "Método de la toalla para la mandíbula: qué hay de cierto",
   "pilar": "Mandíbula y perfil",
@@ -4156,7 +4156,7 @@
  },
  {
   "n": 358,
-  "fecha": "2027-11-06",
+  "fecha": "2027-10-31",
   "keyword": "tipos de nariz hombre",
   "titulo": "Tipos de nariz en hombres y qué transmite cada una",
   "pilar": "Nariz",
@@ -4167,7 +4167,7 @@
  },
  {
   "n": 359,
-  "fecha": "2027-11-07",
+  "fecha": "2027-11-01",
   "keyword": "mentón cuadrado",
   "titulo": "Mentón cuadrado: qué transmite y a quién le queda",
   "pilar": "Mandíbula y perfil",
@@ -4178,7 +4178,7 @@
  },
  {
   "n": 360,
-  "fecha": "2027-11-08",
+  "fecha": "2027-11-02",
   "keyword": "mentón redondo",
   "titulo": "Mentón redondo: cómo se ve y cómo darle definición",
   "pilar": "Mandíbula y perfil",
@@ -4189,7 +4189,7 @@
  },
  {
   "n": 361,
-  "fecha": "2027-11-09",
+  "fecha": "2027-11-03",
   "keyword": "corte de pelo según forma de cara",
   "titulo": "Corte de pelo según tu forma de cara",
   "pilar": "Barba, pelo y lentes",
@@ -4200,7 +4200,7 @@
  },
  {
   "n": 362,
-  "fecha": "2027-11-10",
+  "fecha": "2027-11-04",
   "keyword": "gloria trevi antes y después",
   "titulo": "Gloria Trevi antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -4214,7 +4214,7 @@
  },
  {
   "n": 363,
-  "fecha": "2027-11-11",
+  "fecha": "2027-11-05",
   "keyword": "becky g antes y después",
   "titulo": "Becky G antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -4228,7 +4228,7 @@
  },
  {
   "n": 364,
-  "fecha": "2027-11-12",
+  "fecha": "2027-11-06",
   "keyword": "como quitar cicatrices de acné rapido",
   "titulo": "Cómo mejorar las cicatrices de acné",
   "pilar": "Piel y envejecimiento",
@@ -4239,7 +4239,7 @@
  },
  {
   "n": 365,
-  "fecha": "2027-11-13",
+  "fecha": "2027-11-07",
   "keyword": "chiquis rivera antes y después",
   "titulo": "Chiquis Rivera antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -4253,7 +4253,7 @@
  },
  {
   "n": 366,
-  "fecha": "2027-11-14",
+  "fecha": "2027-11-08",
   "keyword": "cazzu antes y después",
   "titulo": "Cazzu antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -4267,7 +4267,7 @@
  },
  {
   "n": 367,
-  "fecha": "2027-11-15",
+  "fecha": "2027-11-09",
   "keyword": "tipo de rostro diamante",
   "titulo": "Rostro diamante: cómo reconocerlo y cómo resaltarlo",
   "pilar": "Armonía y medidas",
@@ -4278,7 +4278,7 @@
  },
  {
   "n": 368,
-  "fecha": "2027-11-16",
+  "fecha": "2027-11-10",
   "keyword": "calvicie por estrés",
   "titulo": "Calvicie por estrés: qué es real y qué no",
   "pilar": "Barba, pelo y lentes",
@@ -4289,7 +4289,7 @@
  },
  {
   "n": 369,
-  "fecha": "2027-11-17",
+  "fecha": "2027-11-11",
   "keyword": "cortes para rostro cuadrado mujer",
   "titulo": "Cortes para mujer con rostro cuadrado que suavizan",
   "pilar": "Barba, pelo y lentes",
@@ -4303,7 +4303,7 @@
  },
  {
   "n": 370,
-  "fecha": "2027-11-18",
+  "fecha": "2027-11-12",
   "keyword": "christian nodal antes y después",
   "titulo": "Christian Nodal antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -4317,7 +4317,7 @@
  },
  {
   "n": 371,
-  "fecha": "2027-11-19",
+  "fecha": "2027-11-13",
   "keyword": "belleza facial",
   "titulo": "Qué hace que una cara se vea bonita: las claves de la belleza facial",
   "pilar": "Armonía y medidas",
@@ -4328,7 +4328,7 @@
  },
  {
   "n": 372,
-  "fecha": "2027-11-20",
+  "fecha": "2027-11-14",
   "keyword": "masaje de mandíbula",
   "titulo": "Masaje de mandíbula: para qué sirve y cómo hacerlo",
   "pilar": "Mandíbula y perfil",
@@ -4339,7 +4339,7 @@
  },
  {
   "n": 373,
-  "fecha": "2027-11-21",
+  "fecha": "2027-11-15",
   "keyword": "ojeras negras causas",
   "titulo": "Ojeras negras: causas y cómo aclararlas",
   "pilar": "Ojos y cejas",
@@ -4350,7 +4350,7 @@
  },
  {
   "n": 374,
-  "fecha": "2027-11-22",
+  "fecha": "2027-11-16",
   "keyword": "signos de calvicie",
   "titulo": "Signos de calvicie: cómo detectarla a tiempo",
   "pilar": "Barba, pelo y lentes",
@@ -4361,7 +4361,7 @@
  },
  {
   "n": 375,
-  "fecha": "2027-11-23",
+  "fecha": "2027-11-17",
   "keyword": "ojeras vasculares",
   "titulo": "Ojeras vasculares: las azules o moradas",
   "pilar": "Ojos y cejas",
@@ -4372,7 +4372,7 @@
  },
  {
   "n": 376,
-  "fecha": "2027-11-24",
+  "fecha": "2027-11-18",
   "keyword": "arrugas gravitacionales",
   "titulo": "Arrugas gravitacionales: qué son y a qué edad aparecen",
   "pilar": "Piel y envejecimiento",
@@ -4383,7 +4383,7 @@
  },
  {
   "n": 377,
-  "fecha": "2027-11-25",
+  "fecha": "2027-11-19",
   "keyword": "cómo ser más atractivo",
   "titulo": "Cómo ser más atractivo: los cambios con más impacto",
   "pilar": "Looksmaxxing",
@@ -4394,7 +4394,7 @@
  },
  {
   "n": 378,
-  "fecha": "2027-11-26",
+  "fecha": "2027-11-20",
   "keyword": "arrugas patas de gallo",
   "titulo": "Patas de gallo: por qué salen y qué funciona",
   "pilar": "Piel y envejecimiento",
@@ -4405,7 +4405,7 @@
  },
  {
   "n": 379,
-  "fecha": "2027-11-27",
+  "fecha": "2027-11-21",
   "keyword": "cortes de pelo que rejuvenecen a los 40 cara redonda",
   "titulo": "Cortes que rejuvenecen a los 40 si tienes cara redonda",
   "pilar": "Barba, pelo y lentes",
@@ -4419,7 +4419,7 @@
  },
  {
   "n": 380,
-  "fecha": "2027-11-28",
+  "fecha": "2027-11-22",
   "keyword": "cara redonda famosas",
   "titulo": "Famosas con cara redonda y cómo la estilizan",
   "pilar": "Famosos",
@@ -4433,7 +4433,7 @@
  },
  {
   "n": 381,
-  "fecha": "2027-11-29",
+  "fecha": "2027-11-23",
   "keyword": "bichectomía resultados",
   "titulo": "Resultados de la bichectomía: cuándo se notan",
   "pilar": "Procedimientos",
@@ -4444,7 +4444,7 @@
  },
  {
   "n": 382,
-  "fecha": "2027-11-30",
+  "fecha": "2027-11-24",
   "keyword": "negative canthal tilt",
   "titulo": "Canthal tilt negativo: qué significa en tu cara",
   "pilar": "Ojos y cejas",
@@ -4455,7 +4455,7 @@
  },
  {
   "n": 383,
-  "fecha": "2027-12-01",
+  "fecha": "2027-11-25",
   "keyword": "masaje facial arrugas",
   "titulo": "Masaje facial para arrugas: cómo hacerlo y qué esperar",
   "pilar": "Piel y envejecimiento",
@@ -4466,7 +4466,7 @@
  },
  {
   "n": 384,
-  "fecha": "2027-12-02",
+  "fecha": "2027-11-26",
   "keyword": "thalía antes y después",
   "titulo": "Thalía antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -4480,7 +4480,7 @@
  },
  {
   "n": 385,
-  "fecha": "2027-12-03",
+  "fecha": "2027-11-27",
   "keyword": "la calvicie es hereditaria",
   "titulo": "¿La calvicie es hereditaria? Lo que sí se sabe",
   "pilar": "Barba, pelo y lentes",
@@ -4491,7 +4491,7 @@
  },
  {
   "n": 386,
-  "fecha": "2027-12-04",
+  "fecha": "2027-11-28",
   "keyword": "las ojeras son hereditarias",
   "titulo": "¿Las ojeras son hereditarias?",
   "pilar": "Ojos y cejas",
@@ -4502,7 +4502,7 @@
  },
  {
   "n": 387,
-  "fecha": "2027-12-05",
+  "fecha": "2027-11-29",
   "keyword": "yuridia antes y después",
   "titulo": "Yuridia antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -4516,7 +4516,7 @@
  },
  {
   "n": 388,
-  "fecha": "2027-12-06",
+  "fecha": "2027-11-30",
   "keyword": "famosos mentoplastia",
   "titulo": "Famosos con mentoplastia: el cambio en su perfil",
   "pilar": "Famosos",
@@ -4530,7 +4530,7 @@
  },
  {
   "n": 389,
-  "fecha": "2027-12-07",
+  "fecha": "2027-12-01",
   "keyword": "arrugas de marioneta",
   "titulo": "Líneas de marioneta: qué son y cómo tratarlas",
   "pilar": "Piel y envejecimiento",
@@ -4541,7 +4541,7 @@
  },
  {
   "n": 390,
-  "fecha": "2027-12-08",
+  "fecha": "2027-12-02",
   "keyword": "arrugas peribucales",
   "titulo": "Arrugas alrededor de la boca: causas y opciones",
   "pilar": "Piel y envejecimiento",
@@ -4552,7 +4552,7 @@
  },
  {
   "n": 391,
-  "fecha": "2027-12-09",
+  "fecha": "2027-12-03",
   "keyword": "depilarse las cejas hombre",
   "titulo": "¿Los hombres deben depilarse las cejas?",
   "pilar": "Ojos y cejas",
@@ -4563,7 +4563,7 @@
  },
  {
   "n": 392,
-  "fecha": "2027-12-10",
+  "fecha": "2027-12-04",
   "keyword": "el looksmaxxing funciona",
   "titulo": "¿El looksmaxxing funciona? Lo que dice la evidencia",
   "pilar": "Looksmaxxing",
@@ -4574,7 +4574,7 @@
  },
  {
   "n": 393,
-  "fecha": "2027-12-11",
+  "fecha": "2027-12-05",
   "keyword": "flequillo para cara cuadrada",
   "titulo": "Flequillo para cara cuadrada: los que suavizan la mandíbula",
   "pilar": "Barba, pelo y lentes",
@@ -4588,7 +4588,7 @@
  },
  {
   "n": 394,
-  "fecha": "2027-12-12",
+  "fecha": "2027-12-06",
   "keyword": "ojos de cazador y presa",
   "titulo": "Ojos de cazador vs ojos de presa: la diferencia",
   "pilar": "Looksmaxxing",
@@ -4601,7 +4601,7 @@
  },
  {
   "n": 395,
-  "fecha": "2027-12-13",
+  "fecha": "2027-12-07",
   "keyword": "hielo para ojeras",
   "titulo": "Hielo para las ojeras: cuándo ayuda",
   "pilar": "Ojos y cejas",
@@ -4612,7 +4612,7 @@
  },
  {
   "n": 396,
-  "fecha": "2027-12-14",
+  "fecha": "2027-12-08",
   "keyword": "sombreros para cara redonda",
   "titulo": "Sombreros y gorras para cara redonda",
   "pilar": "Barba, pelo y lentes",
@@ -4626,7 +4626,7 @@
  },
  {
   "n": 397,
-  "fecha": "2027-12-15",
+  "fecha": "2027-12-09",
   "keyword": "softmaxxing",
   "titulo": "Softmaxxing: cómo mejorar tu cara sin cirugía",
   "pilar": "Looksmaxxing",
@@ -4640,7 +4640,7 @@
  },
  {
   "n": 398,
-  "fecha": "2027-12-16",
+  "fecha": "2027-12-10",
   "keyword": "hardmaxxing",
   "titulo": "Hardmaxxing: procedimientos que cambian la estructura de la cara",
   "pilar": "Looksmaxxing",
@@ -4654,7 +4654,7 @@
  },
  {
   "n": 400,
-  "fecha": "2027-12-18",
+  "fecha": "2027-12-11",
   "keyword": "canthal tilt",
   "titulo": "Canthal tilt: qué es y si se puede cambiar",
   "pilar": "Ojos y cejas",
@@ -4665,7 +4665,7 @@
  },
  {
   "n": 401,
-  "fecha": "2027-12-19",
+  "fecha": "2027-12-12",
   "keyword": "armonización facial mujer",
   "titulo": "Armonización facial en mujeres: zonas, resultados y errores comunes",
   "pilar": "Procedimientos",
@@ -4676,7 +4676,7 @@
  },
  {
   "n": 402,
-  "fecha": "2027-12-20",
+  "fecha": "2027-12-13",
   "keyword": "peso pluma antes y después",
   "titulo": "Peso Pluma antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -4690,7 +4690,7 @@
  },
  {
   "n": 403,
-  "fecha": "2027-12-21",
+  "fecha": "2027-12-14",
   "keyword": "ojos de cazador mujer",
   "titulo": "Ojos de cazador en mujeres: cómo se ven y ejemplos",
   "pilar": "Looksmaxxing",
@@ -4703,7 +4703,7 @@
  },
  {
   "n": 404,
-  "fecha": "2027-12-22",
+  "fecha": "2027-12-15",
   "keyword": "maluma antes y después",
   "titulo": "Maluma antes y después: cómo ha cambiado su rostro",
   "pilar": "Famosos",
@@ -4717,7 +4717,7 @@
  },
  {
   "n": 405,
-  "fecha": "2027-12-23",
+  "fecha": "2027-12-16",
   "keyword": "tretinoína para las arrugas",
   "titulo": "Tretinoína para las arrugas: qué hace y cómo usarla",
   "pilar": "Piel y envejecimiento",
@@ -4728,7 +4728,7 @@
  },
  {
   "n": 406,
-  "fecha": "2027-12-24",
+  "fecha": "2027-12-17",
   "keyword": "aceite de ricino en cejas",
   "titulo": "Aceite de ricino en las cejas: mito o realidad",
   "pilar": "Ojos y cejas",
@@ -4739,7 +4739,7 @@
  },
  {
   "n": 407,
-  "fecha": "2027-12-25",
+  "fecha": "2027-12-18",
   "keyword": "tipo de rostro ovalado",
   "titulo": "Rostro ovalado: por qué se considera el más equilibrado",
   "pilar": "Armonía y medidas",
@@ -4750,7 +4750,7 @@
  },
  {
   "n": 408,
-  "fecha": "2027-12-26",
+  "fecha": "2027-12-19",
   "keyword": "rinoplastia estetica y funcional",
   "titulo": "Rinoplastia estética y funcional: en qué se distinguen",
   "pilar": "Nariz",
@@ -4761,7 +4761,7 @@
  },
  {
   "n": 409,
-  "fecha": "2027-12-27",
+  "fecha": "2027-12-20",
   "keyword": "mewing antes y después",
   "titulo": "Mewing antes y después: qué fotos son reales y cuáles no",
   "pilar": "Looksmaxxing",
@@ -4772,7 +4772,7 @@
  },
  {
   "n": 410,
-  "fecha": "2027-12-28",
+  "fecha": "2027-12-21",
   "keyword": "cómo ser más atractivo para las mujeres",
   "titulo": "Cómo verte más atractivo para las mujeres, según lo que sí se mide",
   "pilar": "Looksmaxxing",
@@ -4783,7 +4783,7 @@
  },
  {
   "n": 411,
-  "fecha": "2027-12-29",
+  "fecha": "2027-12-22",
   "keyword": "retinol para arrugas",
   "titulo": "Retinol para las arrugas: cómo empezar sin irritarte",
   "pilar": "Piel y envejecimiento",
@@ -4794,7 +4794,7 @@
  },
  {
   "n": 412,
-  "fecha": "2027-12-30",
+  "fecha": "2027-12-23",
   "keyword": "tipo de rostro redondo",
   "titulo": "Rostro redondo: características y qué te favorece",
   "pilar": "Armonía y medidas",
@@ -4805,7 +4805,7 @@
  },
  {
   "n": 413,
-  "fecha": "2027-12-31",
+  "fecha": "2027-12-24",
   "keyword": "blefaroplastia",
   "titulo": "Blefaroplastia: qué es, recuperación y resultados",
   "pilar": "Procedimientos",
@@ -4818,7 +4818,7 @@
  },
  {
   "n": 415,
-  "fecha": "2028-01-02",
+  "fecha": "2027-12-25",
   "keyword": "cómo saber si soy guapo",
   "titulo": "¿Cómo saber si soy guapo? Lo que sí se puede medir",
   "pilar": "Armonía y medidas",
@@ -4829,7 +4829,7 @@
  },
  {
   "n": 416,
-  "fecha": "2028-01-03",
+  "fecha": "2027-12-26",
   "keyword": "proporción áurea rostro",
   "titulo": "Proporción áurea en el rostro: mito y realidad",
   "pilar": "Armonía y medidas",
@@ -4840,7 +4840,7 @@
  },
  {
   "n": 417,
-  "fecha": "2028-01-04",
+  "fecha": "2027-12-27",
   "keyword": "ejercicios faciales para arrugas",
   "titulo": "Ejercicios faciales para las arrugas: lo que sí y lo que no",
   "pilar": "Piel y envejecimiento",
@@ -4851,7 +4851,7 @@
  },
  {
   "n": 418,
-  "fecha": "2028-01-05",
+  "fecha": "2027-12-28",
   "keyword": "arrugas normales a los 40",
   "titulo": "¿Qué arrugas son normales a los 40?",
   "pilar": "Piel y envejecimiento",
@@ -4862,7 +4862,7 @@
  },
  {
   "n": 419,
-  "fecha": "2028-01-06",
+  "fecha": "2027-12-29",
   "keyword": "qué provoca el acné",
   "titulo": "¿Qué provoca el acné? Causas reales",
   "pilar": "Piel y envejecimiento",
@@ -4873,7 +4873,7 @@
  },
  {
   "n": 420,
-  "fecha": "2028-01-07",
+  "fecha": "2027-12-30",
   "keyword": "corte de cabello para frente amplia",
   "titulo": "Cortes de cabello para frente amplia",
   "pilar": "Barba, pelo y lentes",
@@ -4884,7 +4884,7 @@
  },
  {
   "n": 422,
-  "fecha": "2028-01-09",
+  "fecha": "2027-12-31",
   "keyword": "almohada para evitar arrugas",
   "titulo": "Almohadas para evitar arrugas: ¿funcionan?",
   "pilar": "Piel y envejecimiento",
@@ -4895,7 +4895,7 @@
  },
  {
   "n": 423,
-  "fecha": "2028-01-10",
+  "fecha": "2028-01-01",
   "keyword": "skincare hombre",
   "titulo": "Rutina de skincare para hombre: lo básico que sí funciona",
   "pilar": "Piel y envejecimiento",
@@ -4906,7 +4906,7 @@
  },
  {
   "n": 424,
-  "fecha": "2028-01-11",
+  "fecha": "2028-01-02",
   "keyword": "mewing ejercicios",
   "titulo": "Ejercicios de mewing: qué hacer y qué evitar",
   "pilar": "Looksmaxxing",
@@ -4917,7 +4917,7 @@
  },
  {
   "n": 425,
-  "fecha": "2028-01-12",
+  "fecha": "2028-01-03",
   "keyword": "recuperacion rinoplastia fotos",
   "titulo": "Recuperación de rinoplastia: qué esperar en cada etapa",
   "pilar": "Nariz",
@@ -4928,7 +4928,7 @@
  },
  {
   "n": 426,
-  "fecha": "2028-01-13",
+  "fecha": "2028-01-04",
   "keyword": "como prevenir arrugas",
   "titulo": "Cómo prevenir arrugas desde los 20",
   "pilar": "Piel y envejecimiento",
@@ -4939,7 +4939,7 @@
  },
  {
   "n": 427,
-  "fecha": "2028-01-14",
+  "fecha": "2028-01-05",
   "keyword": "arrugas hombre",
   "titulo": "Arrugas en hombres: qué hacer sin complicarte",
   "pilar": "Piel y envejecimiento",
@@ -4950,7 +4950,7 @@
  },
  {
   "n": 428,
-  "fecha": "2028-01-15",
+  "fecha": "2028-01-06",
   "keyword": "colorimetría hombre",
   "titulo": "Colorimetría para hombres: qué colores usar según tu cara",
   "pilar": "Colorimetría",
@@ -4964,7 +4964,7 @@
  },
  {
   "n": 429,
-  "fecha": "2028-01-16",
+  "fecha": "2028-01-07",
   "keyword": "rutina facial hombre",
   "titulo": "Rutina facial para hombre en 3 pasos",
   "pilar": "Piel y envejecimiento",
@@ -4975,7 +4975,7 @@
  },
  {
   "n": 430,
-  "fecha": "2028-01-17",
+  "fecha": "2028-01-08",
   "keyword": "arrugas prematuras",
   "titulo": "Arrugas prematuras: causas y cómo frenarlas",
   "pilar": "Piel y envejecimiento",
@@ -4986,7 +4986,7 @@
  },
  {
   "n": 431,
-  "fecha": "2028-01-18",
+  "fecha": "2028-01-09",
   "keyword": "colágeno para las arrugas",
   "titulo": "¿El colágeno sirve para las arrugas?",
   "pilar": "Piel y envejecimiento",
