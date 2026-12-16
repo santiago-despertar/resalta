@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/site.css?v=1795893000">
+<link rel="stylesheet" href="/assets/css/site.css?v=1797460000">
 <script>try{var _q=new URLSearchParams(location.search),_u={};["utm_source","utm_medium","utm_campaign","utm_content"].forEach(function(k){if(_q.get(k))_u[k]=_q.get(k).slice(0,80)});if(!_u.utm_source&&_q.get("fbclid")){_u.utm_source="facebook";_u.utm_medium=_u.utm_medium||"paid"}if(!_u.utm_source&&_q.get("gclid")){_u.utm_source="google";_u.utm_medium=_u.utm_medium||"cpc"}if(!_u.utm_source&&_q.get("ttclid")){_u.utm_source="tiktok";_u.utm_medium=_u.utm_medium||"paid"}if(_u.utm_source||_u.utm_campaign)sessionStorage.setItem("rs_utm",JSON.stringify(_u))}catch(e){}</script>
 <script>try{var _p=location.pathname;if(/\.html$/.test(_p))history.replaceState(null,"",((/\/index\.html$/.test(_p)?_p.slice(0,-10):_p.slice(0,-5))||"/")+location.search+location.hash)}catch(e){}</script>
 <script>try{var _d=document.documentElement;if(document.fonts&&document.fonts.load){_d.classList.add("fload");var _ok=function(){_d.classList.remove("fload")};Promise.all([document.fonts.load("300 40px Inter"),document.fonts.load("400 16px Inter"),document.fonts.load("600 16px Inter")]).then(_ok,_ok);setTimeout(_ok,900)}}catch(e){}</script>
@@ -34,7 +34,7 @@
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-F5L2THEVH0"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-F5L2THEVH0");</script>
 <script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");fbq("init","3159447567559166");fbq("track","PageView");</script>
-<script>(function(){try{var t=localStorage.getItem("sb-jxluabbugwdonqchbaxm-auth-token"),back=/[?&#](code|access_token|error|type)=/.test(location.href);if(!t&&!back)location.replace("/cuenta?next=/analisis");}catch(e){}})()</script>
+
 </head>
 <body data-page="analisis">
 <header class="site-header">
@@ -59,142 +59,166 @@
     </div>
   </div>
 </header>
-<main class="app-main onb">
+<main class="app-main onb onb2">
   <div class="onb-bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <a class="onb-back" id="onbBack" href="/"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3 5 8l5 5"/></svg>Salir</a>
+  <img class="onb2-mark" src="/assets/img/mark-white.svg" alt="Resalta">
+  <a class="onb2-salir" href="/">Salir</a>
   <div class="wrap">
-    <div class="panel wide">
-      <img class="onb-mark" src="/assets/img/mark-white.svg" alt="Resalta">
-      <div class="progress"><i class="on"></i><i></i><i></i></div>
+    <div class="onb2-box">
+      <div class="onb2-head" id="o2Head" hidden><span class="label" id="o2Etapa">Tus fotos</span><div class="onb2-bar"><i id="o2Bar"></i></div></div>
 
-      <!-- Paso 1 -->
-      <section class="wstep active" data-step="1" style="padding:0">
-        <span class="label">Tu perfil</span>
-        <form id="aboutForm" class="quiz" novalidate>
-          <div class="quiz-bar"><i></i></div>
-          <div class="q"><h2>¿Cómo te llamas?</h2><p class="hint">Así va a aparecer en tu protocolo.</p><input id="q-name" name="nombre" type="text" autocomplete="given-name" maxlength="60" required placeholder="Tu nombre"></div>
-          <div class="q"><h2>¿Cuántos años tienes?</h2><p class="hint">Ajustamos las referencias y tu edad visual a tu edad real.</p><input id="q-age" name="edad" type="number" inputmode="numeric" min="18" max="80" required placeholder="Edad"></div>
-          <div class="q"><h2>¿Eres hombre o mujer?</h2><p class="hint">Las proporciones ideales cambian entre hombres y mujeres.</p>
-            <select id="q-sex" name="sexo" required><option value="" disabled selected>Elige</option><option value="hombre">Hombre</option><option value="mujer">Mujer</option></select></div>
-          <div class="q"><h2>¿En qué país vives?</h2>
-            <select id="q-country" name="pais" required><option value="" disabled selected hidden>Elige</option><option>México</option><option>Colombia</option><option>Argentina</option><option>Chile</option><option>Perú</option><option>España</option><option>Estados Unidos</option><option>Otro</option></select></div>
-          <div class="q"><h2>¿Cuánto mides y cuánto pesas?</h2><p class="hint">Opcional. Nos ayuda a estimar cuánto te puede afinar la cara bajar grasa.</p>
-            <div class="grid-2" style="gap:12px"><input id="q-height" name="estatura" type="number" inputmode="numeric" min="140" max="220" placeholder="Estatura (cm)"><input id="q-weight" name="peso" type="number" inputmode="numeric" min="40" max="200" placeholder="Peso (kg)"></div></div>
-          <div class="q"><h2>¿Qué te gustaría mejorar?</h2><p class="hint">Elige todas las que quieras.</p>
-            <select id="q-goal" name="objetivo" multiple required><option>Verme mejor en general</option><option>Verme más joven</option><option>Mandíbula y perfil</option><option>Piel</option><option>Cabello</option><option>Cejas y vello facial</option><option>Ojos y mirada</option><option>Salir mejor en fotos</option></select></div>
-          <div class="q"><h2>¿Cómo es tu piel?</h2>
-            <select id="q-skin" name="piel" required><option value="" disabled selected hidden>Elige</option><option>Normal</option><option>Grasa</option><option>Seca</option><option>Mixta</option><option>Sensible</option><option>No sé</option></select></div>
-          <div class="q"><h2>¿Cuál es tu rutina de piel hoy?</h2>
-            <select id="q-routine" name="rutina" required><option value="" disabled selected hidden>Elige</option><option>Ninguna</option><option>Solo me lavo la cara</option><option>Limpiador, crema y protector solar</option><option>Rutina completa con activos</option></select></div>
-          <div class="q"><h2>¿Usas lentes?</h2><p class="hint">Si usas, te decimos qué forma de armazón le va a tu cara. Si no, lo saltamos.</p>
-            <select id="q-glasses" name="lentes" required><option value="" disabled selected hidden>Elige</option><option>No</option><option>Sí, a diario</option><option>Solo a veces</option></select></div>
-          <div class="q"><h2>¿Qué tan lejos quieres llegar?</h2><p class="hint">Softmaxing es todo lo que mejora sin procedimientos. Hardmaxing suma tratamientos médicos.</p>
-            <select id="q-proc" name="procedimientos" required><option value="" disabled selected hidden>Elige</option><option>Solo cambios sin procedimientos</option><option>Abierto a procedimientos sin cirugía</option><option>Abierto a todo, incluida cirugía</option></select></div>
-          <div class="q" data-cond="proc"><h2>¿Cuánto podrías invertir en procedimientos?</h2><p class="hint">En total, no al mes. Así solo te recomendamos opciones que estén a tu alcance.</p>
-            <select id="q-procbudget" name="presupuesto_procedimientos" required><option value="" disabled selected hidden>Elige</option><option>Menos de $10,000 MXN</option><option>$10,000 a $30,000 MXN</option><option>$30,000 a $80,000 MXN</option><option>Más de $80,000 MXN</option><option>Todavía no sé</option></select></div>
-          <div class="q"><h2>¿Cuánto podrías invertir al mes en tu cuidado diario?</h2><p class="hint">Productos de piel, corte de pelo, barbería y cosas así.</p>
-            <select id="q-budget" name="presupuesto" required><option value="" disabled selected hidden>Elige</option><option>Menos de $500 MXN</option><option>$500 a $2,000 MXN</option><option>$2,000 a $5,000 MXN</option><option>Más de $5,000 MXN</option></select></div>
-          <div class="q"><h2>¿Cuánto tiempo al día le puedes dedicar?</h2>
-            <select id="q-time" name="tiempo" required><option value="" disabled selected hidden>Elige</option><option>5 minutos</option><option>15 minutos</option><option>30 minutos o más</option></select></div>
-          <div class="q"><h2>¿Algo más que debamos saber?</h2><p class="hint">Opcional. Por ejemplo: tengo acné, me corté el pelo hace poco, me quiero dejar barba.</p>
-            <textarea id="q-notes" name="notas" maxlength="600" placeholder="Escribe aquí"></textarea>
-            <label class="check" style="margin-top:14px"><input type="checkbox" name="mayor" required> <span>Confirmo que tengo 18 años o más.</span></label></div>
-          <div class="msg" id="quizMsg"></div>
-          <div class="quiz-nav"><button class="btn btn-ghost" type="button" data-q="atras">Atrás</button><button class="btn btn-primary" type="button" data-q="sig">Continuar</button><button class="btn btn-primary" type="submit" data-q="fin">Ir a mis fotos</button></div>
+      <!-- 1.1 -->
+      <section class="o2" data-o="bienvenida">
+        <h1 class="onb2-h1">Descubre tu mejor versión.</h1>
+        <p class="onb2-sub">Sube dos fotos y en unos minutos ves tu análisis. Gratis, sin registrarte para empezar.</p>
+        <div class="onb2-nav fin"><button class="btn btn-light" type="button" data-ir="datos">Empezar <span aria-hidden="true">→</span></button></div>
+        <p class="onb2-link"><a href="/cuenta?modo=entrar">¿Ya tienes cuenta? Entra aquí</a></p>
+      </section>
+
+      <!-- 1.2 -->
+      <section class="o2" data-o="datos" data-etapa="Tus fotos">
+        <h2 class="onb2-h">Así cuidamos tu cara.</h2>
+        <ul class="onb2-cuida">
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.2" fill="currentColor"/></svg>Solo se usan para tu análisis</li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="9" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Guardadas en privado y cifradas. Nunca las vendemos.</li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.5"/></svg>Las borras cuando quieras</li>
+        </ul>
+        <label class="onb2-check"><input type="checkbox" id="o2Consent"><span>Tengo 18 años o más y autorizo a Resalta a tratar mis fotos, que pueden contener datos biométricos, solo para generar mi análisis.<small>Obligatoria</small></span></label>
+        <label class="onb2-check"><input type="checkbox" id="o2Mejorar"><span>Pueden usar mis datos, sin mi nombre, para mejorar Resalta.<small>Opcional</small></span></label>
+        <p class="onb2-legal"><a href="/privacidad" target="_blank">Aviso de privacidad</a> · <a href="/terminos" target="_blank">Términos</a></p>
+        <div class="msg" id="o2DatosMsg"></div>
+        <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="bienvenida">Atrás</button><button class="btn btn-light" type="button" id="o2Acepto" disabled>Aceptar y continuar <span aria-hidden="true">→</span></button></div>
+      </section>
+
+      <!-- 2.1 -->
+      <section class="o2" data-o="r1" data-etapa="Tus fotos · Regla 1 de 3">
+        <h2 class="onb2-h">Nada de selfies.</h2>
+        <p class="onb2-sub">Deforman tu cara y bajan tu calificación.</p>
+        <div class="onb2-ej"><div class="onb2-ej-img" id="o2Dist" style="--k:1"><img src="/assets/img/analysis-face.jpg" alt="Ejemplo de foto a dos metros" loading="lazy"></div></div>
+        <input class="onb2-rango" type="range" min="0" max="10" value="10" id="o2DistR" aria-label="Distancia de la cámara">
+        <div class="onb2-rango-l"><span>De cerca</span><b class="mono" id="o2DistN">10 / 10</b><span>2 metros</span></div>
+        <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="datos">Atrás</button><button class="btn btn-light" type="button" data-ir="r2">Siguiente <span aria-hidden="true">→</span></button></div>
+      </section>
+
+      <!-- 2.2 -->
+      <section class="o2" data-o="r2" data-etapa="Tus fotos · Regla 2 de 3">
+        <h2 class="onb2-h">Cámara trasera, a 2 metros.</h2>
+        <p class="onb2-sub">Mejor si alguien te la toma o apoyas el celular. Usa el zoom 2x.</p>
+        <div class="onb2-ilus"><svg viewBox="0 0 320 180" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="70" cy="72" r="22"/><path d="M32 160c4-34 20-52 38-52s34 18 38 52"/><rect x="236" y="54" width="34" height="62" rx="6"/><circle cx="253" cy="72" r="7"/><path d="M110 84h110" stroke-dasharray="6 6"/></g><text x="165" y="74" fill="currentColor" font-size="14" text-anchor="middle" font-family="JetBrains Mono, monospace">2 m · 2x</text></svg></div>
+        <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="r1">Atrás</button><button class="btn btn-light" type="button" data-ir="r3">Siguiente <span aria-hidden="true">→</span></button></div>
+      </section>
+
+      <!-- 2.3 -->
+      <section class="o2" data-o="r3" data-etapa="Tus fotos · Regla 3 de 3">
+        <h2 class="onb2-h">Cámara a la altura de tus ojos.</h2>
+        <p class="onb2-sub">Luz de frente, sin lentes ni filtros.</p>
+        <div class="onb2-ilus"><svg viewBox="0 0 320 180" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="90" cy="70" r="22"/><path d="M52 160c4-34 20-52 38-52s34 18 38 52"/><rect x="210" y="48" width="30" height="46" rx="5"/><path d="M118 66h88" stroke-dasharray="6 6"/><circle cx="270" cy="40" r="12"/><path d="M270 18v-6M270 68v-6M248 40h-6M298 40h-6"/></g></svg></div>
+        <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="r2">Atrás</button><button class="btn btn-light" type="button" data-ir="frente">Estoy listo <span aria-hidden="true">→</span></button></div>
+      </section>
+
+      <!-- 2.4 -->
+      <section class="o2" data-o="frente" data-etapa="Tus fotos">
+        <h2 class="onb2-h">Primero, tu foto de frente.</h2>
+        <p class="onb2-sub">Cara relajada, boca cerrada, cabello detrás de las orejas.</p>
+        <label class="onb2-drop" id="o2DropFrente"><input type="file" accept="image/*" aria-label="Foto de frente"><span class="onb2-drop-in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>Foto de frente</b><small>Toca para subir o arrastra tu foto</small></span></label>
+        <label class="btn btn-ghost-w btn-block onb2-cam"><input type="file" accept="image/*" capture="environment" aria-label="Tomar foto de frente">Tomar foto con mi cámara</label>
+        <div class="msg" id="o2FrenteMsg"></div>
+        <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="r3">Atrás</button><button class="btn btn-light" type="button" id="o2FrenteOk" disabled>Continuar <span aria-hidden="true">→</span></button></div>
+      </section>
+
+      <!-- 2.5 -->
+      <section class="o2" data-o="perfil-como" data-etapa="Tus fotos">
+        <h2 class="onb2-h">Ahora, tu perfil.</h2>
+        <p class="onb2-sub">Gira hasta que ya no se vea tu otra ceja. Que se vean tu oreja y tu mandíbula.</p>
+        <div class="onb2-asi">
+          <figure><span class="tag no">✕ Así no</span><img src="/assets/img/analysis-face.jpg" alt="Perfil mal girado: se ve la otra ceja" loading="lazy"></figure>
+          <figure><span class="tag si">✓ Así sí</span><img src="/assets/img/thumbs/perfil.jpg" alt="Perfil bien girado" loading="lazy"></figure>
+        </div>
+        <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="frente">Atrás</button><button class="btn btn-light" type="button" data-ir="perfil">Entendido <span aria-hidden="true">→</span></button></div>
+      </section>
+
+      <!-- 2.6 -->
+      <section class="o2" data-o="perfil" data-etapa="Tus fotos">
+        <h2 class="onb2-h">Tu foto de perfil.</h2>
+        <p class="onb2-sub">De cualquier lado, con la cabeza derecha.</p>
+        <label class="onb2-drop" id="o2DropPerfil"><input type="file" accept="image/*" aria-label="Foto de perfil"><span class="onb2-drop-in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>Foto de perfil</b><small>Toca para subir o arrastra tu foto</small></span></label>
+        <label class="btn btn-ghost-w btn-block onb2-cam"><input type="file" accept="image/*" capture="environment" aria-label="Tomar foto de perfil">Tomar foto con mi cámara</label>
+        <div class="msg" id="o2PerfilMsg"></div>
+        <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="perfil-como">Atrás</button><button class="btn btn-light" type="button" id="o2Medir" disabled>Medir mi cara <span aria-hidden="true">→</span></button></div>
+      </section>
+
+      <!-- Bloques 3 y 4: una pregunta por pantalla -->
+      <section class="o2" data-o="preguntas">
+        <span class="onb2-chip" id="o2Chip"><i></i><span>Midiendo tu cara…</span></span>
+        <form id="o2Form" novalidate>
+          <div class="o2q" data-k="sexo" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Eres hombre o mujer?</h2><p class="onb2-sub">Las proporciones ideales cambian entre hombres y mujeres.</p>
+            <div class="onb2-ops" data-name="sexo"><button type="button" data-v="hombre">Hombre</button><button type="button" data-v="mujer">Mujer</button></div></div>
+          <div class="o2q" data-k="edad" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Cuántos años tienes?</h2><p class="onb2-sub">Ajustamos las referencias a tu edad real.</p>
+            <input class="onb2-in" name="edad" type="number" inputmode="numeric" min="1" max="99" placeholder="Edad"></div>
+          <div class="o2q" data-k="ubicacion" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Dónde vives?</h2><p class="onb2-sub">Lo que se considera atractivo cambia según la región.</p>
+            <select class="onb2-in" name="pais"><option value="" disabled selected>País</option><option>México</option><option>Colombia</option><option>Argentina</option><option>Chile</option><option>Perú</option><option>España</option><option>Estados Unidos</option><option>Otro</option></select>
+            <input class="onb2-in" name="ciudad" type="text" maxlength="60" autocomplete="address-level2" placeholder="Ciudad">
+            <button class="onb2-detect" type="button" id="o2Detect">→ Detectar mi ubicación</button></div>
+          <div class="o2q" data-k="frecuencia" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Qué tanto piensas en tu apariencia?</h2>
+            <div class="onb2-ops" data-name="frecuencia"><button type="button">Casi nunca</button><button type="button">Algunos días</button><button type="button">Casi todos los días</button><button type="button">Todos los días</button></div></div>
+          <div class="o2q" data-k="objetivo" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Qué buscas?</h2><p class="onb2-sub">Elige todas las que quieras.</p>
+            <div class="onb2-ops multi" data-name="objetivo"><button type="button">Saber cómo califica mi cara</button><button type="button">Un plan para verme mejor</button><button type="button">Ver cómo me podría ver</button><button type="button">Decidir sobre un procedimiento</button><button type="button">Verme más joven</button><button type="button">Todavía no sé</button></div></div>
+          <div class="o2q" data-k="procedimientos" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Qué tan lejos quieres llegar?</h2>
+            <div class="onb2-ops" data-name="procedimientos"><button type="button">Solo cambios sin procedimientos</button><button type="button">Abierto a procedimientos sin cirugía</button><button type="button">Abierto a todo, incluida cirugía</button></div></div>
+          <div class="o2q" data-k="presupuesto_procedimientos" data-cond="proc" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Cuánto podrías invertir en procedimientos?</h2><p class="onb2-sub">En total, no al mes.</p>
+            <div class="onb2-ops" data-name="presupuesto_procedimientos"><button type="button">Menos de $10,000 MXN</button><button type="button">$10,000 a $30,000 MXN</button><button type="button">$30,000 a $80,000 MXN</button><button type="button">Más de $80,000 MXN</button><button type="button">Todavía no sé</button></div></div>
+          <div class="o2q" data-k="presupuesto" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Cuánto podrías invertir al mes en tu cuidado diario?</h2>
+            <div class="onb2-ops" data-name="presupuesto"><button type="button">Menos de $500 MXN</button><button type="button">$500 a $2,000 MXN</button><button type="button">$2,000 a $5,000 MXN</button><button type="button">Más de $5,000 MXN</button></div></div>
+          <div class="o2q" data-k="tiempo" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Cuánto tiempo al día le puedes dedicar?</h2>
+            <div class="onb2-ops" data-name="tiempo"><button type="button">5 minutos</button><button type="button">15 minutos</button><button type="button">30 minutos o más</button></div></div>
+          <div class="o2q" data-k="plazo" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Para cuándo quieres resultados?</h2>
+            <div class="onb2-ops" data-name="plazo"><button type="button">3 meses</button><button type="button">6 a 12 meses</button><button type="button">1 a 2 años</button><button type="button">Sin prisa</button></div></div>
+          <div class="o2q" data-k="molestia" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Algo que te moleste en especial?</h2><p class="onb2-sub">Elige todas las que quieras.</p>
+            <div class="onb2-ops multi dos" data-name="molestia"><button type="button">Ojos</button><button type="button">Nariz</button><button type="button">Mandíbula y mentón</button><button type="button">Piel</button><button type="button">Cabello</button><button type="button">Cejas y barba</button><button type="button">Dientes y sonrisa</button><button type="button">Nada en especial</button></div></div>
+          <div class="o2q" data-k="notas" data-etapa="Tu análisis está listo"><h2 class="onb2-h">¿Algo más que debamos saber?</h2><p class="onb2-sub">Opcional. Por ejemplo: tengo acné, me corté el pelo hace poco, me quiero dejar barba.</p>
+            <textarea class="onb2-in" name="notas" maxlength="600" placeholder="Escribe aquí"></textarea></div>
+        </form>
+        <div class="msg" id="o2QMsg"></div>
+        <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" id="o2QAtras">Atrás</button><button class="btn btn-light" type="button" id="o2QSig">Continuar <span aria-hidden="true">→</span></button></div>
+      </section>
+
+      <!-- Menor de edad -->
+      <section class="o2" data-o="menor">
+        <h2 class="onb2-h">Resalta es solo para mayores de 18 años.</h2>
+        <p class="onb2-sub">Borramos tus fotos y tus respuestas. Gracias por tu interés.</p>
+        <div class="onb2-nav fin"><a class="btn btn-light" href="/">Volver al inicio</a></div>
+      </section>
+
+      <!-- 5.1 -->
+      <section class="o2" data-o="cuenta" data-etapa="Tu análisis está listo" data-sinbarra>
+        <h2 class="onb2-h">Crea tu cuenta para ver tu resultado.</h2>
+        <p class="onb2-sub">Ahí se guardan tu análisis y tus fotos. Es gratis.</p>
+        <div class="onb2-res"><img id="o2ResFoto" alt="Tu foto de frente"><div><span class="label">Tu calificación</span><b class="onb2-borroso mono">6.8 / 10</b><small>Armonía, simetría y tercios listos</small></div></div>
+        <button class="btn btn-ghost-w btn-block" type="button" id="o2Google">Continuar con Google</button>
+        <p class="onb2-o">o con tu correo</p>
+        <form id="o2Cuenta" novalidate>
+          <input class="onb2-in" name="nombre" type="text" autocomplete="given-name" maxlength="60" placeholder="Tu nombre">
+          <input class="onb2-in" name="email" type="email" autocomplete="email" placeholder="tu@correo.com">
+          <input class="onb2-in" name="clave" type="password" autocomplete="new-password" placeholder="Contraseña (mínimo 8 caracteres)">
+          <p class="onb2-legal">Al continuar aceptas los <a href="/terminos" target="_blank">términos</a> y el <a href="/privacidad" target="_blank">aviso de privacidad</a>.</p>
+          <div class="msg" id="o2CuentaMsg"></div>
+          <div class="onb2-nav fin"><button class="btn btn-light" type="submit">Ver mi resultado <span aria-hidden="true">→</span></button></div>
         </form>
       </section>
 
-      <!-- Paso 2 -->
-      <section class="wstep" data-step="2" style="padding:0">
-        <span class="label">Tus fotos</span>
-        <h2 style="font-size:34px;margin:10px 0 8px">Sube tus fotos</h2>
-        <p class="hint">Solo necesitamos 2. Cada una tiene un dibujo de cómo debe verse. Sigue estos tres puntos y tus medidas salen exactas:</p>
-        <div class="tips-foto">
-          <div><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="24" cy="17" r="7"/><path d="M12 42c1.5-8 6-12 12-12s10.5 4 12 12"/><rect x="34" y="12" width="8" height="13" rx="1.5"/><path d="M31 17h3" stroke-dasharray="2 2"/></svg><b>Cámara a la altura de tus ojos</b><small>Ni desde abajo ni desde arriba. Mejor si alguien te la toma o apoyas el celular.</small></div>
-          <div><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="24" cy="24" r="9"/><path d="M24 6v4M24 38v4M6 24h4M38 24h4M11 11l3 3M34 34l3 3M37 11l-3 3M14 34l-3 3"/></svg><b>Luz de frente</b><small>Frente a una ventana, sin sombras fuertes, sin lentes ni filtros.</small></div>
-          <div><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="14" y="6" width="20" height="36" rx="3"/><circle cx="24" cy="21" r="5"/><path d="M17 33h14"/></svg><b>Cámara trasera con zoom 2x</b><small>A unos dos metros. De cerca y con la frontal la cara se deforma.</small></div>
-        </div>
-        <p class="hint" style="margin-top:6px">Cabello detrás de las orejas, boca cerrada y cabeza derecha. En la de perfil, gira hasta que ya no se vea la otra ceja.</p>
-        <p class="label fotos-t">Las 2 que necesitamos</p>
-        <div class="photo-grid" id="photoGrid"></div>
-        <label class="check"><input type="checkbox" id="consent"> <span>Autorizo a Resalta a tratar mis fotos, que pueden contener datos biométricos, únicamente para generar mi análisis, conforme al <a href="/privacidad" target="_blank">aviso de privacidad</a>. Puedo pedir que se borren en cualquier momento.</span></label>
-        <div class="msg" id="photoMsg"></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button class="btn btn-ghost" data-back="1">Atrás</button>
-          <button class="btn btn-primary" id="toPay" disabled>Ver mis planes</button>
-        </div>
-      </section>
-
-      <!-- Paso 2.5: measuring their face before the plans -->
-      <section class="wstep" data-step="2.5" style="padding:0">
-        <span class="label">Analizando</span>
-        <h2 style="font-size:34px;margin:10px 0 8px">Estamos midiendo tu cara</h2>
-        <p class="hint">Unos segundos y te enseñamos tus planes.</p>
-        <div class="mide">
-          <div class="cal-scan mide-scan"><canvas id="mideCanvas"></canvas><i class="cal-linea"></i>
-            <div class="mide-cont"><b class="mono" id="mideN">0</b><span>medidas</span></div></div>
-          <div>
-            <ul class="cal-pasos" id="midePasos">
-              <li>Revisando tus fotos</li>
-              <li>Detectando 478 puntos de tu cara</li>
-              <li>Trazando tus proporciones</li>
-              <li>Midiendo tu simetría y tu perfil</li>
-              <li>Preparando tu plan</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <!-- Paso 2.7: their result, blurred, before the plans -->
-      <section class="wstep" data-step="2.7" style="padding:0" id="prevStep">
-        <span class="label">Tu resultado</span>
-        <h2 style="font-size:34px;margin:10px 0 8px" id="prevH">Esta es tu calificación</h2>
-        <p class="hint" id="prevSub">Medimos tu cara de frente y de perfil. Esto es lo que salió.</p>
-        <div class="cal-res prev-res">
-          <div class="cal-scan prev-foto"><img id="prevImg" alt="Tu foto con las medidas que tomamos"><div class="mide-cont"><b class="mono" id="prevN">0</b><span>medidas</span></div></div>
-          <div class="cal-res-num"><span id="prevScore">–</span><small>/ 10</small><p>Tu calificación facial</p></div>
-        </div>
-        <div class="cal-filas" id="prevRows"></div>
-        <div class="cal-gate prev-gate">
-          <h2 class="su-h" id="prevPq">¿Quieres saber por qué?</h2>
-          <p class="hint" id="prevNota">Tu análisis completo te dice qué te baja el puntaje, qué cambiar primero y hasta dónde puedes subir.</p>
-          <button class="btn btn-primary btn-block" id="prevGo" type="button">Sí, quiero saber por qué</button>
-        </div>
-      </section>
-
-      <!-- Paso 3 -->
-      <section class="wstep" data-step="3" style="padding:0">
-        <span class="label">Tu análisis</span>
-        <h2 style="font-size:34px;margin:10px 0 8px">Tu cara ya está medida</h2>
-        <p class="hint">Tus fotos ya están guardadas. Elige tu plan y en unos minutos tienes tu reporte.</p>
-        <div class="tuyo" id="tuyo" hidden>
-          <div class="cal-scan tuyo-foto"><img id="tuyoImg" alt="Tu foto con las medidas que ya tomamos"><div class="mide-cont"><b class="mono" id="tuyoN">0</b><span>medidas</span></div></div>
-          <div>
-            <span class="label">Lo que ya encontramos</span>
-            <div class="rate-rows tuyo-rows" id="tuyoZonas"></div>
-            <p class="hint tuyo-nota" id="tuyoNota"></p>
-          </div>
-        </div>
-        <div class="tuyo-foco" id="tuyoFoco" hidden>
-          <span class="label">Tu reporte se enfoca en lo que nos dijiste</span>
-          <ul class="checks" id="tuyoLista"></ul>
-        </div>
-        <span class="label" style="display:block;margin-top:26px">Elige tu plan</span>
-        <p class="hint" id="planRazon" style="margin:8px 0 0" hidden></p>
-        <div class="plan-pick" id="planPick">
-          <label class="plan-opt" data-plan="soft"><input type="radio" name="planSel" value="soft"><span class="plan-in"><i class="plan-rec" hidden>Recomendado para ti</i><span class="plan-top"><b>Esencial</b><em class="mono"><span data-price="soft">$1,499</span> <span data-moneda>MXN</span></em></span><small>Softmaxing: todo lo que puedes mejorar sin procedimientos.</small>
-            <ul class="checks"><li>Más de 110 rasgos de tu cara</li><li>Tu proyección con softmaxing</li><li>Edad visual y plan por fases</li><li>Reporte en PDF</li></ul></span></label>
-          <label class="plan-opt rec" data-plan="hard"><input type="radio" name="planSel" value="hard"><span class="plan-in"><i class="plan-rec">Recomendado</i><span class="plan-top"><b>Completo</b><em class="mono"><span data-price="hard">$2,999</span> <span data-moneda>MXN</span></em></span><small>Softmaxing y hardmaxing: suma el simulador, el chat con tu reporte, los procedimientos que sí tienen sentido para tu cara y tu primer mes de seguimiento.</small>
-            <ul class="checks"><li>Todo lo del plan Esencial</li><li>Simulador de cambios en tu cara</li><li>Chat con tu reporte</li><li>Tu proyección con hardmaxing</li><li>Qué procedimientos funcionan en tu cara y cuáles no</li><li>Qué considerar antes de cada procedimiento</li><li>Tu primer mes de seguimiento gratis</li></ul></span></label>
-        </div>
-        <p class="hint" style="margin:0 0 14px">Pago único. El seguimiento mensual es aparte y opcional. No hay reembolsos (<a href="/terminos" target="_blank">términos</a>).</p>
-        <p class="hint" id="refNota" style="margin:-6px 0 14px" hidden></p>
-        <div class="msg" id="payMsg"></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button class="btn btn-ghost" data-back="2" id="payBack">Atrás</button>
-          <button class="btn btn-primary" id="payBtn">Pagar y empezar mi análisis</button>
-        </div>
-        <p class="hint" style="margin-top:14px">Pago seguro con Stripe. Nunca vemos los datos de tu tarjeta.</p>
+      <!-- 7.2 -->
+      <section class="o2" data-o="existe" data-etapa="Tu análisis está listo" data-sinbarra>
+        <h2 class="onb2-h">Ya tienes una cuenta con este correo.</h2>
+        <p class="onb2-sub">Entra y guardamos este análisis en tu cuenta, junto a los anteriores.</p>
+        <form id="o2Existe" novalidate>
+          <input class="onb2-in" name="email" type="email" autocomplete="email" placeholder="tu@correo.com">
+          <input class="onb2-in" name="clave" type="password" autocomplete="current-password" placeholder="Contraseña">
+          <p class="onb2-link izq"><a href="/cuenta?modo=recuperar" id="o2Olvide">¿Olvidaste tu contraseña?</a></p>
+          <button class="btn btn-ghost-w btn-block" type="button" id="o2Google2">Continuar con Google</button>
+          <div class="msg" id="o2ExisteMsg"></div>
+          <div class="onb2-nav fin"><button class="btn btn-light" type="submit">Entrar y ver mi resultado <span aria-hidden="true">→</span></button></div>
+          <p class="onb2-link"><a href="#" id="o2OtroCorreo">¿No es tu cuenta? Usa otro correo</a></p>
+        </form>
       </section>
     </div>
   </div>
@@ -234,7 +258,7 @@
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/assets/js/config.js?v=1795732641"></script>
-<script src="/assets/js/app.js?v=1795893000"></script>
+<script src="/assets/js/app.js?v=1797460000"></script>
 
 </body>
 </html>

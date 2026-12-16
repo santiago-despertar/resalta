@@ -173,11 +173,10 @@ _urls = [("", "1.0", _hoy), ("blog", "0.7", POSTS[0]["fecha"] if POSTS else _hoy
 _KEY = "sb-jxluabbugwdonqchbaxm-auth-token"
 _GATE = '<script>(function(){{try{{var t=localStorage.getItem("' + _KEY + '"),back=/[?&#](code|access_token|error|type)=/.test(location.href);{body}}}catch(e){{}}}})()</script>'
 GATES = {
-    "analisis": _GATE.format(body='if(!t&&!back)location.replace("/cuenta?next=/analisis");'),
     "reporte": _GATE.format(body='if(!t&&!back)location.replace("/cuenta?modo=entrar&next="+encodeURIComponent(location.pathname+location.search));'),
     "plan": _GATE.format(body='if(!t&&!back)location.replace("/cuenta?modo=entrar&next="+encodeURIComponent(location.pathname+location.search));'),
     "panel": _GATE.format(body='if(!t&&!back)location.replace("/cuenta?modo=entrar&next=/panel");'),
-    "cuenta": _GATE.format(body='if(t&&!back&&!/[?&]modo=nueva/.test(location.search)){var n=new URLSearchParams(location.search).get("next")||"/panel";if(!/^\\/(?!\\/)/.test(n))n="/panel";location.replace(n);}'),
+    "cuenta": _GATE.format(body='var an=false;try{an=!!JSON.parse(t).user.is_anonymous}catch(e){}if(t&&!an&&!back&&!/[?&]modo=(nueva|recuperar)/.test(location.search)){var n=new URLSearchParams(location.search).get("next")||"/panel";if(!/^\\/(?!\\/)/.test(n))n="/panel";location.replace(n);}'),
 }
 
 for fname, title, desc, extra in PAGES:
