@@ -1347,7 +1347,6 @@
         history.replaceState(null, "", "/panel");
         setTimeout(() => { irA("progreso"); msg($("#subMsg"), "Listo, tu seguimiento mensual está activo. Ya puedes hacer tu escaneo de este mes.", "ok"); }, 300);
       }
-      avisoCuerpo();
     })();
 
     // ---- Beta 2: preview of an unpaid analysis (Resumen en vista previa) and the upgrade screens
@@ -1465,6 +1464,8 @@
       histChat(o.id); // start loading the chat history now, so "Preguntar" opens with it ready
       $("#reportArea").hidden = false;
       $("#repPlan").textContent = (C.PLAN_NAMES || {})[o.tier] || "Tu reporte";
+      const bd = $("#p2Badge"); if (bd) { bd.textContent = (C.PLAN_NAMES || {})[o.tier] || ""; bd.hidden = !bd.textContent; }
+      if ($("#ordersCard")) { $("#ordersCard").hidden = todos.length < 2; const l = $("#ordersCard .label"); if (l) l.textContent = "Tus análisis"; }
       $("#repDate").textContent = fecha(o.paid_at || o.created_at);
       clearMsg($("#repMsg"));
       if (scroll) $("#reportArea").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -2070,6 +2071,7 @@
       // The simulator is part of the Plan Completo. With the Esencial it shows what it is and offers the upgrade.
       if (actual && actual.tier === "soft") {
         $("#simWait").hidden = true; $("#simBox").hidden = true;
+        if ($("#p2SimVenta")) return; // Beta 2: the sale page (8.5) is shown by panel2.js
         const m = $("#simMsg"); if (m.querySelector(".rep-lock")) return;
         const U = C.UPSELL || {};
         m.className = "msg"; m.innerHTML = `<div class="card rep-lock"><div><p class="label">Plan Completo</p><h3 class="rep-lock-h">Simula los cambios en tu cara</h3><p class="hint">Mueve los controles y ve tu cara de frente y de perfil con cada cambio: corte, barba, piel, menos grasa y tratamientos de ejemplo, y cómo cambian tus medidas. Incluye el chat con tu reporte, la parte de procedimientos y tu primer mes de seguimiento gratis.</p></div><div class="rep-lock-r"><p class="mono rep-lock-p">${U.was ? `<s>${esc(U.was)}</s> ` : ""}${esc(U.now || "")}${SUFIJO ? " " + SUFIJO : ""}</p><button class="btn btn-primary" id="simUp">Agregar el Plan Completo</button><div class="msg" id="simUpMsg"></div></div></div>`;
@@ -2156,7 +2158,7 @@
       $("#repResumen").textContent = r.resumen || "";
       const pdf = $("#repPdf"); if (pdf) { pdf.href = "/reporte?pedido=" + encodeURIComponent(o.id); pdf.hidden = false; }
 
-      if (o.medidas && o.medidas.medidas) {
+      if (o.medidas && o.medidas.medidas) try {
         const firmar = k => sb.storage.from("fotos").createSignedUrl(`${user.id}/${o.id}/${k}.jpg`, 3600).then(x => x.data ? x.data.signedUrl : "").catch(() => "");
         const pf = o.medidas.perfil;
         const [{ montarAnalisis }, foto, fotoP] = await Promise.all([import("/assets/js/analisis-ui.js?v=4"), firmar("frente"), pf ? firmar(pf.foto || "perfil_izq") : ""]);
@@ -2195,7 +2197,7 @@
         if (otra) { sim = null; $("#simBox").hidden = true; $("#simWait").hidden = false; }
         // someone may have opened Simular before the photo was ready
         if ($('.dash-tab[data-tab="simular"]').classList.contains("active")) abrirSim();
-      }
+      } catch (e) { console.warn("medidas", e); }
 
       // ---- inicio
       const P = r.puntajes || {}, f1 = v => (typeof v === "number" ? v.toFixed(1) : "–");
@@ -2265,6 +2267,18 @@
           } catch (e) { b.disabled = false; b.textContent = "Agregar a mi reporte"; msg(m, "No pudimos agregarlo. Inténtalo de nuevo en un momento."); }
         };
       } else av.innerHTML = "";
+
+      // Beta 2 panel (Figma 9.1 to 9.6): Resumen, Análisis and Plan are drawn from this same report
+      try {
+        const m = await import("/assets/js/panel2.js?v=1");
+        await m.montar({ r, o, sb, user, irA, planNombre: (C.PLAN_NAMES || {})[o.tier] || "", fecha: fecha(o.paid_at || o.created_at), chatIncluido: chatIncluido(o),
+          preguntar: q => { irA("chat"); if (chatIncluido(o)) setTimeout(() => { $("#chatIn").value = q; $("#chatIn").focus(); }, 60); },
+          upgrade: async b => {
+            const mm = b.parentElement.querySelector("[data-up-msg]"); if (mm) clearMsg(mm); b.disabled = true; const t = b.textContent; b.textContent = "Procesando…";
+            try { const x = await fnCall("upgrade-order", { order_id: o.id }); if (x.url) { location.href = x.url; return; } location.reload(); }
+            catch (e) { b.disabled = false; b.textContent = t; if (mm) msg(mm, "No pudimos abrir el pago. Inténtalo de nuevo en un momento."); }
+          } });
+      } catch (e) { console.warn("panel2", e); }
     }
 
     // someone without a password who logs out could not get back in, so warn them once
