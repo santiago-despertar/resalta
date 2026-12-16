@@ -1,7 +1,7 @@
 <main class="app-main">
   <div class="wrap" style="max-width:1080px">
     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:32px">
-      <div><span class="label">Mi cuenta</span><h1 style="font-size:44px;margin-top:8px">Hola, <span id="who">…</span></h1></div>
+      <div><span class="label">Mi cuenta</span><h1 style="font-size:44px;margin-top:8px">Hola, <span id="who">…</span><span class="p2-plan" id="p2Badge" hidden></span></h1></div>
       <div style="display:flex;gap:10px"><a class="btn btn-primary" href="/analisis">Nuevo análisis</a><button class="btn btn-ghost" id="logout">Cerrar sesión</button></div>
     </div>
 
@@ -81,18 +81,14 @@
 
     <section id="reportArea" class="rep dash" hidden>
       <nav class="dash-nav" id="dashNav" aria-label="Secciones de tu análisis">
-        <button type="button" data-tab="inicio" class="active">Inicio</button>
-        <button type="button" data-tab="medidas">Medidas</button>
-        <button type="button" data-tab="rasgos">Rasgos</button>
-        <button type="button" data-tab="reporte">Reporte</button>
+        <button type="button" data-tab="inicio" class="active">Resumen</button>
+        <button type="button" data-tab="analisis">Análisis</button>
         <button type="button" data-tab="plan">Plan</button>
-        <button type="button" data-tab="cuerpo">Cuerpo</button>
         <button type="button" data-tab="simular">Simular</button>
-        <button type="button" data-tab="progreso">Progreso</button>
         <button type="button" data-tab="chat">Preguntar</button>
       </nav>
       <div class="dash-body">
-        <div class="rep-head">
+        <div class="rep-head" hidden>
           <div><p class="label" id="repPlan">Tu reporte</p><h2 class="rep-title">Tu análisis facial</h2><p class="hint" id="repDate"></p></div>
           <div class="rep-head-r"><span class="status ready" id="repStatus">Listo</span><a class="btn btn-ghost rep-pdf" id="repPdf" href="#" hidden>Descargar PDF</a></div>
         </div>
@@ -105,6 +101,8 @@
 
         <div id="repBody" hidden>
           <div class="dash-tab active" data-tab="inicio">
+            <div id="p2Res" class="p2"></div>
+            <div hidden>
             <div class="dash-hero">
               <div class="card dash-score">
                 <p class="label">Puntaje general</p>
@@ -128,7 +126,10 @@
               <button type="button" class="card dash-tool" data-ir="progreso"><b>Progreso</b><span class="hint">Tu calificación en cada escaneo y la comparación entre fotos</span></button>
               <button type="button" class="card dash-tool" data-ir="chat"><b>Preguntar</b><span class="hint">Resuelve tus dudas sobre tu reporte, cortes, barba o piel</span></button>
             </div>
+            </div>
           </div>
+
+          <div class="dash-tab" data-tab="analisis"><div id="p2An" class="p2"></div></div>
 
           <div class="dash-tab" data-tab="medidas">
             <h3 class="rep-h rep-h0">Tus medidas</h3>
@@ -162,9 +163,8 @@
           </div>
 
           <div class="dash-tab" data-tab="plan">
-            <h3 class="rep-h rep-h0">Tu plan</h3>
-            <p class="hint rep-sub">En orden de impacto. Empieza por la primera fase y no brinques pasos.</p>
-            <div class="rep-plan" id="repPlanFases"></div>
+            <div id="p2Plan" class="p2"></div>
+            <div class="rep-plan" id="repPlanFases" hidden></div>
           </div>
 
           <div class="dash-tab" data-tab="cuerpo">
@@ -174,6 +174,8 @@
           </div>
 
           <div class="dash-tab" data-tab="simular">
+            <div id="p2SimVenta" class="p2" hidden></div>
+            <div data-solo-completo>
             <h3 class="rep-h rep-h0">Simular cambios</h3>
             <p class="hint rep-sub">Mueve los controles para ver cómo cambiaría tu cara, de frente y de perfil, y qué pasa con tus medidas. Es una simulación ilustrativa, no una promesa de resultado.</p>
             <div class="card rep-wait" id="simWait"><div class="rep-spin" aria-hidden="true"></div><div><b>Preparando tu simulador</b><p class="hint">Tarda unos segundos la primera vez.</p></div></div>
@@ -216,6 +218,7 @@
               <p class="hint">Imagen generada con IA a partir de tu foto. Sirve para darte una idea, no es una promesa de resultado.</p>
             </div>
             <div class="card sim-gal" id="simGal" hidden><p class="label">Tus simulaciones guardadas</p><div class="sim-gal-l"></div></div>
+            </div>
           </div>
 
           <div class="dash-tab" data-tab="progreso">
@@ -245,6 +248,8 @@
           </div>
 
           <div class="dash-tab" data-tab="chat">
+            <div id="p2ChatVenta" class="p2" hidden></div>
+            <div data-solo-completo>
             <h3 class="rep-h rep-h0">Pregunta sobre tus resultados</h3>
             <p class="hint rep-sub">Responde con base en tus medidas y tu reporte. Pregunta lo que quieras sobre tu cara, cortes, barba, piel o qué hacer primero.</p>
             <div class="card chat-card">
@@ -261,12 +266,15 @@
               </form>
               <p class="hint chat-nota">Es orientación general sobre estética, no consejo médico.</p>
             </div>
+            </div>
           </div>
 
           <p class="hint rep-note">Este análisis es información general sobre estética. Las medidas salen de fotos de celular y son estimaciones. Antes de cualquier tratamiento o procedimiento, consúltalo con un médico certificado.</p>
         </div>
       </div>
     </section>
+
+    <div class="p2-modal" id="p2Modal" hidden><div class="p2-modal-c card" role="dialog" aria-modal="true"></div></div>
 
     <div class="card" style="margin-top:20px">
       <p class="label" style="margin-bottom:10px">Tu cuenta y privacidad</p>
