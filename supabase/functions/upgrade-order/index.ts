@@ -23,13 +23,16 @@ const PRECIOS: Record<string, { soft: number; hard: number; up: number; sub: num
 // Price levels by onboarding answers: [Esencial, Completo, upgrade to Completo], in each currency's own units
 // (pesos, dollars...). Keep in sync with NIVELES and nivelPrecio in assets/js/config.js and the other functions.
 const NIVELES: Record<string, Record<string, [number, number, number]>> = {
-  MXN: { bajo: [199, 399, 149], medio: [699, 1299, 449], normal: [1499, 2999, 999], alto: [2499, 4999, 1699] },
+  MXN: { fijo: [199, 499, 300], bajo: [199, 399, 149], medio: [699, 1299, 449], normal: [1499, 2999, 999], alto: [2499, 4999, 1699] },
   USD: { bajo: [10, 20, 8], medio: [35, 69, 25], normal: [79, 159, 49], alto: [129, 259, 85] },
   EUR: { bajo: [9, 19, 7], medio: [29, 59, 22], normal: [69, 139, 45], alto: [119, 239, 79] },
   COP: { bajo: [35000, 69000, 25000], medio: [119000, 229000, 79000], normal: [259000, 519000, 169000], alto: [429000, 859000, 289000] },
   CLP: { bajo: [10990, 21990, 7990], medio: [36990, 69990, 23990], normal: [79990, 159990, 49990], alto: [129990, 259990, 84990] },
   PEN: { bajo: [39, 79, 29], medio: [129, 249, 85], normal: [279, 559, 189], alto: [459, 919, 309] },
 };
+// Price test (Beta 2): in pesos, half the orders (decided by the order id, so the browser can't pick it) get the
+// fixed prices Básico $199 / Completo $499 / upgrade $300; the other half keep the levels. Same rule as varianteDe() in config.js.
+const variante = (id: string) => [...String(id)].reduce((s, c) => s + c.charCodeAt(0), 0) % 2 === 0 ? "fijo" : "niveles";
 // Stripe amounts are in cents, except CLP, which has none.
 const enStripe = (moneda: string, n: number) => Math.round(n * (moneda === "CLP" ? 1 : 100));
 //   bajo:   18 to 21 years old, or the lowest monthly budget
@@ -85,7 +88,7 @@ Deno.serve(async (req) => {
     // Charged in the same currency as the first payment, at the order's price level (from its saved answers).
     // At the regular level in pesos the UPGRADE_PRICE_MXN secret can override it.
     const moneda = monedaDe(session.currency);
-    const nivel = nivelPrecio(order.answers);
+    const nivel = moneda === "MXN" && variante(order.id) === "fijo" ? "fijo" : nivelPrecio(order.answers);
     const tester = moneda === "MXN" && await esTester(admin, user.id);
     const diff = tester ? PRUEBA_MXN
       : moneda === "MXN" && nivel === "normal" ? Math.round(Number(Deno.env.get("UPGRADE_PRICE_MXN") ?? "999") * 100)
