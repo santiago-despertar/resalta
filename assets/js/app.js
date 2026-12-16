@@ -776,8 +776,9 @@
           const f = A.medirFrente(medido.frente.puntos, sx, ex);
           const pf = medido.perfil && medido.perfil.puntos ? A.medirPerfilPuntos(medido.perfil.puntos, medido.perfil.d, sx) : null;
           const r1 = v => Math.round(v * 10) / 10;
+          const pp = medido.perfil && medido.perfil.puntos ? { d: medido.perfil.d, ancho: medido.perfil.ancho, alto: medido.perfil.alto, pts: Object.fromEntries(Object.entries(medido.perfil.puntos).filter(([, q]) => q).map(([k, q]) => [k, [r1(q.x), r1(q.y)]])) } : null;
           medidas.beta2 = { v: 1, sexo: sx, frente: f, perfil: pf, resumen: A.resumenArmonia(f, pf), Tr: ex.Tr || null,
-            puntos: medido.frente.puntos.map(q => [r1(q.x), r1(q.y)]), ancho: medido.frente.ancho, alto: medido.frente.alto };
+            puntos: medido.frente.puntos.map(q => [r1(q.x), r1(q.y)]), ancho: medido.frente.ancho, alto: medido.frente.alto, pp };
         } catch (e) { console.warn("armonia", e); }
         if (order) { const { error } = await sb.from("orders").update({ medidas }).eq("id", order.id); if (error) throw error; }
         return true;
@@ -2270,7 +2271,7 @@
 
       // Beta 2 panel (Figma 9.1 to 9.6): Resumen, Análisis and Plan are drawn from this same report
       try {
-        const m = await import("/assets/js/panel2.js?v=1");
+        const m = await import("/assets/js/panel2.js?v=2");
         await m.montar({ r, o, sb, user, irA, planNombre: (C.PLAN_NAMES || {})[o.tier] || "", fecha: fecha(o.paid_at || o.created_at), chatIncluido: chatIncluido(o),
           preguntar: q => { irA("chat"); if (chatIncluido(o)) setTimeout(() => { $("#chatIn").value = q; $("#chatIn").focus(); }, 60); },
           upgrade: async b => {

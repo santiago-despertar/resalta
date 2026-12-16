@@ -53,6 +53,7 @@ function itemsPorPilar(r, b2) {
 
 const pct = (v, k) => v == null ? null : A.percentil(v, k === "general" ? "general" : k);
 const topTxt = (v, k) => { const p = pct(v, k); if (!p) return ""; return `Top ${p.top}%${p.uno_de ? ` · 1 de ${p.uno_de}` : ""}`; };
+const topHTML = (v, k) => { const p = pct(v, k); if (!p) return ""; return `Top ${p.top}%${p.uno_de ? `<span class="p2-unode"> · 1 de ${p.uno_de}</span>` : ""}`; };
 const frase = (v, k) => {
   if (v == null) return "";
   if (k === "armonia") return A.etiqueta(v) + (v >= 7 ? " armonía" : "");
@@ -61,7 +62,10 @@ const frase = (v, k) => {
 };
 const potencialDe = k => {
   const pot = S.r.potencial || {};
-  if (k === "general") return { meta: pot.general_soft ?? null, max: pot.general_hard ?? pot.general_soft ?? null };
+  if (k === "general") {
+    const hoy = S.P.general, base = (S.r.puntajes || {}).general ?? hoy, sube = v => v == null || hoy == null ? null : Math.min(10, +(hoy + Math.max(0, v - base)).toFixed(1));
+    return { meta: sube(pot.general_soft), max: sube(pot.general_hard ?? pot.general_soft) };
+  }
   const g = (pot.grupos || []).find(x => x.id === k);
   if (g) return { meta: Math.max(S.P[k] ?? 0, g.valor), max: Math.max(S.P[k] ?? 0, g.valor) };
   if (k === "rasgos") { // average of the feature groups' potential
@@ -75,9 +79,9 @@ const potencialDe = k => {
 const tabs = (grupo, sel, lista) => `<div class="p2-chips" data-grupo="${grupo}">${lista.map(([k, n]) => `<button type="button" data-k="${k}" class="${k === sel ? "on" : ""}">${n}</button>`).join("")}</div>`;
 function curvaSVG(k, marcas, banda) {
   const [m, s] = A.POBLACION[k === "general" ? "general" : k] || A.POBLACION.general;
-  const W = 640, H = 200, B = H - 34, x = t => 14 + t / 10 * (W - 28), g = t => Math.exp(-(((t - m) / s) ** 2) / 2);
+  const W = innerWidth < 700 ? 380 : 640, H = innerWidth < 700 ? 190 : 200, B = H - 34, x = t => 14 + t / 10 * (W - 28), g = t => Math.exp(-(((t - m) / s) ** 2) / 2);
   let d = ""; for (let t = 0; t <= 10.001; t += 0.05) d += (t ? "L" : "M") + x(t).toFixed(1) + "," + (B - g(t) * 118).toFixed(1);
-  const ejes = [...Array(11).keys()].map(t => `<text x="${x(t)}" y="${B + 16}" text-anchor="middle">${t}</text>`).join("") + `<text x="${x(5)}" y="${B + 30}" text-anchor="middle" class="t2">PUNTAJE</text>`;
+  const ejes = [...Array(11).keys()].filter(t => W > 400 || t % 2 === 0).map(t => `<text x="${x(t)}" y="${B + 16}" text-anchor="middle">${t}</text>`).join("") + `<text x="${x(5)}" y="${B + 30}" text-anchor="middle" class="t2">PUNTAJE</text>`;
   const bd = banda && banda[0] != null && banda[1] != null && banda[1] > banda[0] ? `<rect x="${x(banda[0])}" y="20" width="${x(banda[1]) - x(banda[0])}" height="${B - 20}" class="band"/>` : "";
   const mk = marcas.filter(q => q.v != null).map((q, i) => {
     const X = x(Math.max(0, Math.min(10, q.v))), y = 14 + i * 22, w = q.t.length * 6.4 + 18, lx = Math.min(W - w - 2, Math.max(2, X - w / 2));
@@ -89,7 +93,7 @@ const barra = (m) => {
   // measurement bar: red at the ends, green on the ideal range, marker at the value
   const [e0, e1] = m.escala, [lo, hi] = m.ideal, span = e1 - e0 || 1, P = v => Math.max(0, Math.min(100, (v - e0) / span * 100));
   const a = P(lo), b = P(hi), v = P(m.valor);
-  return `<span class="p2-bar" style="background:linear-gradient(90deg,#e06a5a 0%,#e8b04a ${Math.max(0, a - 18)}%,#5fae86 ${a}%,#5fae86 ${b}%,#e8b04a ${Math.min(100, b + 18)}%,#e06a5a 100%)"><i style="left:${v}%"></i></span>`;
+  return `<span class="p2-bar" style="background:linear-gradient(90deg,#C9675D 0%,#D99A63 ${Math.max(0, a - 18)}%,#5FAE86 ${a}%,#5FAE86 ${b}%,#D99A63 ${Math.min(100, b + 18)}%,#C9675D 100%)"><i style="left:${v}%"></i></span>`;
 };
 const barra10 = p => `<span class="p2-bar p2-bar10"><b class="${color(p)}" style="width:${Math.max(3, p * 10)}%"></b></span>`;
 const valorTxt = m => m.valor == null ? "" : `${m.valor}${m.unidad === "°" ? "°" : m.unidad === "%" ? "%" : m.unidad === "mm" ? " mm" : m.unidad === "x" ? "x" : ""}`;
@@ -99,7 +103,7 @@ function pintarResumen() {
   const box = $("#p2Res"); if (!box) return;
   const P = S.P;
   box.innerHTML = `
-    <div class="p2-pils">${PIL.map(([k, n]) => `<button type="button" class="card p2-pil" data-ir-an="${k}"><span class="p2-pil-t">${n}<i>›</i></span><span class="p2-num ${color(P[k])}">${f1(P[k])}<small>/10</small></span><span class="hint">${esc(frase(P[k], k))}</span><span class="p2-tag">${esc(topTxt(P[k], k))}</span></button>`).join("")}</div>
+    <div class="p2-pils">${PIL.map(([k, n]) => `<button type="button" class="card p2-pil" data-ir-an="${k}"><span class="p2-pil-t">${n}<i>›</i></span><span class="p2-num ${color(P[k])}">${f1(P[k])}<small>/10</small></span><span class="hint">${esc(frase(P[k], k))}</span><span class="p2-tag">${topHTML(P[k], k)}</span></button>`).join("")}</div>
     <section class="card p2-card" id="p2Gen"></section>
     <section class="card p2-card" id="p2Fort"></section>
     <section class="card p2-card" id="p2Mej"></section>
@@ -261,7 +265,7 @@ function pintarAnalisis() {
     ${seg}
     <div class="card p2-an-h"><div><p class="label">${esc(nombreP)}</p><p class="hint">${DESC[k]}</p></div>${k === "armonia" && S.b2 ? `<div class="p2-vchips">${chip("frente", rs.frente)}${chip("perfil", rs.perfil)}</div>` : ""}</div>
     <div class="p2-an">
-      <figure class="p2-an-foto"><div class="p2-img" data-foto="${k === "armonia" ? vista : "frente"}" data-dibujo="1"></div>
+      <figure class="p2-an-foto">${k === "armonia" && S.b2 ? `<canvas class="p2-cv" id="p2Cv" role="img" aria-label="Tu foto con la medida marcada"></canvas>` : `<div class="p2-img" data-foto="frente"></div>`}
         ${k === "armonia" ? `<button type="button" class="p2-ajustar" data-ajustar="${vista}">⚙ Ajustar puntos</button>` : ""}
         <figcaption><span class="p2-marca">RESALTA.CO</span><span><b>${esc(k === "armonia" ? `Armonía de ${vista}` : nombreP)}</b><small>Puntaje</small></span><span class="p2-num lg2">${f1(score)}<small>/10</small><em>${esc(frase(score, k))}</em></span></figcaption></figure>
       <div class="card p2-an-l"><div class="p2-h"><button type="button" class="p2-link" data-que="1">Qué es ${esc(nombreP.toLowerCase())} ⌄</button><button type="button" class="p2-link" data-preguntar="Explícame mi ${esc(nombreP.toLowerCase())}">✦ Pregúntale a Resalta →</button></div>
@@ -269,13 +273,14 @@ function pintarAnalisis() {
         <div class="p2-h"><h3>${esc(titulo)}</h3><span class="hint">${esc(sub)}</span></div>
         <div class="p2-meds">${lista}</div></div>
     </div>
-    <p class="hint p2-nota">Las medidas salen de fotos de celular y son estimaciones. Antes de cualquier tratamiento, consúltalo con un médico certificado.</p>`;
+`;
   fotos();
+  if (k === "armonia" && S.b2) { const prim = (S.b2[vista] || []).filter(m => m.puntaje != null).sort((a, b) => a.puntaje - b.puntaje)[0]; S.medSel = prim || null; requestAnimationFrame(() => dibujarMedida($("#p2Cv"), vista, prim)); }
 }
 function filaMedida(m) {
   const ps = pasosPara(m);
   return `<details class="p2-med" data-id="${esc(m.id)}"><summary><span class="p2-med-n">${esc(m.nombre)}<em class="p2-val ${color(m.puntaje)}">${esc(valorTxt(m))}</em></span>${barra(m)}<span class="p2-med-p ${color(m.puntaje)}">${f2(m.puntaje)}</span><i class="p2-chev">›</i></summary>
-    <div class="p2-det">
+    <div class="p2-det"><canvas class="p2-det-cv" role="img" aria-label="${esc(m.nombre)} marcada en tu foto"></canvas>
       <div class="p2-det-g"><div><small>TU VALOR</small><b>${esc(valorTxt(m))}</b></div><div><small>RANGO IDEAL</small><b>${m.ideal[0]} – ${m.ideal[1]}${m.unidad === "°" ? "°" : m.unidad === "%" ? "%" : m.unidad === "mm" ? " mm" : ""}</b></div><div><small>PUNTAJE</small><b class="${color(m.puntaje)}">${f2(m.puntaje)} / 10</b></div></div>
       <p class="hint"><b>Qué mide.</b> ${esc(m.nombre)} (${esc(m.tecnico)}).${m.defecto ? ` <b>Qué puede indicar.</b> ${esc(m.defecto)}.` : " Está dentro o cerca de su rango ideal."}</p>
       ${ps.length ? `<p class="hint"><b>Qué pasos la mejoran.</b> ${ps.map(p => esc(p.titulo)).join(" · ")}</p>` : ""}
@@ -392,16 +397,25 @@ async function completarArmonia() {
     const fr = await analizar(imgF, sexo);
     const ex = await extrasFrente(imgF, fr.puntos).catch(() => ({}));
     const f = A.medirFrente(fr.puntos, sexo, ex);
-    let pf = null;
-    try { const imgP = await carga(pfk); const p = await analizarPerfil(imgP, sexo); if (p && p.puntos) pf = A.medirPerfilPuntos(p.puntos, p.d, sexo); } catch (e) {}
+    let pf = null, pp = null;
     const r1 = v => Math.round(v * 10) / 10;
-    const b2 = { v: 1, sexo, frente: f, perfil: pf, resumen: A.resumenArmonia(f, pf), Tr: ex.Tr || null, puntos: fr.puntos.map(q => [r1(q.x), r1(q.y)]), ancho: fr.ancho, alto: fr.alto, despues: true };
+    try { const imgP = await carga(pfk); const p = await analizarPerfil(imgP, sexo); if (p && p.puntos) { pf = A.medirPerfilPuntos(p.puntos, p.d, sexo); pp = ppDe(p); } } catch (e) {}
+    const b2 = { v: 1, sexo, frente: f, perfil: pf, resumen: A.resumenArmonia(f, pf), Tr: ex.Tr || null, puntos: fr.puntos.map(q => [r1(q.x), r1(q.y)]), ancho: fr.ancho, alto: fr.alto, pp, despues: true };
     S.o.medidas = { ...S.o.medidas, beta2: b2 }; S.b2 = b2;
     S.sb.from("orders").update({ medidas: S.o.medidas }).eq("id", S.o.id).then(() => {}, () => {}); // kept when the account may write it
     S.P = puntajes(S.r, b2); S.items = itemsPorPilar(S.r, b2);
     pintarResumen(); pintarAnalisis(); pintarPlan();
   } catch (e) { console.warn("armonia panel", e); const l = $("#p2An .p2-espera p"); if (l) l.textContent = "No pudimos medir tu foto con el sistema nuevo. Tus otras secciones siguen igual."; }
 }
+
+// ---------- opening a measurement draws it on the photo (and in its own card on a phone)
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!S || !S.b2 || !d.classList || !d.classList.contains("p2-med") || !d.open || !d.dataset.id) return;
+  const m = [...(S.b2.frente || []), ...(S.b2.perfil || [])].find(x => x.id === d.dataset.id); if (!m) return;
+  S.medSel = m; dibujarMedida($("#p2Cv"), m.vista, m);
+  const mini = d.querySelector(".p2-det-cv"); if (mini && getComputedStyle(mini).display !== "none") dibujarMedida(mini, m.vista, m);
+}, true);
+addEventListener("resize", () => { if (S && S.medSel && $("#p2Cv")) dibujarMedida($("#p2Cv"), S.medSel.vista, S.medSel); });
 
 // ---------- clicks
 document.addEventListener("click", async e => {
@@ -443,4 +457,137 @@ function agregar() {
   c.innerHTML = `<div class="p2-h"><h3>Agregar pasos</h3><button type="button" class="p2-x" data-cerrar-modal aria-label="Cerrar">×</button></div>
     ${fuera.length ? `<p class="hint">Los pasos que quitaste de tu plan. Tócalos para regresarlos.</p><div class="p2-list">${fuera.map(p => `<button type="button" class="p2-row p2-add" data-volver="${esc(p.id)}"><span class="p2-tipo ${p.tipo}">${TIPO[p.tipo]}</span><span class="p2-row-n">${esc(p.titulo)}</span><span>+</span></button>`).join("")}</div>` : `<p class="hint">Todos los pasos de tu plan ya están en tu línea de tiempo.</p>`}`;
   m.hidden = false;
+}
+
+// ---------- 9.2b: each measurement drawn on the photo, with the same points it was measured from
+const r1 = v => Math.round(v * 10) / 10;
+function ppDe(p) { return { d: p.d, ancho: p.ancho, alto: p.alto, pts: Object.fromEntries(Object.entries(p.puntos || {}).filter(([, q]) => q).map(([k, q]) => [k, [r1(q.x), r1(q.y)]])) }; }
+// front: MediaPipe indices (as in armonia.js). l = line, a = angle at the middle point, h = horizontal across the face, p = point
+const TF = {
+  cejas_ancho: [["l", 107, 70], ["l", 336, 300], ["l", 54, 284]],
+  puente_nariz: [["l", 64, 294], ["l", 188, 412]],
+  inclinacion_cejas: [["l", 107, 105], ["l", 336, 334], ["h", 468]],
+  tercio_inferior_pct: [["h", "Tr"], ["h", "browMid"], ["h", 2], ["h", 152]],
+  tercio_medio_pct: [["h", "Tr"], ["h", "browMid"], ["h", 2], ["h", 152]],
+  tercio_superior_pct: [["h", "Tr"], ["h", "browMid"], ["h", 2], ["h", 152]],
+  separacion_ojos_pct: [["l", 468, 473], ["l", 234, 454]],
+  ojo_aspecto: [["l", 33, 133], ["l", 159, 145], ["l", 362, 263], ["l", 386, 374]],
+  arco_cupido: [["l", 37, 0], ["l", 0, 267]],
+  menton_filtrum: [["l", 2, 0], ["l", 17, 152]],
+  labios_proporcion: [["l", 0, 13], ["l", 13, 17]],
+  boca_nariz: [["l", 61, 291], ["l", 64, 294]],
+  comisuras: [["l", 61, 291], ["p", 13]],
+  cejas_altura: [["l", 52, 159], ["l", 282, 386]],
+  tercio_inferior_prop: [["h", 2], ["h", 13], ["h", 152]],
+  intercantal_nariz: [["l", 133, 362], ["l", 98, 327]],
+  mandibula_pendiente: [["a", 152, 172, 397]],
+  fwhr: [["l", 234, 454], ["l", 168, 0]],
+  fwhr_total: [["l", "Tr", 152], ["l", 234, 454]],
+  tercio_medio_prop: [["l", 468, 473], ["l", "pupilas", 0]],
+  sienes: [["l", 54, 284], ["l", 234, 454]],
+  un_ojo: [["l", 130, 243], ["l", 133, 362], ["l", 359, 463]],
+  inclinacion_ojos: [["l", 133, 33], ["l", 362, 263]],
+  punta_nariz: [["l", "pupilas", 152], ["p", 1]],
+  pupilas_boca: [["l", 468, 473], ["l", 61, 291]],
+  mandibula_frontal: [["a", 152, 132, 361]],
+  bigonial: [["l", 58, 288], ["l", 234, 454]],
+};
+// profile: the silhouette points from perfil.js
+const TP = {
+  cervicomentoniano: [["a", "C", "Me", "Ne"]], rotacion_punta: [["l", "Sn", "Cm"]], holdaway: [["l", "Pog", "Ls"], ["p", "Li"]],
+  burstone_inf: [["l", "Sn", "Pog"], ["p", "Li"]], burstone_sup: [["l", "Sn", "Pog"], ["p", "Ls"]], sline_inf: [["l", "Cm", "Pog"], ["p", "Li"]], sline_sup: [["l", "Cm", "Pog"], ["p", "Ls"]],
+  eline_inf: [["l", "Prn", "Pog"], ["p", "Li"]], eline_sup: [["l", "Prn", "Pog"], ["p", "Ls"]], ceja_osea: [["l", "G", "Tr"]],
+  convexidad_nasion: [["a", "Sn", "N", "Pog"]], convexidad_glabela: [["a", "Sn", "G", "Pog"]], convexidad_total: [["a", "Prn", "G", "Pog"]],
+  angulo_z: [["l", "Ls", "Pog"], ["l", "Li", "Pog"]], nasolabial: [["a", "Sn", "Cm", "Ls"]], nasofacial: [["l", "N", "Prn"], ["l", "G", "Pog"]],
+  nasomentoniano: [["a", "Prn", "N", "Pog"]], mentolabial: [["a", "B", "Li", "Pog"]],
+};
+const PUNTOS_F = [10, 52, 282, 33, 133, 362, 263, 2, 1, 61, 291, 0, 17, 152, 234, 454, 172, 397];
+const PUNTOS_P = ["G", "N", "Prn", "Sn", "Ls", "Li", "Pog", "Me"];
+const IMGS = {};
+function cargarImg(v) {
+  if (!IMGS[v]) IMGS[v] = (async () => { await (S.urlsP || fotos()); const u = S.urls[v]; if (!u) throw new Error("sin_foto"); return new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = u; }); })();
+  return IMGS[v];
+}
+// profile points for analyses measured before they were kept
+async function puntosPerfil() {
+  if (S.b2 && S.b2.pp) return S.b2.pp;
+  if (!S._pp) S._pp = (async () => {
+    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=21"), cargarImg("perfil")]);
+    const p = await analizarPerfil(img, (S.o.answers || {}).sexo || "hombre");
+    const pp = ppDe(p); if (S.b2) S.b2.pp = pp; return pp;
+  })();
+  return S._pp;
+}
+async function dibujarMedida(cv, vista, m) {
+  if (!cv || !S.b2) return;
+  const tok = (cv._tok = (cv._tok || 0) + 1);
+  let img, pts, esc = 1;
+  try {
+    img = await cargarImg(vista);
+    if (vista === "frente") { if (!S.b2.puntos) return; esc = img.naturalWidth / (S.b2.ancho || img.naturalWidth); pts = S.b2.puntos.map(q => ({ x: q[0] * esc, y: q[1] * esc })); }
+    else { const pp = await puntosPerfil(); esc = img.naturalWidth / (pp.ancho || img.naturalWidth); pts = Object.fromEntries(Object.entries(pp.pts).map(([k, q]) => [k, { x: q[0] * esc, y: q[1] * esc }])); }
+  } catch (e) { return; }
+  if (tok !== cv._tok) return;
+  const W = cv.clientWidth || 400, H = cv.clientHeight || 600, dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // crop around the face, keeping the canvas proportions
+  const lista = vista === "frente" ? pts : Object.values(pts);
+  let x0 = Math.min(...lista.map(p => p.x)), x1 = Math.max(...lista.map(p => p.x)), y0 = Math.min(...lista.map(p => p.y)), y1 = Math.max(...lista.map(p => p.y));
+  const Tr = vista === "frente" && S.b2.Tr ? { x: S.b2.Tr.x * esc, y: S.b2.Tr.y * esc } : null; if (Tr) y0 = Math.min(y0, Tr.y);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + (y1 - y0) * 0.04;
+  let w = (x1 - x0) * (vista === "frente" ? 1.5 : 1.9), h = (y1 - y0) * 1.45;
+  if (w / h > W / H) h = w * H / W; else w = h * W / H;
+  const k = W / w, sx = cx - w / 2, sy = cy - h / 2;
+  c.fillStyle = "#1d2228"; c.fillRect(0, 0, W, H);
+  c.drawImage(img, sx, sy, w, h, 0, 0, W, H);
+  const T = p => [(p.x - sx) * k, (p.y - sy) * k];
+  const P = id => {
+    if (vista !== "frente") return pts[id];
+    if (id === "Tr") return Tr; if (id === "browMid") return { x: (pts[52].x + pts[282].x) / 2, y: (pts[52].y + pts[282].y) / 2 };
+    if (id === "pupilas") return { x: (pts[468].x + pts[473].x) / 2, y: (pts[468].y + pts[473].y) / 2 };
+    return pts[id];
+  };
+  const u = vista === "frente" ? (() => { const a = pts[468], b = pts[473], L = Math.hypot(b.x - a.x, b.y - a.y); return { x: (b.x - a.x) / L, y: (b.y - a.y) / L }; })() : { x: 1, y: 0 };
+  const lw = Math.max(1.6, W / 240), rr = Math.max(2.6, W / 150);
+  const VERDE = "#34E07A", AMARILLO = "#F2C94C";
+  const punto = (p, col = "#fff") => { const [x, y] = T(p); c.beginPath(); c.arc(x, y, rr, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = 1.5; c.strokeStyle = VERDE; c.stroke(); };
+  // the key points, faint, so the face reads as measured
+  c.fillStyle = "rgba(255,255,255,.55)";
+  (vista === "frente" ? PUNTOS_F : PUNTOS_P).forEach(i => { const p = P(i); if (!p) return; const [x, y] = T(p); c.beginPath(); c.arc(x, y, rr * 0.6, 0, 7); c.fill(); });
+  const spec = m ? (vista === "frente" ? TF : TP)[m.id] : null;
+  if (!spec) return;
+  c.lineCap = "round"; c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 3;
+  const cent = [];
+  for (const [t, a, b, d] of spec) {
+    const A = P(a), B = b != null ? P(b) : null, D = d != null ? P(d) : null;
+    if (!A || (t !== "p" && t !== "h" && !B)) continue;
+    c.strokeStyle = VERDE; c.lineWidth = lw;
+    if (t === "l") { const [ax, ay] = T(A), [bx, by] = T(B); c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); punto(A); punto(B); cent.push([(ax + bx) / 2, (ay + by) / 2]); }
+    if (t === "h") {
+      const L = P(234), R = P(454), tA = vista === "frente" && L && R ? (L.x - A.x) * u.x + (L.y - A.y) * u.y : -200, tB = vista === "frente" && L && R ? (R.x - A.x) * u.x + (R.y - A.y) * u.y : 200;
+      const e1 = { x: A.x + u.x * tA * 1.1, y: A.y + u.y * tA * 1.1 }, e2 = { x: A.x + u.x * tB * 1.1, y: A.y + u.y * tB * 1.1 };
+      const [ax, ay] = T(e1), [bx, by] = T(e2); c.setLineDash([lw * 3, lw * 2.5]); c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.setLineDash([]); cent.push([(ax + bx) / 2, (ay + by) / 2]);
+    }
+    if (t === "p") { punto(A, AMARILLO); cent.push(T(A)); }
+    if (t === "a" && D) {
+      const [vx, vy] = T(A), [ax, ay] = T(B), [bx, by] = T(D);
+      c.beginPath(); c.moveTo(ax, ay); c.lineTo(vx, vy); c.lineTo(bx, by); c.stroke();
+      const a1 = Math.atan2(ay - vy, ax - vx), a2 = Math.atan2(by - vy, bx - vx); let da = a2 - a1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      const R = Math.min(Math.hypot(ax - vx, ay - vy), Math.hypot(bx - vx, by - vy)) * 0.32;
+      c.strokeStyle = AMARILLO; c.lineWidth = lw; c.beginPath(); c.arc(vx, vy, R, a1, a1 + da, da < 0); c.stroke();
+      [B, A, D].forEach(q => punto(q)); cent.push([vx, vy]);
+    }
+  }
+  c.shadowBlur = 0;
+  // the value chip next to the drawing
+  if (cent.length && m.valor != null) {
+    const txt = valorTxt(m), fs = Math.max(11, W / 30);
+    c.font = `600 ${fs}px "JetBrains Mono", monospace`;
+    const tw = c.measureText(txt).width + fs, th = fs * 1.7;
+    let [x, y] = cent.reduce(([sx2, sy2], [a, b]) => [sx2 + a / cent.length, sy2 + b / cent.length], [0, 0]);
+    x = Math.max(8, Math.min(W - tw - 8, x + fs)); y = Math.max(8, Math.min(H - th - 8, y - th * 1.6));
+    c.fillStyle = VERDE; c.beginPath(); c.roundRect(x, y, tw, th, th / 2); c.fill();
+    c.fillStyle = "#0f1a14"; c.textBaseline = "middle"; c.fillText(txt, x + fs / 2, y + th / 2 + 1);
+  }
 }
