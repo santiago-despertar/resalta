@@ -231,6 +231,27 @@ Deno.serve(async (req) => {
   const porSec: Record<string, Obj[]> = {};
   for (const c of correos ?? []) (porSec[c.secuencia] ??= []).push(c);
 
+  // 0) Beta 2: someone who started without an account and never created one. After 24 hours their draft,
+  // photos and temporary user are deleted, as the onboarding promises. Up to 50 per run.
+  {
+    const corte = new Date(ahora - 24 * 3600e3).toISOString();
+    const { data: viejos } = await admin.from("orders").select("id,user_id").eq("status", "borrador").lt("created_at", corte).order("created_at").limit(200);
+    let borrados = 0;
+    for (const o of viejos ?? []) {
+      if (borrados >= 50) break;
+      const { data: ud } = await admin.auth.admin.getUserById(o.user_id);
+      if (!ud?.user || !ud.user.is_anonymous) continue;
+      const fotos = admin.storage.from("fotos");
+      const { data: fs } = await fotos.list(`${o.user_id}/${o.id}`, { limit: 100 });
+      if (fs?.length) await fotos.remove(fs.map((f: Obj) => `${o.user_id}/${o.id}/${f.name}`));
+      await admin.from("orders").delete().eq("id", o.id).eq("status", "borrador");
+      const { count } = await admin.from("orders").select("id", { count: "exact", head: true }).eq("user_id", o.user_id);
+      if (!count) await admin.auth.admin.deleteUser(o.user_id).catch(() => {});
+      borrados++;
+    }
+    (resumen as Obj).anonimos_borrados = borrados;
+  }
+
   // 1) new people: finished the questions at least an hour ago, no payment, not enrolled yet
   const limite = new Date(ahora - ESPERA_MIN * 60e3).toISOString(), mes = new Date(ahora - 30 * 864e5).toISOString();
   const { data: borradores } = await admin.from("orders").select("id,user_id,answers,created_at").eq("status", "borrador")
@@ -271,8 +292,10 @@ Deno.serve(async (req) => {
     if (hoy.has(String(ins.email).toLowerCase())) continue;
 
     // if they filled the form more than once, the emails use their newest answers
-    const { data: os } = await admin.from("orders").select("id,answers,foto_correo,nivel_precio").eq("user_id", ins.user_id).not("answers", "is", null).order("created_at", { ascending: false }).limit(1);
-    const o = os?.[0] ?? (await admin.from("orders").select("id,answers,foto_correo,nivel_precio").eq("id", ins.order_id).maybeSingle()).data;
+    const { data: os } = await admin.from("orders").select("id,answers,foto_correo,nivel_precio,medidas->beta2->resumen").eq("user_id", ins.user_id).not("answers", "is", null).order("created_at", { ascending: false }).limit(1);
+    const o = os?.[0] ?? (await admin.from("orders").select("id,answers,foto_correo,nivel_precio,medidas->beta2->resumen").eq("id", ins.order_id).maybeSingle()).data;
+    // Beta 2 onboarding: no AI rating; the number they saw is their front harmony (assets/js/armonia.js)
+    const arm = Number((o as Obj)?.resumen?.frente) || null;
     // People who got as far as the payment page (create-checkout saves their price level) get the whole sequence,
     // opens or not: they were one step from buying. Everyone else follows the engagement rule.
     // Orders from before 26-nov have no level saved, so the site's begin_checkout event counts too.
@@ -287,10 +310,12 @@ Deno.serve(async (req) => {
       .not("general", "is", null).order("created_at", { ascending: false }).limit(1);
     const cal = cs?.[0];
     const zs = cal ? Object.entries(ZONAS_N).map(([k, n]) => [n, Number(cal.zonas?.[k])] as [string, number]).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]) : [];
-    const vars = { nombre, objetivo: objetivoTexto(a.objetivo), puntaje: cal ? `${Number(cal.general).toFixed(1)} de 10` : "",
+    const vars = { nombre, objetivo: objetivoTexto(a.objetivo), puntaje: cal ? `${Number(cal.general).toFixed(1)} de 10` : arm ? `${arm.toFixed(1)} de 10 en armonía de frente` : "",
       fuerte: conArticulo(zs[0]?.[0] ?? ""), debil: conArticulo(zs[zs.length - 1]?.[0] ?? "") };
     const resultado = cal && sig.paso === pasos[0].paso ? bloqueResultado(Number(cal.general), zs, o?.foto_correo ?? null) : "";
-    const enlace = `${SITE}/analisis?utm_source=email&utm_medium=abandono&utm_campaign=${ins.secuencia}-${sig.paso}`;
+    // Beta 2 analyses wait in the panel as a preview; older drafts go back to the onboarding
+    const enlace = arm ? `${SITE}/panel?id=${o!.id}&utm_source=email&utm_medium=abandono&utm_campaign=${ins.secuencia}-${sig.paso}`
+      : `${SITE}/analisis?utm_source=email&utm_medium=abandono&utm_campaign=${ins.secuencia}-${sig.paso}`;
     const baja = `${Deno.env.get("SUPABASE_URL")}/functions/v1/secuencias?baja=${encodeURIComponent(ins.email)}&t=${await firma(ins.email)}`;
     const asunto = String(sig.asunto).replace(/\{(nombre|objetivo)\}/g, (_: string, k: string) => String((vars as Obj)[k] ?? ""));
     const idc = await registrarCorreo(admin, { email: ins.email, tipo: "secuencia", secuencia: ins.secuencia, paso: sig.paso, asunto });
