@@ -535,10 +535,16 @@ async function dibujarMedida(cv, vista, m) {
   const lista = vista === "frente" ? pts : Object.values(pts);
   let x0 = Math.min(...lista.map(p => p.x)), x1 = Math.max(...lista.map(p => p.x)), y0 = Math.min(...lista.map(p => p.y)), y1 = Math.max(...lista.map(p => p.y));
   const Tr = vista === "frente" && S.b2.Tr ? { x: S.b2.Tr.x * esc, y: S.b2.Tr.y * esc } : null; if (Tr) y0 = Math.min(y0, Tr.y);
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + (y1 - y0) * 0.04;
+  if (vista !== "frente") { const hacia = pts.Prn && pts.Tr && pts.Prn.x < pts.Tr.x ? 1 : (pts.Prn && pts.C && pts.Prn.x < pts.C.x ? 1 : -1), ext = (y1 - y0) * 0.55; if (hacia > 0) x1 += ext; else x0 -= ext; }
+  let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + (y1 - y0) * 0.04;
   let w = (x1 - x0) * (vista === "frente" ? 1.5 : 1.9), h = (y1 - y0) * 1.45;
   if (w / h > W / H) h = w * H / W; else w = h * W / H;
-  const k = W / w, sx = cx - w / 2, sy = cy - h / 2;
+  const IW = img.naturalWidth, IH = img.naturalHeight;
+  if (w > IW || h > IH) { const f = Math.min(IW / w, IH / h); if (f > 0.6) { w *= f; h *= f; } }
+  let sx = cx - w / 2, sy = cy - h / 2;
+  if (w <= IW) sx = Math.max(0, Math.min(IW - w, sx));
+  if (h <= IH) sy = Math.max(0, Math.min(IH - h, sy));
+  const k = W / w;
   c.fillStyle = "#1d2228"; c.fillRect(0, 0, W, H);
   c.drawImage(img, sx, sy, w, h, 0, 0, W, H);
   const T = p => [(p.x - sx) * k, (p.y - sy) * k];
