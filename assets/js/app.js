@@ -139,9 +139,10 @@
   // answers are known, every price on the page switches to that person's level. The server charges the same table.
   const TXT_PRECIO = { MXN: n => "$" + n.toLocaleString("en-US"), USD: n => "US$" + n.toLocaleString("en-US"), EUR: n => n.toLocaleString("es-ES", { useGrouping: "always" }) + " €",
     COP: n => "$" + n.toLocaleString("es-CO"), CLP: n => "$" + n.toLocaleString("es-CL"), PEN: n => "S/ " + n.toLocaleString("en-US") };
-  function fijarNivel(a) {
+  function fijarNivel(a, orderId) {
     const N = C.NIVELES || {}, tabla = N[moneda] || N.MXN; if (!tabla || !C.nivelPrecio) return;
-    const nivel = C.nivelPrecio(a), t = tabla[nivel] || tabla.normal, txt = TXT_PRECIO[N[moneda] ? moneda : "MXN"];
+    // the price test: in pesos, the order id decides between fixed prices and the levels (same rule as the server)
+    const nivel = orderId && moneda === "MXN" && C.varianteDe && C.varianteDe(orderId) === "fijo" ? "fijo" : C.nivelPrecio(a), t = tabla[nivel] || tabla.normal, txt = TXT_PRECIO[N[moneda] ? moneda : "MXN"];
     NIV = { nivel, soft: t[0], hard: t[1], up: t[2] };
     C.PRICES = { soft: txt(t[0]), hard: txt(t[1]) };
     Object.assign(C.UPSELL || (C.UPSELL = {}), { was: txt(t[1] - t[0]), now: txt(t[2]) });
@@ -636,575 +637,328 @@
     });
   }
 
-  // ---------- analisis ----------
+  // ---------- analisis (Beta 2) ----------
+  // Photos first, questions while the face is measured, the account at the end. Nobody signs in to start:
+  // accepting the data terms opens an anonymous session that owns the draft order and the photos, and the
+  // account step turns that same user into a real account (email and password, or Google), so nothing moves.
   if (page === "analisis") {
-    // Came from an affiliate link: say so and show the discount that checkout will apply.
-    if (getRef() && C.SUPABASE_URL) fetch(`${C.SUPABASE_URL}/functions/v1/afiliados`, { method: "POST", headers: { "Content-Type": "application/json", apikey: C.SUPABASE_ANON_KEY }, body: JSON.stringify({ accion: "info", codigo: getRef() }) })
-      .then(r => r.json()).then(j => {
-        const n = $("#refNota"); if (!n || !j.valido || !(j.descuento > 0)) return;
-        n.innerHTML = `<b>${j.descuento}% de descuento</b>${j.nombre ? ` por la invitación de ${j.nombre.replace(/[<>&"]/g, "")}` : " por invitación"}. Se aplica al pagar.`;
-        n.hidden = false;
-      }).catch(() => {});
-    // The onboarding asks for two photos, front and profile. The smiling one is asked after payment, in the panel.
-    const SLOTS = [
-      ["frente", "Frente", "Cara relajada, boca cerrada"],
-      ["perfil_izq", "Perfil", "90°, de cualquier lado"],
-    ];
-    const REQUERIDAS = SLOTS.filter(s => !s[3]).map(s => s[0]);
-    let user, order;
-    const uploaded = new Set();
+    const pasoOrden = ["bienvenida", "datos", "r1", "r2", "r3", "frente", "perfil-como", "perfil", "preguntas"];
+    let user = null, order = null, real = false;
+    const fotos = {}, bmps = {}, medido = { frente: null, perfil: null };
+    let midiendo = null, sexoMedido = null;
+    const unaVez = (nombre, paso) => { try { const k = "rs_ob2_" + nombre + "_" + paso; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {} registrar(nombre, { paso }); };
 
-    // each step and question is logged once per visit, so the admin panel shows where people leave the onboarding
-    const unaVez = (nombre, paso) => { try { const k = "rs_ob_" + nombre + "_" + paso; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {} registrar(nombre, { paso }); };
-    const PASOS = { 1: "preguntas", 2: "fotos", 2.5: "midiendo", 2.7: "preview", 3: "oferta" };
-    function go(n) {
-      if (PASOS[n]) unaVez("onboarding_paso", PASOS[n]);
-      $$(".wstep").forEach(s => s.classList.toggle("active", s.dataset.step == n));
-      $$(".progress i").forEach((b, i) => b.classList.toggle("on", i < n));
+    function ir(o) {
+      const sec = document.querySelector(`.o2[data-o="${o}"]`); if (!sec) return;
+      $$(".o2").forEach(s => s.classList.toggle("on", s === sec));
+      unaVez("onboarding_paso", o);
+      cabecera(sec.dataset.etapa, o, sec.hasAttribute("data-sinbarra"));
       scrollTo({ top: 0, behavior: "smooth" });
+      if (o === "preguntas") qMostrar(qi);
     }
-    $$("[data-back]").forEach(b => b.addEventListener("click", () => go(+b.dataset.back)));
+    // the label and the bar on top: photos fill the first half, the questions the second
+    function cabecera(etapa, o, sinBarra) {
+      const head = $("#o2Head");
+      head.hidden = !etapa;
+      if (!etapa) return;
+      $("#o2Etapa").textContent = etapa;
+      const bar = $("#o2Bar"); bar.parentElement.hidden = !!sinBarra;
+      let k = pasoOrden.indexOf(o), frac = 0;
+      if (o === "preguntas") { const vis = qs.filter(aplica); frac = 0.5 + 0.5 * (vis.indexOf(qs[qi]) + 1) / vis.length; }
+      else if (k > 0) frac = 0.5 * k / (pasoOrden.length - 2);
+      bar.style.width = Math.round(frac * 100) + "%";
+    }
+    $$("[data-ir]").forEach(b => b.addEventListener("click", () => ir(b.dataset.ir)));
 
-    // The profile form is shown one question at a time, like a short quiz.
-    const quiz = (() => {
-      const f = $("#aboutForm"); if (!f || !f.classList.contains("quiz")) return null;
-      const qs = $$(".q", f), bar = f.querySelector(".quiz-bar i"), qm = $("#quizMsg");
-      const bAtras = f.querySelector('[data-q="atras"]'), bSig = f.querySelector('[data-q="sig"]'), bFin = f.querySelector('[data-q="fin"]');
-      let i = 0;
-      // each select becomes a list of tap targets; picking one moves on by itself
-      qs.forEach(q => {
-        const sel = q.querySelector("select"); if (!sel) return;
-        sel.hidden = true;
-        const box = document.createElement("div"), opsT = [...sel.options].filter(o => !o.disabled).map(o => o.textContent);
-        box.className = "opts" + (sel.options.length > 5 ? " opts-2" : "") + (opsT.length > 5 && opsT.every(t => t.length <= 15) ? " cortas" : "");
-        [...sel.options].filter(o => !o.disabled).forEach(o => {
-          const b = document.createElement("button"); b.type = "button"; b.className = "opt"; b.textContent = o.textContent; b.dataset.v = o.value || o.textContent;
-          b.addEventListener("click", () => {
-            if (sel.multiple) { const op = [...sel.options].find(o => (o.value || o.textContent) === b.dataset.v); op.selected = !op.selected; sel.dataset.picked = "1"; pintar(q); clearMsg(qm); return; }
-            sel.value = b.dataset.v; sel.dataset.picked = "1"; pintar(q);
-            setTimeout(() => { if (qs[i] === q && i < qs.length - 1) mostrar(paso(i, 1)); }, 220);
-          });
-          box.appendChild(b);
-        });
-        sel.after(box);
-      });
-      function pintar(q) {
-        const sel = q.querySelector("select"); if (!sel) return;
-        const elegidas = [...sel.selectedOptions].map(o => o.value || o.textContent);
-        $$(".opt", q).forEach(b => b.classList.toggle("on", !!sel.dataset.picked && elegidas.includes(b.dataset.v)));
-      }
-      function valido(q) {
-        clearMsg(qm);
-        const bad = [...q.querySelectorAll("input,select")].find(el => {
-          if (el.type === "checkbox") return false;
-          if (el.multiple) return el.required && !el.selectedOptions.length;
-          if (el.required && !String(el.value || "").trim()) return true;
-          if (el.type === "number" && el.value && ((el.min && +el.value < +el.min) || (el.max && +el.value > +el.max))) return true;
-          return false;
-        });
-        if (!bad) return true;
-        const t = bad.name === "edad" ? (bad.value && +bad.value < 18 ? "Este servicio es solo para mayores de 18 años." : "Escribe tu edad.")
-          : bad.name === "nombre" ? "Escribe tu nombre." : bad.multiple ? "Elige por lo menos una." : bad.tagName === "SELECT" ? "Elige una opción." : "Revisa este dato.";
-        msg(qm, t); return false;
-      }
-      // some questions only apply after certain answers (procedure budget only if they are open to procedures)
-      const aplica = q => q.dataset.cond !== "proc" || (!!f.procedimientos.value && !/^Solo/.test(f.procedimientos.value));
-      const paso = (desde, d) => { let k = desde + d; while (k > 0 && k < qs.length - 1 && !aplica(qs[k])) k += d; return k; };
-      function mostrar(n, sinFoco) {
-        i = Math.max(0, Math.min(qs.length - 1, n));
-        qs.forEach((q, k) => q.classList.toggle("on", k === i));
-        const campo = qs[i].querySelector("[name]"); if (campo) unaVez("onboarding_pregunta", campo.name);
-        pintar(qs[i]); clearMsg(qm);
-        const vis = qs.filter(aplica); if (bar) bar.style.width = Math.round((vis.indexOf(qs[i]) + 1) / vis.length * 100) + "%";
-        bAtras.style.visibility = i === 0 ? "hidden" : "";
-        const ultimo = i === qs.length - 1;
-        bSig.hidden = ultimo; bFin.hidden = !ultimo;
-        const inp = qs[i].querySelector("input:not([type=checkbox]),textarea");
-        if (inp && !sinFoco && matchMedia("(pointer:fine)").matches) setTimeout(() => inp.focus({ preventScroll: true }), 60);
-      }
-      bSig.addEventListener("click", () => { if (valido(qs[i])) mostrar(paso(i, 1)); });
-      bAtras.addEventListener("click", () => mostrar(paso(i, -1)));
-      f.addEventListener("keydown", e => {
-        if (e.key !== "Enter" || e.target.tagName === "TEXTAREA" || e.target.tagName === "BUTTON") return;
-        e.preventDefault(); if (i < qs.length - 1) bSig.click(); else bFin.click();
-      });
-      mostrar(0, true);
-      return {
-        // after saved answers are filled in, mark them as chosen and skip what we already know
-        refrescar(saltarNombre, guardadas) {
-          qs.forEach(q => { const sel = q.querySelector("select"); if (sel && guardadas && guardadas[sel.name]) sel.dataset.picked = "1"; });
-          mostrar(saltarNombre && i === 0 && f.nombre.value.trim() ? 1 : i, true);
-        },
-        alFinal() { mostrar(qs.length - 1); },
-        atras() { if (i === 0) return false; mostrar(paso(i, -1)); return true; },
-        ir(name) { const k = qs.findIndex(q => q.querySelector(`[name="${name}"]`)); if (k >= 0) mostrar(k); }
-      };
-    })();
-
-    (async () => {
-      if (!sb) return;
-      user = await getUser();
-      if (!user) { await toLogin("/cuenta?next=/analisis"); return; }
-      // resume the latest draft order if there is one
-      const { data } = await sb.from("orders").select("*").eq("status", "borrador").order("created_at", { ascending: false }).limit(1);
-      if (data && data[0]) {
-        order = data[0];
-        const a = order.answers || {};
-        if (order.answers) fijarNivel(order.answers);
-        const f = $("#aboutForm");
-        Object.keys(a).forEach(k => {
-          if (!f[k] || f[k].type === "checkbox") return;
-          if (f[k].multiple) { const v = String(a[k] || "").split(", "); [...f[k].options].forEach(o => { o.selected = v.includes(o.textContent); }); }
-          else f[k].value = a[k];
-        });
-        if (order.escaneo3d) escaneoListo("hecho");
-        // a draft they came back to can be thrown away to start over
-        const main = document.querySelector("main.onb");
-        if (main && !main.querySelector(".onb-reset")) {
-          const r = document.createElement("button"); r.type = "button"; r.className = "onb-reset"; r.textContent = "Empezar de cero";
-          r.onclick = async () => {
-            if (!(await confirmar({ titulo: "¿Empezar de cero?", texto: "Borramos tus respuestas y las fotos que ya subiste en este análisis, y empiezas otra vez desde la primera pregunta.", boton: "Sí, empezar de cero" }))) return;
-            r.disabled = true; r.textContent = "Borrando…";
-            try { await fnCall("delete-photos", { accion: "pedido", order_id: order.id }); location.reload(); }
-            catch (e) { r.disabled = false; r.textContent = "Empezar de cero"; }
-          };
-          main.appendChild(r);
-        }
-      }
-      const fn = $("#aboutForm").nombre;
-      if (fn && !fn.value && user.user_metadata && user.user_metadata.full_name) fn.value = user.user_metadata.full_name;
-      if (quiz) quiz.refrescar(true, order && order.answers); // we already know their name from sign-up: start at the next question
-      // Someone coming back (from their account or an email) who already answered everything and sent their photos
-      // goes straight to the plans instead of clicking through every question and uploading the photos again.
-      if (order && order.answers && order.answers.objetivo && order.photos_consent_at && location.hash !== "#editar" && !(await subEstado).activa) {
-        if (quiz) quiz.alFinal();
-        const back = $("#payBack"); if (back) back.dataset.back = "2";
-        go(3);
-        const w = warmPay(); if (w) w.catch(() => {});
-      }
-    })();
-
-    $("#aboutForm").addEventListener("submit", async (ev) => {
-      ev.preventDefault();
-      const f = ev.target;
-      if (!f.edad.value || +f.edad.value < 18) { if (quiz) quiz.ir("edad"); alertInline(f, "Este servicio es solo para mayores de 18 años."); return; }
-      if (!f.mayor.checked) { alertInline(f, "Confirma que tienes 18 años o más para continuar."); return; }
-      const nombre = f.nombre.value.trim().slice(0, 60);
-      if (!nombre) { if (quiz) quiz.ir("nombre"); alertInline(f, "Escribe tu nombre."); return; }
-      if (!f.sexo.value) { if (quiz) quiz.ir("sexo"); alertInline(f, "Elige si eres hombre o mujer."); return; }
-      // the account keeps the name too, so the panel and the protocol greet them by it
-      if (sb && nombre !== ((user && user.user_metadata) || {}).full_name) sb.auth.updateUser({ data: { full_name: nombre } }).catch(() => {});
-      const answers = { nombre, edad: +f.edad.value, sexo: f.sexo.value, pais: f.pais.value, estatura: f.estatura.value || null, peso: f.peso.value || null, objetivo: [...f.objetivo.selectedOptions].map(o => o.textContent).join(", "), piel: f.piel.value, lentes: f.lentes.value, procedimientos: f.procedimientos.value, presupuesto_procedimientos: /^Solo/.test(f.procedimientos.value) ? null : (f.presupuesto_procedimientos.value || null), presupuesto: f.presupuesto.value, tiempo: f.tiempo.value, rutina: f.rutina.value, notas: f.notas.value.trim() };
-      if (!sb) { go(2); return; }
-      if (order) {
-        await sb.from("orders").update({ answers }).eq("id", order.id); order.answers = answers;
-        fijarNivel(answers);
-      } else {
-        const { data, error } = await sb.from("orders").insert({ user_id: user.id, answers, tier: plan }).select().single();
-        if (error) { alertInline(f, "No pudimos guardar tus datos. Inténtalo de nuevo."); return; }
-        order = data;
-        fijarNivel(answers);
-      }
-      go(2);
+    // 1.2 consent: the first box is required; it opens the session and the draft
+    const cOk = $("#o2Consent"), bAcepto = $("#o2Acepto");
+    cOk.addEventListener("change", () => { bAcepto.disabled = !cOk.checked; });
+    bAcepto.addEventListener("click", async () => {
+      const m = $("#o2DatosMsg"); clearMsg(m);
+      if (!sb) return notReady(m);
+      bAcepto.disabled = true;
+      try { await asegurarPedido(); ir("r1"); }
+      catch (e) { console.warn(e); msg(m, "No pudimos empezar. Revisa tu conexión e inténtalo de nuevo."); }
+      bAcepto.disabled = !cOk.checked;
     });
-    function alertInline(form, text) {
-      let m = form.querySelector("#quizMsg") || form.querySelector(".msg"); if (!m) { m = document.createElement("div"); form.insertBefore(m, form.lastElementChild); }
-      msg(m, text);
+    async function asegurarPedido() {
+      if (!user) {
+        user = await getUser();
+        if (!user) {
+          const { data, error } = await sb.auth.signInAnonymously({ options: { data: { sin_clave: true } } });
+          if (error) throw error;
+          user = data.user;
+        }
+        real = !!user && !user.is_anonymous;
+      }
+      const consentimiento = { biometricos: true, mejorar: $("#o2Mejorar").checked, version: "beta2", fecha: new Date().toISOString() };
+      if (order) { await sb.from("orders").update({ photos_consent_at: consentimiento.fecha, answers: { ...(order.answers || {}), consentimiento } }).eq("id", order.id); return; }
+      const { data, error } = await sb.from("orders").insert({ user_id: user.id, tier: "hard", answers: { consentimiento }, photos_consent_at: consentimiento.fecha }).select().single();
+      if (error) throw error;
+      order = data;
     }
 
-    // One after the other: both models need the same 2 MB engine file, and loading them at the same time downloads it twice.
+    // 2.1: the distance slider shows how a close camera bends the face
+    const dr = $("#o2DistR");
+    if (dr) dr.addEventListener("input", () => { const v = +dr.value; $("#o2Dist").style.setProperty("--k", v / 10); $("#o2DistN").textContent = v + " / 10"; });
+
+    // Engines load in the background while they read the rules (one after the other: they share a 2 MB file).
     import("/assets/js/medidas.js?v=20").then(m => m.precargar()).catch(() => {})
       .then(() => import("/assets/js/perfil.js?v=20")).then(m => m.precargarPerfil()).catch(() => {});
 
-    const grid = $("#photoGrid"), gridOpc = $("#photoGridOpc") || grid;
-    SLOTS.forEach(([key, title, sub, opcional]) => {
-      const el = document.createElement("label");
-      el.className = "slot"; el.dataset.key = key;
-      el.innerHTML = `<span class="slot-guia" style="background-image:url(https://jxluabbugwdonqchbaxm.supabase.co/storage/v1/object/public/publico/poses/${key}.png)"></span><b>${title}</b><small>${sub}</small><input type="file" accept="image/*" aria-label="${title}">`;
-      (opcional ? gridOpc : grid).appendChild(el);
-      el.querySelector("input").addEventListener("change", (e) => handleFile(el, key, e.target.files[0]));
-    });
-
-    // 3D scan: a slow head turn read on the device; the mesh at each angle is saved next to the photos.
-    // the 3D scan was taken out of the purchase flow; the code stays for a later optional extra
-    let escaneo = true;
-    const e3 = { btn: $("#esc3dBtn"), no: $("#esc3dNo"), txt: $("#esc3dEstado"), card: $("#esc3dCta") };
-    function escaneoListo(como) {
-      escaneo = como; check();
-      if (!e3.card) return;
-      e3.card.classList.toggle("hecho", como === "hecho");
-      if (como === "hecho") { e3.txt.textContent = "Listo. Tu modelo 3D quedó guardado."; e3.btn.textContent = "Repetir escaneo"; e3.btn.className = "btn btn-ghost"; e3.no.hidden = true; }
-      if (como === "sin_camara") { e3.txt.textContent = "Sin problema, seguimos solo con tus fotos."; e3.no.hidden = true; }
-    }
-    if (e3.card) {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) escaneoListo("sin_camara");
-      e3.no.addEventListener("click", () => escaneoListo("sin_camara"));
-      e3.btn.addEventListener("click", async () => {
-        e3.btn.disabled = true;
-        try {
-          const { escanear3d } = await import("/assets/js/escaneo3d.js?v=5");
-          await escanear3d({ alTerminar: async (res) => {
-            e3.btn.disabled = false;
-            if (!res) return;
-            e3.txt.textContent = "Guardando tu modelo 3D…";
-            try {
-              if (sb && order) {
-                const path = `${user.id}/${order.id}/escaneo3d.json`;
-                const { error } = await sb.storage.from("fotos").upload(path, new Blob([JSON.stringify(res)], { type: "application/json" }), { upsert: true, contentType: "application/json" });
-                if (error) throw error;
-                await sb.from("orders").update({ escaneo3d: path }).eq("id", order.id);
-              }
-              escaneoListo("hecho"); miniMalla(res);
-            } catch (e) { e3.txt.textContent = "No pudimos guardar el escaneo. Revisa tu conexión e inténtalo otra vez."; }
-          } });
-        } catch (e) { e3.btn.disabled = false; e3.txt.textContent = "No pudimos abrir el escaneo en este navegador. Prueba en Chrome o Safari actualizados."; }
-      });
-    }
-    // a small turning copy of the mesh on the card once the scan is done
-    async function miniMalla(res) {
-      try {
-        const { dibujarMalla, aristasMalla } = await import("/assets/js/escaneo3d.js?v=5");
-        const f = (res.angulos || []).find(a => a && Math.abs(a.yaw) < 5) || (res.angulos || [])[5]; if (!f) return;
-        const W = res.ancho || 1280, H = res.alto || 720;
-        let P = f.puntos.map(q => [q[0] * W, q[1] * H, q[2] * W]);
-        const c = P.reduce((s, p) => [s[0] + p[0], s[1] + p[1], s[2] + p[2]], [0, 0, 0]).map(v => v / P.length);
-        P = P.map(p => [p[0] - c[0], p[1] - c[1], p[2] - c[2]]);
-        const cv = $("#esc3dMini"), ar = aristasMalla(), ctx = cv.getContext("2d");
-        const giro = t => { dibujarMalla(ctx, P, ar, Math.sin(t / 1400) * 35, cv.width, cv.height); requestAnimationFrame(giro); };
-        requestAnimationFrame(giro);
-      } catch (e) {}
-    }
-
-    // Photos are stored at 1280 px and JPEG 0.82: looks the same on any screen and the analysis, and weighs about half,
-    // so the free storage plan lasts twice as long.
-    async function resize(file) {
+    async function reducir(file) {
       const img = await createImageBitmap(file);
-      const max = 1280, s = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      const s = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       return new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
     }
-    async function handleFile(el, key, file) {
-      const m = $("#photoMsg"); clearMsg(m);
+    function pintarFoto(drop, blob) {
+      let img = drop.querySelector("img"); if (!img) { img = document.createElement("img"); drop.prepend(img); }
+      img.src = URL.createObjectURL(blob); drop.classList.add("con-foto");
+    }
+    function quitarFoto(drop) { const img = drop.querySelector("img"); if (img) img.remove(); drop.classList.remove("con-foto", "ok"); }
+    async function subir(key, blob) {
+      const path = `${user.id}/${order.id}/${key}.jpg`;
+      const { error } = await sb.storage.from("fotos").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
+      if (error) throw error;
+    }
+    // each photo is checked as soon as it is picked: one clear face for the front, a readable profile for the side
+    async function tomarFoto(key, file, drop, m, boton) {
+      clearMsg(m); boton.disabled = true;
       if (!file) return;
       if (!/^image\//.test(file.type)) return msg(m, "Ese archivo no es una imagen.");
-      const blob = await resize(file).catch(() => null);
+      const blob = await reducir(file).catch(() => null);
       if (!blob) return msg(m, "No pudimos leer esa foto. Prueba con otra.");
-      let img = el.querySelector("img"); if (!img) { img = document.createElement("img"); el.prepend(img); }
-      img.src = URL.createObjectURL(blob); el.classList.remove("done");
-      if (sb && order) {
-        const path = `${user.id}/${order.id}/${key}.jpg`;
-        const { error } = await sb.storage.from("fotos").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
-        if (error) return msg(m, "No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.");
-      }
-      el.classList.add("done"); uploaded.add(key); check();
-      fotosIA[key] = blob;
-      if (key === "frente") { fotoIdFrente = await idFoto(file); medir(blob, m); }
-      if (key === "perfil_izq" || key === "perfil_der") medirPerfil(key, blob);
-    }
-
-    // Everything measured so far for this order. Saved whole each time so one photo never erases another.
-    const M = { frente: null, perfil: {} };
-    const fotosIA = {};
-    let fotoIdFrente = null;
-    // SHA-256 of the original photo file: the rating is stored per photo, so the same picture gets the same number
-    // here as in the free rating and the beauty test.
-    async function idFoto(f) {
-      try { const b = await crypto.subtle.digest("SHA-256", await f.arrayBuffer()); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
-      catch (e) { return null; }
-    }
-    // The face crop the free rating and the beauty test send (same margins, size and quality), so all three flows
-    // show the AI the same picture.
-    function recorteCara() {
-      if (!crudo || !crudo.bmp || !crudo.puntos) return null;
-      const img = crudo.bmp, xs = crudo.puntos.map(q => q.x), ys = crudo.puntos.map(q => q.y);
-      const bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
-      const pw = (bx1 - bx0) * 0.6, ph = (by1 - by0) * 0.55;
-      const x0 = Math.max(0, bx0 - pw), x1 = Math.min(img.width, bx1 + pw), y0 = Math.max(0, by0 - ph), y1 = Math.min(img.height, by1 + ph * 0.6);
-      const k = Math.min(1, 900 / Math.max(x1 - x0, y1 - y0)), W = Math.round((x1 - x0) * k), H = Math.round((y1 - y0) * k);
-      const c = document.createElement("canvas"); c.width = W; c.height = H;
-      c.getContext("2d").drawImage(img, x0, y0, x1 - x0, y1 - y0, 0, 0, W, H);
-      return c.toDataURL("image/jpeg", 0.88);
-    }
-
-    // The AI rating (calificar function): the one overall score and zone scores Resalta shows everywhere.
-    // It sees the front and profile photos plus the front measurements that came out of range.
-    const ZONAS_IA = [["proporciones", "Proporciones"], ["ojos", "Ojos"], ["nariz", "Nariz"], ["boca", "Boca y labios"], ["mandibula", "Mandíbula y mentón"], ["simetria", "Simetría"]];
-    async function aJpeg(blob, max = 900) {
-      const b = await createImageBitmap(blob), k = Math.min(1, max / Math.max(b.width, b.height));
-      const c = document.createElement("canvas"); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
-      c.getContext("2d").drawImage(b, 0, 0, c.width, c.height);
-      return c.toDataURL("image/jpeg", 0.86);
-    }
-    // Rated from the front photo only, cropped like the free rating, so the same photo gets the same number in both.
-    async function pedirCalificacion() {
-      if (!sb || !order || !fotosIA.frente) return null;
-      const foto = recorteCara() || await aJpeg(fotosIA.frente);
-      return fnCall("calificar", { order_id: order.id, fotos: [foto], foto_id: fotoIdFrente });
-    }
-    async function guardarMedidas() {
-      if (!M.frente) return;
-      const perfil = M.perfil.perfil_izq || M.perfil.perfil_der || null;
-      const medidas = perfil ? { ...M.frente, perfil: { ...perfil, foto: M.perfil.perfil_izq ? "perfil_izq" : "perfil_der" } } : M.frente;
-      const { error } = await sb.from("orders").update({ medidas }).eq("id", order.id);
-      if (error) console.warn(error);
-    }
-    async function medirPerfil(key, blob) {
-      if (!sb || !order) return;
+      pintarFoto(drop, blob); drop.classList.add("revisando");
       try {
-        const { analizarPerfil } = await import("/assets/js/perfil.js?v=20");
-        const r = await analizarPerfil(await createImageBitmap(blob), (order.answers || {}).sexo);
-        M.perfil[key] = compactarPerfil(r); await guardarMedidas();
-      } catch (e) { delete M.perfil[key]; console.warn("perfil", e && e.message); }
-    }
-
-    // The front photo is measured here, in the browser, and the numbers travel with the order.
-    let medidasListas = null, crudo = null, fotoFrente = null;
-    async function medir(blob, m) {
-      fotoFrente = blob;
-      if (!sb || !order) return;
-      try {
-        const { analizar } = await import("/assets/js/medidas.js?v=20");
         const bmp = await createImageBitmap(blob);
-        const r = await analizar(bmp, (order.answers || {}).sexo);
-        crudo = { bmp, puntos: r.puntos, medidas: r.medidas, caja: r.caja, resumen: r.resumen };
-        M.frente = compactar(r);
-        await guardarMedidas();
-        medidasListas = true; check();
+        if (key === "frente") { const { analizar } = await import("/assets/js/medidas.js?v=20"); medido.frente = await analizar(bmp, "hombre"); }
+        else { const { analizarPerfil } = await import("/assets/js/perfil.js?v=20"); medido.perfil = await analizarPerfil(bmp, "hombre"); }
+        bmps[key] = bmp; fotos[key] = blob; sexoMedido = "hombre";
+        if (order) await subir(key === "frente" ? "frente" : "perfil_izq", blob);
+        drop.classList.add("ok"); boton.disabled = false;
       } catch (e) {
-        medidasListas = false;
-        const slot = document.querySelector('.slot[data-key="frente"]'); if (slot) slot.classList.remove("done");
-        uploaded.delete("frente"); check();
-        const texto = e && e.message === "varias_caras"
-          ? "En la foto de frente aparece más de una cara. Sube una donde salgas solo."
-          : "No pudimos leer bien tu cara en la foto de frente. Prueba con otra de frente, con buena luz y sin lentes.";
-        if (m) msg(m, texto);
-      }
+        quitarFoto(drop); delete fotos[key]; delete bmps[key];
+        const t = e && e.message === "varias_caras" ? "Aparece más de una cara. Sube una foto donde salgas solo."
+          : /upload|fetch|network/i.test(String(e && e.message)) ? "No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo."
+          : key === "frente" ? "No pudimos leer bien tu cara. Sube otra de frente, con buena luz y sin lentes."
+          : "No pudimos leer bien tu perfil. Sube otra donde ya no se vea tu otra ceja y se vean tu oreja y tu mandíbula.";
+        msg(m, t);
+      } finally { drop.classList.remove("revisando"); }
     }
-    const consent = $("#consent");
-    consent.addEventListener("change", check);
-    function check() { $("#toPay").disabled = !(REQUERIDAS.every(k => uploaded.has(k)) && consent.checked && escaneo); }
+    [["frente", "#o2DropFrente", "#o2FrenteMsg", "#o2FrenteOk"], ["perfil", "#o2DropPerfil", "#o2PerfilMsg", "#o2Medir"]].forEach(([key, d, mm, bb]) => {
+      const drop = $(d), sec = drop.closest(".o2");
+      $$('input[type="file"]', sec).forEach(inp => inp.addEventListener("change", e => { tomarFoto(key, e.target.files[0], drop, $(mm), $(bb)); e.target.value = ""; }));
+      drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("sobre"); });
+      drop.addEventListener("dragleave", () => drop.classList.remove("sobre"));
+      drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("sobre"); const f = e.dataTransfer.files[0]; if (f) tomarFoto(key, f, drop, $(mm), $(bb)); });
+    });
+    $("#o2FrenteOk").addEventListener("click", () => ir("perfil-como"));
 
-    // The Stripe page is prepared as soon as the payment step opens, so clicking Pagar goes straight to it.
-    const payReady = {};
-    function warmPay() {
-      if (!sb || !order) return null;
-      const p = plan;
-      if (!payReady[p]) payReady[p] = fnCall("create-checkout", { order_id: order.id, tier: p, ref: getRef(), moneda, fbp: galleta("_fbp"), fbc: galleta("_fbc") || (new URLSearchParams(location.search).get("fbclid") ? `fb.1.${Date.now()}.${new URLSearchParams(location.search).get("fbclid")}` : "") }).catch(e => { delete payReady[p]; throw e; });
-      return payReady[p];
-    }
-
-    // Subscribers spend their monthly rescan here instead of paying.
-    let mensual = null;
-    const subEstado = sb ? fnCall("suscripcion", { accion: "estado" }).catch(() => ({})) : Promise.resolve({});
-    async function modoMensual() {
-      const st = await subEstado;
-      if (!st.activa || !st.disponible) return false;
-      mensual = st;
-      $$("[data-plan-name]").forEach(e => { e.textContent = "Escaneo del mes"; });
-      $$('[data-price="plan"]').forEach(e => { e.textContent = "Incluido"; });
-      const pp = $("#planPick"); if (pp) { pp.hidden = true; if (pp.nextElementSibling) pp.nextElementSibling.hidden = true; }
-      $("#payBtn").textContent = "Usar mi escaneo del mes";
-      const h = document.querySelector('[data-step="3"] h2'); if (h) h.textContent = "Confirma tu escaneo";
-      const hint = document.querySelector('[data-step="3"] h2 + .hint'); if (hint) hint.textContent = "Tus fotos ya están guardadas. Este escaneo viene incluido en tu seguimiento mensual y lleva el reporte completo.";
-      return true;
-    }
-
-    // A short, visible measuring pass over their own front photo before the plans appear.
-    const espera = ms => new Promise(r => setTimeout(r, ms));
-    async function animarMedicion() {
-      const c = $("#mideCanvas"); if (!c) return;
-      go(2.5);
-      const items = $$("#midePasos li"); items.forEach(li => li.className = "");
-      const nEl = $("#mideN"); nEl.textContent = "0";
-      let src = crudo && crudo.bmp;
-      if (!src && fotoFrente) src = await createImageBitmap(fotoFrente).catch(() => null);
-      // crop to the face so the measuring is big and readable
-      const iw = src ? src.width : 600, ih = src ? src.height : 600;
-      let x0 = 0, y0 = 0, x1 = iw, y1 = ih;
-      if (crudo && crudo.caja) {
-        const k = crudo.caja, pw = (k.x1 - k.x0) * 0.35, ph = (k.y1 - k.y0) * 0.3;
-        x0 = Math.max(0, k.x0 - pw); x1 = Math.min(iw, k.x1 + pw); y0 = Math.max(0, k.y0 - ph); y1 = Math.min(ih, k.y1 + ph * 0.6);
-      }
-      const W = Math.min(720, Math.round(x1 - x0)), esc = W / (x1 - x0), H = Math.round((y1 - y0) * esc);
-      c.width = W; c.height = H;
-      const g = c.getContext("2d");
-      const fondo = () => { if (src) g.drawImage(src, x0, y0, x1 - x0, y1 - y0, 0, 0, W, H); else { g.fillStyle = "#1c232a"; g.fillRect(0, 0, W, H); } g.fillStyle = "rgba(22,25,29,.25)"; g.fillRect(0, 0, W, H); };
-      const P = p => [(p.x - x0) * esc, (p.y - y0) * esc];
-      fondo();
-      const total = crudo ? crudo.medidas.length : 60;
-      const contar = (a, b, ms) => { const t0 = performance.now(); const f = t => { const k = Math.min(1, (t - t0) / ms); nEl.textContent = Math.round(a + (b - a) * k); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
-      const paso = async (i, fn, ms) => { items[i].className = "act"; await (fn ? fn() : espera(ms)); items[i].className = "ok"; };
-
-      await paso(0, null, 700);
-      await paso(1, async () => {
-        if (!crudo) return espera(1100);
-        g.fillStyle = "rgba(255,255,255,.85)"; const r = Math.max(1.2, W / 380);
-        for (let k = 0; k < crudo.puntos.length; k++) { const [x, y] = P(crudo.puntos[k]); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); if (k % 24 === 0) await espera(14); }
-      });
-      await paso(2, async () => {
-        contar(0, Math.round(total * 0.6), 1500);
-        if (!crudo) return espera(1500);
-        const ls = crudo.medidas.filter(m => m.zona !== "perfil").flatMap(m => m.lineas || []).filter(l => l.length > 1).slice(0, 28);
-        g.lineWidth = Math.max(1.4, W / 420); g.strokeStyle = "#34e07a";
-        for (const l of ls) { g.beginPath(); g.moveTo(...P(l[0])); l.slice(1).forEach(p => g.lineTo(...P(p))); g.stroke(); await espera(1500 / Math.max(1, ls.length)); }
-      });
-      await paso(3, async () => { contar(Math.round(total * 0.6), total, 1100); await espera(1200); });
-      await paso(4, null, 800);
-      await espera(350);
-    }
-
-    // The plans page speaks to this person: their measured photo, what we already found and what they asked for.
-    const FOCO = {
-      "Verme mejor en general": "Lo que más te suma cambiar primero, ordenado por impacto",
-      "Verme más joven": "Tu edad visual y qué rasgos te están sumando años",
-      "Mandíbula y perfil": "Tu mandíbula, tu mentón y tu perfil medidos contra rangos de referencia",
-      "Piel": "Una rutina de mañana y noche para tu tipo de piel",
-      "Cabello": "Los cortes que van con la forma de tu cara",
-      "Cejas y vello facial": "La forma de ceja y de barba que mejor le queda a tu cara",
-      "Ojos y mirada": "Cómo enmarcar tu mirada: cejas, ojeras y párpados",
-      "Salir mejor en fotos": "Tu lado bueno y el ángulo que más te favorece en fotos"
-    };
-    function personalizarOferta(cal) {
-      const esc = v => String(v ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
-      const a = (order && order.answers) || {};
-      const nombre = String(a.nombre || "").trim().split(/\s+/)[0];
-      const h = document.querySelector('[data-step="3"] h2');
-      if (h && nombre) h.textContent = `${nombre}, tu cara ya está medida`;
-      const c = $("#mideCanvas"), box = $("#tuyo");
-      if (crudo && crudo.resumen && c && c.width && box) {
-        try { $("#tuyoImg").src = c.toDataURL("image/jpeg", 0.86); } catch (e) {}
-        $("#tuyoN").textContent = crudo.medidas.length;
-        // zone scores are the AI ones (same as the preview and the report); without them, how many measurements are in range
-        const zs = cal && cal.ok
-          ? ZONAS_IA.map(([id, nombre]) => ({ nombre, v: Number((cal.zonas || {})[id]) })).filter(z => z.v >= 0).sort((x, y) => y.v - x.v).map(z => ({ nombre: z.nombre, txt: z.v.toFixed(1) + "/10", lock: "8.8/10" }))
-          : crudo.resumen.zonas.map(z => { const ms = crudo.medidas.filter(m => m.zona === z.id); return { nombre: z.nombre, n: ms.length, d: ms.filter(m => m.estado === "dentro").length }; })
-            .filter(z => z.n).sort((x, y) => y.d / y.n - x.d / x.n).map(z => ({ nombre: z.nombre, txt: `${z.d} de ${z.n} en rango`, lock: "8 de 8 en rango" }));
-        const abiertas = zs.slice(0, 2), cerradas = zs.slice(2);
-        $("#tuyoZonas").innerHTML = abiertas.map(z => `<div><span>${esc(z.nombre)}</span><b>${esc(z.txt)}</b></div>`).join("") +
-          cerradas.map(z => `<div><span>${esc(z.nombre)}</span><b class="lock" aria-label="Bloqueado"><i>${esc(z.lock)}</i></b></div>`).join("");
-        const fuera = crudo.medidas.filter(m => m.estado && m.estado !== "dentro").length;
-        $("#tuyoNota").textContent = (fuera ? `${fuera} de tus ${crudo.medidas.length} medidas están fuera del rango de referencia. Tu reporte te dice cuáles, qué significan y qué hacer primero.` : "Tu reporte te dice qué significa cada medida y qué hacer primero.");
-        box.hidden = false;
-      }
-      const metas = String(a.objetivo || "").split(", ").filter(x => FOCO[x]);
-      const lista = metas.map(x => FOCO[x]);
-      if (a.tiempo) lista.push(`Un plan de 90 días hecho para el tiempo que tienes: ${String(a.tiempo).toLowerCase()} al día`);
-      if (lista.length) { $("#tuyoLista").innerHTML = lista.map(t => `<li>${esc(t)}</li>`).join(""); $("#tuyoFoco").hidden = false; }
-      // Completo is always the recommended plan. Someone who only wants natural changes is still told honestly that both plans cover that.
-      const natural = /^Solo/.test(a.procedimientos || ""), razon = $("#planRazon");
-      if (natural && razon) {
-        razon.textContent = "Nos dijiste que prefieres cambios sin procedimientos. Los dos planes cubren eso; el Completo además te deja ver cada cambio en tu cara con el simulador y preguntarle lo que quieras a tu reporte.";
-        razon.hidden = false;
-      } else if (/procedimiento|cirug/i.test(a.procedimientos || "") && razon) {
-        razon.textContent = "Como estás abierto a procedimientos, el plan Completo te dice cuáles sí tienen sentido para tu cara y cuáles no.";
-        razon.hidden = false;
-      }
-    }
-
-    // Before the prices: their real overall score and their three strongest zones in the clear, the other zones
-    // blurred, on the same strict /10 scale as the report.
-    // Then "¿quieres saber por qué?" leads to the plans.
-    function mostrarPreview(cal) {
-      const st = $("#prevStep"), c = $("#mideCanvas");
-      if (!st || !crudo || !crudo.resumen || !cal || !cal.ok) return false;
-      const esc = v => String(v ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
-      const a = (order && order.answers) || {}, nombre = String(a.nombre || "").trim().split(/\s+/)[0];
-      if (nombre) $("#prevH").textContent = `${nombre}, esta es tu calificación`;
-      try { if (c && c.width) $("#prevImg").src = c.toDataURL("image/jpeg", 0.86); else $(".prev-foto").hidden = true; } catch (e) { $(".prev-foto").hidden = true; }
-      // the same picture goes in their first follow-up email, next to their rating (sent smaller)
+    // 2.6 "Medir mi cara": the measurement runs while they answer; it is redone for their sex once they say it
+    $("#o2Medir").addEventListener("click", () => { midiendo = medirTodo(); ir("preguntas"); });
+    async function medirTodo(sexo) {
+      chip(false);
       try {
-        if (c && c.width && order) {
-          const W = Math.min(600, c.width), H = Math.round(c.height * W / c.width), o2 = document.createElement("canvas");
-          o2.width = W; o2.height = H; o2.getContext("2d").drawImage(c, 0, 0, W, H);
-          fnCall("calificar", { accion: "foto_correo", order_id: order.id, foto: o2.toDataURL("image/jpeg", 0.82) }).catch(() => {});
+        if (sexo && sexo !== sexoMedido) {
+          const [{ analizar }, { analizarPerfil }] = await Promise.all([import("/assets/js/medidas.js?v=20"), import("/assets/js/perfil.js?v=20")]);
+          medido.frente = await analizar(bmps.frente, sexo);
+          if (bmps.perfil) medido.perfil = await analizarPerfil(bmps.perfil, sexo).catch(() => medido.perfil);
+          sexoMedido = sexo;
         }
-      } catch (e) {}
-      const n = crudo.medidas.length;
-      $("#prevN").textContent = n;
-      // the AI rating, saved with the order: the report shows this same number
-      const total = Number(cal.general).toFixed(1);
-      $("#prevScore").textContent = total;
-      const zs = ZONAS_IA.map(([id, nombre]) => ({ nombre, puntaje: Number((cal.zonas || {})[id]) })).filter(z => z.puntaje >= 0).sort((x, y) => y.puntaje - x.puntaje);
-      $("#prevRows").innerHTML = zs.map((z, i) => `<div class="report-row"><span>${esc(z.nombre)}</span>${i < 3 ? `<b class="mono">${z.puntaje.toFixed(1)}</b>` : `<b class="mono cal-borroso">8.8</b>`}</div>`).join("");
-      // the AI flags photos that make a face look worse than it is; they're told so and can swap them
-      let nf = $("#prevFotoNota");
-      if (!nf) {
-        $("#prevRows").insertAdjacentHTML("beforebegin", '<div class="tool-tips" id="prevFotoNota" style="margin:4px 0 16px"></div>'); nf = $("#prevFotoNota");
-        nf.addEventListener("click", ev => { if (ev.target.closest("[data-otra-foto]")) go(2); });
-      }
-      const tn = String(cal.nota_fotos || "").trim().replace(/[.\s]+$/, "");
-      nf.innerHTML = tn ? `<div><b>Un comentario sobre tus fotos</b><p>${esc(tn)}. Eso suele bajar la calificación unas décimas. Para la más justa, usa luz de frente, el celular a la altura de tus ojos y a un brazo de distancia o más, y la cara relajada.</p><button type="button" class="tool-otra" data-otra-foto style="text-align:left;margin-top:8px">Cambiar mis fotos</button></div>` : "";
-      nf.hidden = !tn;
-      const fuera = crudo.medidas.filter(m => m.estado && m.estado !== "dentro").length;
-      $("#prevPq").textContent = `¿Quieres saber por qué sacaste ${total}?`;
-      $("#prevNota").textContent = fuera ? `${fuera} de tus ${n} medidas están fuera del rango de referencia. Tu análisis completo te dice cuáles, qué cambiar primero y hasta dónde puedes subir.`
-        : "Tu análisis completo te dice qué cambiar primero y hasta dónde puedes subir.";
-      const t = $("#tuyo"); if (t) t.hidden = true; // the plans page doesn't repeat the photo
-      const back = $("#payBack"); if (back) back.dataset.back = "2.7";
-      return true;
+        const medidas = medido.perfil ? { ...compactar(medido.frente), perfil: { ...compactarPerfil(medido.perfil), foto: "perfil_izq" } } : compactar(medido.frente);
+        // Beta 2: the harmony pillar with Matías's 66 measurements, ranges and curve (assets/js/armonia.js)
+        try {
+          const [A, { extrasFrente }] = await Promise.all([import("/assets/js/armonia.js?v=1"), import("/assets/js/perfil.js?v=20")]);
+          const sx = sexo || resp.sexo || "hombre";
+          const ex = await extrasFrente(bmps.frente, medido.frente.puntos);
+          const f = A.medirFrente(medido.frente.puntos, sx, ex);
+          const pf = medido.perfil && medido.perfil.puntos ? A.medirPerfilPuntos(medido.perfil.puntos, medido.perfil.d, sx) : null;
+          const r1 = v => Math.round(v * 10) / 10;
+          medidas.beta2 = { v: 1, sexo: sx, frente: f, perfil: pf, resumen: A.resumenArmonia(f, pf), Tr: ex.Tr || null,
+            puntos: medido.frente.puntos.map(q => [r1(q.x), r1(q.y)]), ancho: medido.frente.ancho, alto: medido.frente.alto };
+        } catch (e) { console.warn("armonia", e); }
+        if (order) { const { error } = await sb.from("orders").update({ medidas }).eq("id", order.id); if (error) throw error; }
+        return true;
+      } catch (e) { console.warn("medir", e); return false; }
     }
-    const prevGo = $("#prevGo");
-    if (prevGo) prevGo.addEventListener("click", () => go(3));
+    function chip(listo) {
+      const c = $("#o2Chip"); c.classList.toggle("listo", listo);
+      c.querySelector("span").textContent = listo ? "Tu análisis está listo" : "Midiendo tu cara…";
+    }
 
-    $("#toPay").addEventListener("click", async () => {
-      const b = $("#toPay"); b.disabled = true;
-      if (sb && order) await sb.from("orders").update({ photos_consent_at: new Date().toISOString() }).eq("id", order.id);
-      const w0 = sb && order && !(await subEstado).activa ? warmPay() : null; if (w0) w0.catch(() => {}); // Stripe page gets ready while they watch
-      const calP = pedirCalificacion().catch(e => { console.warn("calificar", e && e.message); return null; }); // the AI rates while they watch
-      try { await animarMedicion(); } catch (e) { console.warn(e); }
-      const cal = await calP;
-      b.disabled = false;
-      // a photo the AI can't rate fairly goes back to the photo step instead of getting a wrong number
-      if (cal && cal.ok === false && cal.motivo) {
-        go(2);
-        const t = { foto_mala: "Tu foto de frente o de perfil no se ve bien, así que tu calificación no saldría justa. Sube fotos nítidas, con buena luz y sin filtros.", sin_cara: "No encontramos bien tu cara en tus fotos. Sube una de frente y una de perfil, con buena luz.", menor: "El análisis es solo para mayores de 18 años.", limite: "Ya calificamos 5 fotos tuyas hoy, que es el máximo por día. Vuelve a subir las fotos de antes o inténtalo mañana." }[cal.motivo];
-        msg($("#photoMsg"), t || "No pudimos calificar tus fotos. Prueba con otras.");
-        if (cal.motivo === "foto_mala" || cal.motivo === "sin_cara") ["frente", "perfil_izq", "perfil_der"].forEach(k => { const sl = document.querySelector(`.slot[data-key="${k}"]`); if (sl) sl.classList.remove("done"); uploaded.delete(k); delete fotosIA[k]; });
-        check();
-        return;
-      }
-      try { personalizarOferta(cal); } catch (e) { console.warn(e); }
-      const mensualActivo = await modoMensual();
-      let conPreview = false;
-      if (!mensualActivo) { try { conPreview = mostrarPreview(cal); } catch (e) { console.warn(e); } }
-      go(conPreview ? 2.7 : 3);
-      if (mensualActivo) return;
-      const w = warmPay(); if (w) w.catch(() => {});
-    });
-
-    // Both plans are shown side by side at the end. Completo starts selected, unless they came in having picked Esencial.
-    { let antes = null; try { antes = sessionStorage.getItem("plan"); } catch (e) {} if (qsPlan !== "soft" && antes !== "soft") plan = "hard"; }
-    $$('[name="planSel"]').forEach(r => {
-      r.checked = r.value === plan;
-      r.addEventListener("change", () => {
-        if (!r.checked) return;
-        plan = r.value;
-        try { sessionStorage.setItem("plan", plan); } catch (e) {}
-        const w = warmPay(); if (w) w.catch(() => {});
+    // Blocks 3 and 4, one question per screen
+    const qf = $("#o2Form"), qs = $$(".o2q", qf), resp = {};
+    let qi = 0;
+    const aplica = q => q.dataset.cond !== "proc" || (!!resp.procedimientos && !/^Solo/.test(resp.procedimientos));
+    $$(".onb2-ops", qf).forEach(box => {
+      const multi = box.classList.contains("multi"), name = box.dataset.name;
+      $$("button", box).forEach(b => {
+        b.dataset.v = b.dataset.v || b.textContent;
+        b.addEventListener("click", () => {
+          if (multi) {
+            const set = new Set(resp[name] || []);
+            const solo = /^(Nada en especial|Todavía no sé)$/.test(b.dataset.v);
+            if (set.has(b.dataset.v)) set.delete(b.dataset.v);
+            else { if (solo) set.clear(); else ["Nada en especial", "Todavía no sé"].forEach(x => set.delete(x)); set.add(b.dataset.v); }
+            resp[name] = [...set];
+          } else resp[name] = b.dataset.v;
+          $$("button", box).forEach(x => x.classList.toggle("on", multi ? resp[name].includes(x.dataset.v) : resp[name] === x.dataset.v));
+          clearMsg($("#o2QMsg"));
+          if (!multi) setTimeout(() => { if (qs[qi] && qs[qi].contains(box)) qSig(); }, 220);
+        });
       });
     });
+    function qMostrar(n) {
+      qi = Math.max(0, Math.min(qs.length - 1, n));
+      qs.forEach((q, k) => q.classList.toggle("on", k === qi));
+      const q = qs[qi]; unaVez("onboarding_pregunta", q.dataset.k);
+      cabecera(q.dataset.etapa, "preguntas");
+      $("#o2QSig").innerHTML = qi === qs.length - 1 ? 'Ver mi resultado <span aria-hidden="true">→</span>' : 'Continuar <span aria-hidden="true">→</span>';
+      if (qi === qs.length - 1) chip(true);
+      const inp = q.querySelector("input,textarea,select"); if (inp && matchMedia("(pointer:fine)").matches) setTimeout(() => inp.focus({ preventScroll: true }), 60);
+      clearMsg($("#o2QMsg"));
+    }
+    const paso = (desde, d) => { let k = desde + d; while (k > 0 && k < qs.length - 1 && !aplica(qs[k])) k += d; return k; };
+    function valida(q) {
+      const k = q.dataset.k, m = $("#o2QMsg");
+      if (k === "edad") {
+        const v = +qf.edad.value;
+        if (!v) return msg(m, "Escribe tu edad."), false;
+        resp.edad = v; return true;
+      }
+      if (k === "ubicacion") {
+        if (!qf.pais.value) return msg(m, "Elige tu país."), false;
+        resp.pais = qf.pais.value; resp.ciudad = qf.ciudad.value.trim().slice(0, 60); return true;
+      }
+      if (k === "notas") { resp.notas = qf.notas.value.trim(); return true; }
+      const v = resp[k];
+      if (!v || (Array.isArray(v) && !v.length)) return msg(m, Array.isArray(v) || q.querySelector(".multi") ? "Elige por lo menos una." : "Elige una opción."), false;
+      return true;
+    }
+    async function qSig() {
+      const q = qs[qi]; if (!valida(q)) return;
+      if (q.dataset.k === "sexo") midiendo = medirTodo(resp.sexo);
+      if (q.dataset.k === "edad" && resp.edad < 18) return menor();
+      if (qi < qs.length - 1) return qMostrar(paso(qi, 1));
+      await terminar();
+    }
+    $("#o2QSig").addEventListener("click", qSig);
+    $("#o2QAtras").addEventListener("click", () => { if (qi === 0) ir("perfil"); else qMostrar(paso(qi, -1)); });
+    qf.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") { e.preventDefault(); qSig(); } });
 
-    $("#payBtn").addEventListener("click", async () => {
-      track("begin_checkout", { currency: moneda, value: precio(plan), items: [{ item_id: plan, item_name: (C.PLAN_NAMES || {})[plan] }] });
-      const m = $("#payMsg"), b = $("#payBtn"); clearMsg(m);
-      if (!sb || !order) return notReady(m);
-      if (mensual) {
-        b.disabled = true; b.textContent = "Preparando tu escaneo…";
-        try { const { url } = await fnCall("suscripcion", { accion: "usar", order_id: order.id }); location.href = url; }
-        catch (e) { b.disabled = false; b.textContent = "Usar mi escaneo del mes"; msg(m, e.message === "Ya usaste el escaneo de este mes" ? "Ya usaste el escaneo de este mes. Puedes pagar este escaneo por separado." : "No pudimos usar tu escaneo del mes. Inténtalo de nuevo en un momento."); }
-        return;
-      }
-      b.disabled = true; b.textContent = "Abriendo el pago…";
-      try {
-        const { url } = await warmPay();
-        location.href = url;
-      } catch (e) {
-        b.disabled = false; b.textContent = "Pagar y empezar mi análisis";
-        msg(m, "No pudimos abrir el pago. Inténtalo de nuevo en un momento.");
-      }
+    // under 18: the flow stops and everything they sent is deleted
+    async function menor() {
+      ir("menor");
+      try { if (order) await fnCall("delete-photos", { accion: "pedido", order_id: order.id }); } catch (e) {}
+      try { if (user && user.is_anonymous) await sb.auth.signOut(); } catch (e) {}
+      order = null; user = null;
+    }
+
+    // "Detectar mi ubicación": the browser's location, turned into a country and a city
+    $("#o2Detect").addEventListener("click", () => {
+      const m = $("#o2QMsg"), b = $("#o2Detect"); clearMsg(m);
+      if (!navigator.geolocation) return msg(m, "Tu navegador no deja detectar la ubicación. Escríbela, por favor.");
+      b.disabled = true; b.textContent = "Detectando…";
+      navigator.geolocation.getCurrentPosition(async p => {
+        try {
+          const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.coords.latitude}&longitude=${p.coords.longitude}&localityLanguage=es`).then(x => x.json());
+          const paises = [...qf.pais.options].map(o => o.textContent);
+          const pais = paises.find(x => x.toLowerCase() === String(r.countryName || "").toLowerCase()) || ({ MX: "México", CO: "Colombia", AR: "Argentina", CL: "Chile", PE: "Perú", ES: "España", US: "Estados Unidos" }[r.countryCode]) || "Otro";
+          qf.pais.value = pais; qf.ciudad.value = r.city || r.locality || "";
+        } catch (e) { msg(m, "No pudimos detectar tu ubicación. Escríbela, por favor."); }
+        b.disabled = false; b.textContent = "→ Detectar mi ubicación";
+      }, () => { b.disabled = false; b.textContent = "→ Detectar mi ubicación"; msg(m, "No pudimos detectar tu ubicación. Escríbela, por favor."); }, { timeout: 10000 });
     });
+
+    // last question answered: save everything, then the account (or straight to the panel if they already have one)
+    async function terminar() {
+      const b = $("#o2QSig"), m = $("#o2QMsg"); b.disabled = true;
+      try {
+        await midiendo;
+        const answers = {
+          ...(order.answers || {}), sexo: resp.sexo, edad: resp.edad, pais: resp.pais, ciudad: resp.ciudad || null,
+          frecuencia: resp.frecuencia, objetivo: (resp.objetivo || []).join(", "), procedimientos: resp.procedimientos,
+          presupuesto_procedimientos: /^Solo/.test(resp.procedimientos || "") ? null : (resp.presupuesto_procedimientos || null),
+          presupuesto: resp.presupuesto, tiempo: resp.tiempo, plazo: resp.plazo, molestia: (resp.molestia || []).join(", "), notas: resp.notas || ""
+        };
+        if (real && user.user_metadata && user.user_metadata.full_name) answers.nombre = user.user_metadata.full_name;
+        const { error } = await sb.from("orders").update({ answers }).eq("id", order.id);
+        if (error) throw error;
+        order.answers = answers;
+      } catch (e) { b.disabled = false; return msg(m, "No pudimos guardar tus respuestas. Inténtalo de nuevo."); }
+      b.disabled = false;
+      track("onboarding_completo", {});
+      if (real) return alPanel();
+      if (fotos.frente) $("#o2ResFoto").src = URL.createObjectURL(fotos.frente);
+      ir("cuenta");
+    }
+    const alPanel = () => { location.href = "/panel?id=" + encodeURIComponent(order.id); };
+    function guardarLead(email, nombre) { try { sb.from("leads").insert({ email, nombre, source: "onboarding" }).then(() => {}, () => {}); } catch (e) {} }
+
+    // 5.1 the anonymous user becomes a real account; the order and the photos stay where they are
+    $("#o2Cuenta").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const f = ev.target, m = $("#o2CuentaMsg"); clearMsg(m);
+      const nombre = f.nombre.value.trim().slice(0, 60), email = f.email.value.trim().toLowerCase(), clave = f.clave.value;
+      if (!nombre) return msg(m, "Escribe tu nombre.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg(m, "Escribe un correo válido.");
+      if (clave.length < 8) return msg(m, "La contraseña debe tener al menos 8 caracteres.");
+      const b = f.querySelector('button[type="submit"]'); b.disabled = true;
+      guardarLead(email, nombre);
+      const { error } = await sb.auth.updateUser({ email, password: clave, data: { full_name: nombre, sin_clave: false } });
+      if (error) {
+        b.disabled = false;
+        if (/registered|already|exists/i.test(error.message || "") || error.code === "email_exists") return aExiste(email);
+        return msg(m, errES(error));
+      }
+      await sb.from("orders").update({ answers: { ...order.answers, nombre } }).eq("id", order.id).then(() => {}, () => {});
+      track("sign_up", { method: "correo" });
+      alPanel();
+    });
+    // Google: linked to the same anonymous user, so it comes back already owning this analysis
+    async function conGoogle(m) {
+      clearMsg(m);
+      registrar("google_clic", {}); await new Promise(r => setTimeout(r, 200));
+      try { sessionStorage.setItem("rs_ob2_pedido", order.id); } catch (e) {}
+      const { error } = await sb.auth.linkIdentity({ provider: "google", options: { redirectTo: location.origin + "/panel?id=" + encodeURIComponent(order.id) } });
+      if (error) msg(m, /already|exists/i.test(error.message || "") ? "Ese Google ya tiene una cuenta. Entra con tu correo y contraseña de abajo, o usa otro." : errES(error));
+    }
+    $("#o2Google").addEventListener("click", () => conGoogle($("#o2CuentaMsg")));
+    $("#o2Google2").addEventListener("click", () => conGoogle($("#o2ExisteMsg")));
+
+    // 7.2 the email already has an account: sign in to it and the server moves this analysis over
+    function aExiste(email) { $("#o2Existe").email.value = email; ir("existe"); }
+    $("#o2OtroCorreo").addEventListener("click", e => { e.preventDefault(); ir("cuenta"); });
+    $("#o2Olvide").addEventListener("click", async e => {
+      e.preventDefault();
+      const m = $("#o2ExisteMsg"), email = $("#o2Existe").email.value.trim();
+      if (!email.includes("@")) return msg(m, "Escribe tu correo arriba.");
+      await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/cuenta?modo=nueva" }).catch(() => {});
+      msg(m, "Te mandamos un enlace a tu correo para cambiar tu contraseña. Caduca en una hora.", "ok");
+    });
+    $("#o2Existe").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const f = ev.target, m = $("#o2ExisteMsg"), b = f.querySelector('button[type="submit"]'); clearMsg(m);
+      const { data: s0 } = await sb.auth.getSession();
+      const tokenAnonimo = s0.session && s0.session.access_token;
+      b.disabled = true;
+      const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.clave.value });
+      if (error) { b.disabled = false; return msg(m, errES(error)); }
+      try { await fnCall("reclamar", { token_anonimo: tokenAnonimo, order_id: order.id }); }
+      catch (e) { b.disabled = false; return msg(m, "Entraste, pero no pudimos pasar este análisis a tu cuenta. Inténtalo de nuevo en un momento."); }
+      alPanel();
+    });
+
+    // someone who already has an account skips the account step; a returning anonymous visitor starts clean
+    (async () => {
+      if (!sb) return;
+      const u = await getUser();
+      if (u && !u.is_anonymous) { user = u; real = true; }
+      ir("bienvenida");
+    })();
+    ir("bienvenida");
   }
 
   // ---------- panel ----------
@@ -1218,7 +972,7 @@
       tarjetaAcceso($("#acceso"));
       if (!sb || !id || !(await getUser())) return;
       // the upgrade offer is priced at this order's level
-      try { const { data: oa } = await sb.from("orders").select("answers").eq("id", id).maybeSingle(); if (oa && oa.answers) fijarNivel(oa.answers); } catch (e) {}
+      try { const { data: oa } = await sb.from("orders").select("answers").eq("id", id).maybeSingle(); if (oa && oa.answers) fijarNivel(oa.answers, id); } catch (e) {}
       // Ask for the follow-up status right away, in parallel with everything below, so the offer shows sooner.
       const estadoP = (q.get("mejora") === "1" ? Promise.resolve({}) : fnCall("suscripcion", { accion: "estado" })).catch(() => ({}));
 
@@ -1545,7 +1299,7 @@
 
       const { data: orders } = await sb.from("orders").select("id,status,tier,created_at,paid_at,medidas,answers").order("created_at", { ascending: false });
       todos = orders || [];
-      { const ult = todos.find(o => o.answers); if (ult) fijarNivel(ult.answers); } // upgrade offers in the panel use this order's price level
+      { const ult = todos.find(o => o.answers); if (ult) fijarNivel(ult.answers, ult.id); } // upgrade offers in the panel use this order's price level
       const conNombre = todos.find(o => o.answers && o.answers.nombre);
       if (conNombre) $("#who").textContent = conNombre.answers.nombre.split(" ")[0];
       const box = $("#orders");
@@ -1562,7 +1316,7 @@
         row.innerHTML = `<div><b>${esc((C.PLAN_NAMES || {})[o.tier] || "Análisis Resalta")}</b><div class="hint">${fecha(o.created_at)}</div></div><div style="display:flex;gap:10px;align-items:center"><span class="status ${cls}">${txt}</span></div>`;
         const act = row.lastElementChild;
         if (o.status === "borrador") {
-          act.insertAdjacentHTML("beforeend", '<a class="btn btn-ghost" style="height:40px" href="/analisis">Continuar</a>');
+          act.insertAdjacentHTML("beforeend", o.medidas && o.medidas.beta2 ? `<a class="btn btn-ghost" style="height:40px" href="/panel?id=${esc(o.id)}">Ver</a>` : '<a class="btn btn-ghost" style="height:40px" href="/analisis">Continuar</a>');
           const del = document.createElement("button"); del.className = "order-del"; del.type = "button"; del.textContent = "Borrar";
           del.setAttribute("aria-label", "Borrar este análisis sin pagar");
           del.onclick = async () => {
@@ -1583,6 +1337,11 @@
         box.appendChild(row);
       }
       const pagado = orders.find(o => o.status === "pagado" || o.status === "listo");
+      // Beta 2: an unpaid analysis from the new onboarding opens as a preview (the one in ?id=, or the newest)
+      const qid = new URLSearchParams(location.search).get("id");
+      const esPrevia = o => o.status === "borrador" && o.medidas && o.medidas.beta2;
+      const previa = (qid && orders.find(o => o.id === qid && esPrevia(o))) || (!pagado ? orders.find(esPrevia) : null);
+      if (previa) { vistaPrevia(previa); return; }
       if (pagado) abrir(pagado, false);
       if (pagado && new URLSearchParams(location.search).get("suscripcion") === "ok") {
         history.replaceState(null, "", "/panel");
@@ -1590,6 +1349,95 @@
       }
       avisoCuerpo();
     })();
+
+    // ---- Beta 2: preview of an unpaid analysis (Resumen en vista previa) and the upgrade screens
+    let vpOrder = null;
+    async function vistaPrevia(o) {
+      vpOrder = o;
+      fijarNivel(o.answers || {}, o.id);
+      const b2 = o.medidas.beta2, rs = b2.resumen || {};
+      $("#vp").hidden = false;
+      $("#vpFecha").textContent = "Vista previa · " + fecha(o.created_at);
+      const f = rs.frente;
+      $("#vpArm").textContent = f == null ? "–" : f.toFixed(1);
+      const pc = rs.percentil_frente;
+      $("#vpPct").textContent = pc ? `Mejor que el ${Math.max(1, Math.min(99, 100 - pc.top))}% de la gente` : "";
+      $("#vpArmN").textContent = f == null ? "" : `${rs.medidas_frente} proporciones y ángulos de tu cara · ${C_ETIQ(f)}`;
+      curva(f);
+      // the two measures open in the preview: overall symmetry and the facial thirds (from the measuring engine)
+      const ms = o.medidas.medidas || [];
+      const sim = ms.filter(m => m.zona === "simetria" && typeof m.puntaje === "number");
+      const simPct = sim.length ? Math.round(sim.reduce((t, m) => t + m.puntaje, 0) / sim.length) : null;
+      const ter = ms.find(m => m.id === "tercios");
+      const filas = [];
+      if (simPct != null) filas.push({ n: "Simetría general", r: "Rango ideal: 80 a 100%", v: simPct + "%", ok: simPct >= 80 });
+      if (ter) filas.push({ n: "Tercios faciales", r: `Rango ideal: ${ter.rango[0]} a ${ter.rango[1]}`, v: String(ter.valor), ok: ter.estado === "dentro" });
+      const total = (rs.medidas_frente || 0) + (rs.medidas_perfil || 0);
+      $("#vpMedidas").innerHTML = filas.map(x => `<div class="vp-m"><div><b>${esc(x.n)}</b><small>${esc(x.r)}</small></div><span class="mono">${esc(x.v)}</span><i class="${x.ok ? "ok" : "no"}">${x.ok ? "En rango" : "Fuera de rango"}</i></div>`).join("")
+        + [1, 2, 3].map(() => '<div class="vp-m lock"><div><b class="borroso">Medida que se desbloquea</b><small>Rango ideal</small></div><span class="mono borroso">0.00</span><i>🔒</i></div>').join("");
+      $("#vpMas").textContent = `🔒 Ver ${total ? total + " medidas más" : "todas tus medidas"} de frente y perfil`;
+      pintarFotoVP(o, b2);
+      registrar("vista_previa", {});
+    }
+    const C_ETIQ = p => p >= 9 ? "Excepcional" : p >= 8 ? "Muy buena" : p >= 7 ? "Buena" : p >= 6 ? "Arriba del promedio" : p >= 4.5 ? "Promedio" : p >= 3 ? "Abajo del promedio" : "Baja";
+    // the population curve of the harmony pillar (mean 7, deviation 1, from the spec) with their place on it
+    function curva(v) {
+      const W = 400, H = 130, x = t => 20 + t / 10 * (W - 40), g = t => Math.exp(-((t - 7) ** 2) / 2);
+      let d = ""; for (let t = 0; t <= 10.001; t += 0.1) d += (t ? "L" : "M") + x(t).toFixed(1) + "," + (H - 26 - g(t) * 82).toFixed(1);
+      const ejes = [0, 2, 4, 6, 8, 10].map(t => `<text x="${x(t)}" y="${H - 6}" text-anchor="middle">${t}</text>`).join("");
+      const tu = v == null ? "" : `<line x1="${x(v)}" x2="${x(v)}" y1="14" y2="${H - 26}" class="tu"/><text x="${x(v)}" y="11" text-anchor="middle" class="tu-t">TÚ · ${v.toFixed(1)}</text>`;
+      $("#vpCurva").innerHTML = `<path d="${d}" class="c"/><path d="${d}L${x(10)},${H - 26}L${x(0)},${H - 26}Z" class="a"/>${ejes}${tu}`;
+    }
+    // their front photo with the thirds drawn on it (the photo is private: a short-lived signed link)
+    async function pintarFotoVP(o, b2) {
+      const cv = $("#vpCanvas"); if (!cv || !b2.puntos) return;
+      try {
+        const { data } = await sb.storage.from("fotos").createSignedUrl(`${user.id}/${o.id}/frente.jpg`, 600);
+        if (!data) return;
+        const img = await new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = data.signedUrl; });
+        const P = i => ({ x: b2.puntos[i][0], y: b2.puntos[i][1] });
+        const xs = b2.puntos.map(q => q[0]), ys = b2.puntos.map(q => q[1]);
+        const top = b2.Tr ? b2.Tr.y : Math.min(...ys);
+        const x0 = Math.max(0, Math.min(...xs) - 0.25 * (Math.max(...xs) - Math.min(...xs))), x1 = Math.min(img.width, Math.max(...xs) + 0.25 * (Math.max(...xs) - Math.min(...xs)));
+        const y0 = Math.max(0, top - 0.12 * (Math.max(...ys) - top)), y1 = Math.min(img.height, Math.max(...ys) + 0.12 * (Math.max(...ys) - top));
+        const k = Math.min(2, 640 / (x1 - x0)); cv.width = Math.round((x1 - x0) * k); cv.height = Math.round((y1 - y0) * k);
+        const c = cv.getContext("2d"); c.drawImage(img, x0, y0, x1 - x0, y1 - y0, 0, 0, cv.width, cv.height);
+        const T = p => [(p.x - x0) * k, (p.y - y0) * k];
+        c.lineWidth = Math.max(1.5, cv.width / 320); c.strokeStyle = "#34e07a"; c.fillStyle = "#34e07a";
+        const linea = (p, q) => { c.beginPath(); c.moveTo(...T(p)); c.lineTo(...T(q)); c.stroke(); };
+        const izq = Math.min(...xs), der = Math.max(...xs);
+        const hor = y => linea({ x: izq, y }, { x: der, y });
+        if (b2.Tr) hor(b2.Tr.y);
+        hor((P(52).y + P(282).y) / 2); hor(P(2).y); hor(P(152).y);
+        c.setLineDash([6, 6]); linea(P(10), P(152)); c.setLineDash([]);
+        [10, 52, 282, 2, 152, 33, 263, 61, 291].forEach(i => { const [x, y] = T(P(i)); c.beginPath(); c.arc(x, y, Math.max(2.5, cv.width / 160), 0, 7); c.fill(); });
+      } catch (e) { console.warn("vp foto", e); }
+    }
+    // Mejorar plan: what each plan includes, then the plans and Stripe
+    function abrirMejora(paso) {
+      const m = $("#vpm"); m.hidden = false; document.body.style.overflow = "hidden";
+      $$(".vpm-s", m).forEach(x => x.classList.toggle("on", x.dataset.s === String(paso || 1)));
+      registrar("mejorar_plan", { paso: paso || 1 });
+    }
+    function cerrarMejora() { $("#vpm").hidden = true; document.body.style.overflow = ""; }
+    document.addEventListener("click", e => {
+      if (e.target.closest("[data-vp-lock]")) { e.preventDefault(); abrirMejora(1); return; }
+      const ir = e.target.closest("[data-vpm-ir]"); if (ir) { abrirMejora(+ir.dataset.vpmIr); return; }
+      if (e.target.closest("[data-vpm-cerrar]") || e.target.id === "vpmX" || e.target.id === "vpm") { cerrarMejora(); return; }
+      const pg = e.target.closest("[data-vpm-pagar]"); if (pg) pagarPlan(pg);
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#vpm").hidden) cerrarMejora(); });
+    async function pagarPlan(b) {
+      const tier = b.dataset.vpmPagar, m = $("#vpmMsg"); clearMsg(m);
+      if (!vpOrder) return;
+      track("begin_checkout", { currency: moneda, value: precio(tier), items: [{ item_id: tier, item_name: (C.PLAN_NAMES || {})[tier] }] });
+      const txt = b.textContent; b.disabled = true; b.textContent = "Abriendo el pago…";
+      try {
+        const fbclid = new URLSearchParams(location.search).get("fbclid");
+        const { url } = await fnCall("create-checkout", { order_id: vpOrder.id, tier, ref: getRef(), moneda, fbp: galleta("_fbp"), fbc: galleta("_fbc") || (fbclid ? `fb.1.${Date.now()}.${fbclid}` : "") });
+        location.href = url;
+      } catch (e) { b.disabled = false; b.textContent = txt; msg(m, "No pudimos abrir el pago. Inténtalo de nuevo en un momento."); }
+    }
 
     async function leerReporte(id) {
       const { data } = await sb.from("reports").select("data").eq("order_id", id).maybeSingle();

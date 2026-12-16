@@ -9,14 +9,14 @@ window.RESALTA = {
   UPSELL: { was: "$1,500", now: "$999" },
   // Affiliate commission, % of what the buyer paid. Must match afiliados.comision_pct in Supabase.
   AF_PCT: 50,
-  PLAN_NAMES: { soft: "Plan Esencial", hard: "Plan Completo" },
+  PLAN_NAMES: { soft: "Plan Básico", hard: "Plan Completo" },
   // Monthly follow-up plan. Must match the Stripe price in STRIPE_PRICE_SUB.
   SUB_PRICE: "$349",
   // Price levels by onboarding answers: [Esencial, Completo, upgrade to Completo], in each currency's own units.
   // The visitor only ever sees their own level. The server charges from the same table (create-checkout and
   // upgrade-order keep a copy: keep all three in sync). "normal" is the regular price shown on the public pages.
   NIVELES: {
-    MXN: { bajo: [199, 399, 149], medio: [699, 1299, 449], normal: [1499, 2999, 999], alto: [2499, 4999, 1699] },
+    MXN: { fijo: [199, 499, 300], bajo: [199, 399, 149], medio: [699, 1299, 449], normal: [1499, 2999, 999], alto: [2499, 4999, 1699] },
     USD: { bajo: [10, 20, 8], medio: [35, 69, 25], normal: [79, 159, 49], alto: [129, 259, 85] },
     EUR: { bajo: [9, 19, 7], medio: [29, 59, 22], normal: [69, 139, 45], alto: [119, 239, 79] },
     COP: { bajo: [35000, 69000, 25000], medio: [119000, 229000, 79000], normal: [259000, 519000, 169000], alto: [429000, 859000, 289000] },
@@ -61,4 +61,11 @@ window.RESALTA.nivelPrecio = function (a) {
   if (/^m[aá]s/i.test(p) || /^m[aá]s/i.test(pp) || PROC3.indexOf(pp) >= 0) return "alto";
   if (DIA2.indexOf(p) >= 0) return "medio";
   return "normal";
+};
+
+// Price test (Beta 2): in pesos, half the orders get the fixed prices (NIVELES.MXN.fijo), the other half the levels.
+// Decided by the order id, the same way as variante() in create-checkout and upgrade-order.
+window.RESALTA.varianteDe = function (id) {
+  var s = 0; String(id || "").split("").forEach(function (c) { s += c.charCodeAt(0); });
+  return s % 2 === 0 ? "fijo" : "niveles";
 };

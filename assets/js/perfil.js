@@ -359,3 +359,29 @@ export async function analizarPerfil(image, sexo) {
     resumen: { zonas, general: Math.round(zonas.reduce((t, z) => t + z.puntaje, 0) / zonas.length) }
   };
 }
+
+// Beta 2: two front measurements need what the face points don't have. With the same segmentation as the profile:
+// the hairline above the forehead (top third) and the neck width under the chin. Either can come back null.
+export async function extrasFrente(image, L) {
+  try {
+    const s = await getSegmenter();
+    const W = image.naturalWidth || image.width, Hh = image.naturalHeight || image.height;
+    const res = s.segment(image); const m = res.categoryMask;
+    const mw = m.width, mh = m.height, cat = m.getAsUint8Array().slice(); m.close && m.close();
+    const kx = mw / W, ky = mh / Hh, at = (x, y) => cat[Math.round(y) * mw + Math.round(x)];
+    const top = L[10], nas = L[168], men = L[152];
+    // hairline: walk up the middle of the forehead while it is still face skin; there must be hair right above
+    let x = top.x * kx, y = top.y * ky, trY = null;
+    for (let yy = y; yy > 1; yy--) { if (at(x, yy) === 3) trY = yy; else break; }
+    let Tr = null;
+    if (trY !== null && trY > 2) { const arriba = at(x, trY - 2); if (arriba === 1) Tr = { x: top.x, y: trY / ky }; }
+    // neck: a row a third of the nose-to-chin length below the chin, the width of the skin run under the chin
+    const ny = (men.y + 0.35 * (men.y - nas.y)) * ky, nx = men.x * kx;
+    let cuello = null;
+    if (ny < mh - 1) {
+      const piel = (xx) => { const c = at(xx, ny); return c === 2 || c === 3; };
+      if (piel(nx)) { let a = nx, b = nx; while (a > 0 && piel(a - 1)) a--; while (b < mw - 1 && piel(b + 1)) b++; cuello = (b - a + 1) / kx; }
+    }
+    return { Tr, cuello };
+  } catch (e) { return {}; }
+}
