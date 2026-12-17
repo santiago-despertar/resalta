@@ -217,7 +217,7 @@ function pasos() {
   if (S._pasos) return S._pasos;
   const r = S.r, out = [];
   (r.plan || []).forEach((f, fi) => (f.pasos || []).forEach((p, i) => out.push({ id: `p${fi}_${i}`, titulo: p.accion, texto: p.porque, fase: f.fase, tipo: tipoDe(p.accion) })));
-  if (S.o.tier === "hard") (r.avanzado || []).forEach((a, i) => out.push({ id: `a${i}`, titulo: a.nombre, texto: a.que_hace, considerar: a.considerar, fase: "Procedimiento", tipo: tipoDe(a.nombre) === "basico" ? "min_inv" : tipoDe(a.nombre), proc: true }));
+  if (S.o.tier === "hard") (r.avanzado || []).forEach((a, i) => out.push({ id: `a${i}`, titulo: a.nombre, texto: a.que_hace, considerar: a.considerar, fase: "Procedimiento", tipo: tipoDe(a.nombre) === "cirugia" ? "cirugia" : "min_inv", proc: true }));
   // "Retake the photo" is advice about the photo, not an improvement: it leaves the plan and shows as a notice.
   const esFoto = t => /\bfoto|fotograf/i.test(t || "");
   S.avisosFoto = out.filter(p => esFoto(p.titulo)).map(p => p.titulo);
