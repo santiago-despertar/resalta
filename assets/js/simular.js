@@ -407,16 +407,23 @@ function optimoDe(i) {
 
 // ---------- the controls
 let orden = "zona", abierta = null, busca = "";
+const tratAbiertas = new Set(); // zones open in the treatments list
 function pintarTratamientos() {
   const box = $("#smTrat"); if (!box) return;
   const q = busca.trim().toLowerCase();
   const items = TRAT.map((t, i) => ({ t, i, g: (optimos[i + "|" + (V.frente ? 1 : 0) + (V.perfil ? 1 : 0)] || {}).gana })).filter(x => !q || x.t[0].toLowerCase().includes(q) || (ZONAS.find(z => z[0] === x.t[2]) || [, ""])[1].toLowerCase().includes(q));
-  const tarjeta = ({ t, i, g }) => `<button type="button" class="sm-t${activos.has(i) ? " on" : ""}" data-t="${i}"><span class="sm-t-n">${esc(t[0])}</span><span class="sm-t-k ${t[1]}">${TIPO[t[1]]}</span><span class="sm-t-g mono">${g == null ? "…" : g >= 0.05 ? "↗ +" + g.toFixed(2) : "≈ 0"}</span></button>`;
+  const tarjeta = ({ t, i, g }) => `<button type="button" class="sm-t${activos.has(i) ? " on" : ""}" data-t="${i}" aria-pressed="${activos.has(i)}"><span class="sm-t-n">${esc(t[0])}</span><span class="sm-t-k ${t[1]}">${TIPO[t[1]]}</span><span class="sm-t-g mono${g != null && g >= 0.05 ? " sube" : ""}">${g == null ? "…" : g >= 0.05 ? "+" + g.toFixed(1) : "—"}</span></button>`;
   if (orden === "mejora") {
     const xs = [...items].sort((a, b) => (b.g ?? -1) - (a.g ?? -1));
     box.innerHTML = `<div class="sm-t-l">${xs.map(tarjeta).join("")}</div>`;
   } else {
-    box.innerHTML = ZONAS.map(([z, n]) => { const xs = items.filter(x => x.t[2] === z); return xs.length ? `<div class="sm-t-z"><p class="sm-t-zt">${esc(n)}</p><div class="sm-t-l">${xs.map(tarjeta).join("")}</div></div>` : ""; }).join("") || '<p class="hint">No encontramos ese tratamiento.</p>';
+    // one row per part of the face; tap it to see its treatments inside (all open while searching)
+    box.innerHTML = ZONAS.map(([z, n]) => {
+      const xs = items.filter(x => x.t[2] === z); if (!xs.length) return "";
+      const on = xs.filter(x => activos.has(x.i)).length, mejor = Math.max(...xs.map(x => x.g ?? -1));
+      const abre = q || tratAbiertas.has(z);
+      return `<details class="sm-z sm-tz"${abre ? " open" : ""} data-tz="${z}"><summary><b>${esc(n)}</b><small>${xs.length} ${xs.length === 1 ? "tratamiento" : "tratamientos"}</small>${on ? `<span class="sm-z-n">${on}</span>` : ""}${mejor >= 0.05 ? `<em class="sm-tz-g mono">hasta +${mejor.toFixed(1)}</em>` : ""}<i aria-hidden="true">⌄</i></summary><div class="sm-t-l">${xs.map(tarjeta).join("")}</div></details>`;
+    }).join("") || '<p class="hint">No encontramos ese tratamiento.</p>';
   }
 }
 // gains of every treatment, worked out a few at a time so the page never freezes
@@ -455,6 +462,7 @@ function aplicarTratamientos() {
   nota.hidden = false;
   // open the zone of the newest treatment so its movements (for example the 4 of a double jaw) are in view
   abierta = TRAT[ids[ids.length - 1]][2];
+  tratAbiertas.add(abierta);
   pintarZonas(); pintarExtras(); refrescar(); pintarTratamientos();
 }
 function pintarZonas() {
@@ -586,7 +594,11 @@ function eventos() {
     if (e.target.closest("#smReset")) { for (const k in mov) delete mov[k]; extras.clear(); extrasTrat.clear(); activos.clear(); $("#smNota").hidden = true; pintarZonas(); pintarExtras(); pintarTratamientos(); refrescar(); return; }
     if (e.target.closest("#smExport")) { exportar(); return; }
   });
-  raiz.addEventListener("toggle", e => { const d = e.target; if (d.classList && d.classList.contains("sm-z") && d.open) abierta = d.dataset.z; }, true);
+  raiz.addEventListener("toggle", e => {
+    const d = e.target; if (!d.classList) return;
+    if (d.dataset.tz) { if (busca.trim()) return; if (d.open) tratAbiertas.add(d.dataset.tz); else tratAbiertas.delete(d.dataset.tz); return; }
+    if (d.classList.contains("sm-z") && d.open) abierta = d.dataset.z;
+  }, true);
   const bq = $("#smBusca"); if (bq) bq.addEventListener("input", () => { busca = bq.value; pintarTratamientos(); });
   // hold to see the original photos
   const ver = (si) => { antesVista = si; $$("#simBox .sm-antes").forEach(b => b.classList.toggle("on", si)); pintar(V.frente, si); pintar(V.perfil, si); };
