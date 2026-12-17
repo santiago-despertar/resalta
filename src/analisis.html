@@ -1,6 +1,6 @@
 <main class="app-main onb onb2">
   <div class="onb-bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <img class="onb2-mark" src="/assets/img/mark-ink.svg" alt="Resalta">
+  <img class="onb2-mark" src="/assets/img/mark-white.svg" alt="Resalta">
   <a class="onb2-salir" href="/">Salir</a>
   <div class="wrap">
     <div class="onb2-box">
@@ -10,24 +10,11 @@
       <section class="o2" data-o="bienvenida">
         <h1 class="onb2-h1">Descubre tu mejor versión.</h1>
         <p class="onb2-sub">Sube dos fotos y en unos minutos ves tu análisis.</p>
-        <div class="onb2-nav fin"><button class="btn btn-light" type="button" data-ir="datos">Empezar <span aria-hidden="true">→</span></button></div>
+        <div class="msg" id="o2InicioMsg"></div>
+        <div class="onb2-nav fin"><button class="btn btn-light" type="button" id="o2Empezar">Empezar <span aria-hidden="true">→</span></button></div>
         <p class="onb2-link"><a href="/cuenta?modo=entrar">¿Ya tienes cuenta? Entra aquí</a></p>
       </section>
 
-      <!-- 1.2 -->
-      <section class="o2" data-o="datos" data-etapa="Tus fotos">
-        <h2 class="onb2-h">Así cuidamos tu cara.</h2>
-        <ul class="onb2-cuida">
-          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.2" fill="currentColor"/></svg>Solo se usan para tu análisis</li>
-          <li><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="9" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Guardadas en privado y cifradas. Nunca las vendemos.</li>
-          <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.5"/></svg>Las borras cuando quieras</li>
-        </ul>
-        <label class="onb2-check"><input type="checkbox" id="o2Consent"><span>Tengo 18 años o más y autorizo a Resalta a tratar mis fotos, que pueden contener datos biométricos, solo para generar mi análisis.<small>Obligatoria</small></span></label>
-        <label class="onb2-check"><input type="checkbox" id="o2Mejorar"><span>Pueden usar mis datos, sin mi nombre, para mejorar Resalta.<small>Opcional</small></span></label>
-        <p class="onb2-legal"><a href="/privacidad" target="_blank">Aviso de privacidad</a> · <a href="/terminos" target="_blank">Términos</a></p>
-        <div class="msg" id="o2DatosMsg"></div>
-        <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="bienvenida">Atrás</button><button class="btn btn-light" type="button" id="o2Acepto" disabled>Aceptar y continuar <span aria-hidden="true">→</span></button></div>
-      </section>
 
       <!-- 2.1 -->
       <section class="o2" data-o="r1" data-etapa="Tus fotos · Regla 1 de 3">
@@ -37,7 +24,7 @@
           <figure class="no"><picture><source srcset="/assets/img/onb/frente-selfie.webp" type="image/webp"><img src="/assets/img/onb/frente-selfie.jpg" alt="Selfie tomada de cerca: la nariz se ve más grande" width="600" height="750" decoding="async"></picture><figcaption><b>Así no</b><span>Selfie de cerca</span><em>↓ Nariz 30% más ancha</em></figcaption></figure>
           <figure class="si"><picture><source srcset="/assets/img/onb/frente-si.webp" type="image/webp"><img src="/assets/img/onb/frente-si.jpg" alt="Foto a 2 metros con proporciones reales" width="600" height="750" decoding="async"></picture><figcaption><b>Así sí</b><span>A 2 metros</span><em>↑ Proporciones reales</em></figcaption></figure>
         </div>
-        <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="datos">Atrás</button><button class="btn btn-light" type="button" data-ir="r2">Siguiente <span aria-hidden="true">→</span></button></div>
+        <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="bienvenida">Atrás</button><button class="btn btn-light" type="button" data-ir="r2">Siguiente <span aria-hidden="true">→</span></button></div>
       </section>
 
       <!-- 2.2 -->
@@ -66,6 +53,7 @@
         <label class="onb2-drop" id="o2DropFrente"><input type="file" accept="image/*" aria-label="Foto de frente"><span class="onb2-drop-in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>Foto de frente</b><small>Toca para subir o arrastra tu foto</small></span></label>
         <label class="btn btn-ghost-w btn-block onb2-cam"><input type="file" accept="image/*" capture="environment" aria-label="Tomar foto de frente">Tomar foto con mi cámara</label>
         <p class="hint onb2-desk">¿Estás en computadora? Toma la foto con tu celular y súbela aquí, o abre resalta.co/analisis en tu celular.</p>
+        <p class="onb2-fino">Al subir tus fotos confirmas que tienes 18 años o más y aceptas que las usemos solo para tu análisis. Son privadas y las borras cuando quieras. <a href="/privacidad" target="_blank">Privacidad</a></p>
         <div class="msg" id="o2FrenteMsg"></div>
         <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="r3">Atrás</button><button class="btn btn-light" type="button" id="o2FrenteOk" disabled>Continuar <span aria-hidden="true">→</span></button></div>
       </section>

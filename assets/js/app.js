@@ -651,7 +651,7 @@
   // accepting the data terms opens an anonymous session that owns the draft order and the photos, and the
   // account step turns that same user into a real account (email and password, or Google), so nothing moves.
   if (page === "analisis") {
-    const pasoOrden = ["bienvenida", "datos", "r1", "r2", "r3", "frente", "perfil-como", "perfil", "preguntas"];
+    const pasoOrden = ["bienvenida", "r1", "r2", "r3", "frente", "perfil-como", "perfil", "preguntas"];
     let user = null, order = null, real = false;
     const fotos = {}, bmps = {}, medido = { frente: null, perfil: null };
     let midiendo = null, sexoMedido = null;
@@ -685,16 +685,15 @@
     }
     $$("[data-ir]").forEach(b => b.addEventListener("click", () => ir(b.dataset.ir)));
 
-    // 1.2 consent: the first box is required; it opens the session and the draft
-    const cOk = $("#o2Consent"), bAcepto = $("#o2Acepto");
-    cOk.addEventListener("change", () => { bAcepto.disabled = !cOk.checked; });
-    bAcepto.addEventListener("click", async () => {
-      const m = $("#o2DatosMsg"); clearMsg(m);
+    // Empezar opens the anonymous session and the draft; the consent is the short note under the photo upload
+    const bEmpezar = $("#o2Empezar");
+    bEmpezar.addEventListener("click", async () => {
+      const m = $("#o2InicioMsg"); clearMsg(m);
       if (!sb) return notReady(m);
-      bAcepto.disabled = true;
+      bEmpezar.disabled = true;
       try { await asegurarPedido(); ir("r1"); }
       catch (e) { console.warn(e); msg(m, "No pudimos empezar. Revisa tu conexión e inténtalo de nuevo."); }
-      bAcepto.disabled = !cOk.checked;
+      bEmpezar.disabled = false;
     });
     async function asegurarPedido() {
       if (!user) {
@@ -706,7 +705,7 @@
         }
         real = !!user && !user.is_anonymous;
       }
-      const consentimiento = { biometricos: true, mejorar: $("#o2Mejorar").checked, version: "beta2", fecha: new Date().toISOString() };
+      const consentimiento = { biometricos: true, mejorar: false, forma: "aviso_al_subir", version: "beta2", fecha: new Date().toISOString() };
       if (order) { await sb.from("orders").update({ photos_consent_at: consentimiento.fecha, answers: { ...(order.answers || {}), consentimiento } }).eq("id", order.id); return; }
       const { data, error } = await sb.from("orders").insert({ user_id: user.id, tier: "hard", answers: { consentimiento }, photos_consent_at: consentimiento.fecha }).select().single();
       if (error) throw error;
