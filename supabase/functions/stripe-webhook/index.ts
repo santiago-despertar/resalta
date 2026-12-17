@@ -218,6 +218,23 @@ Deno.serve(async (req) => {
       }
     }
   }
+  // Refunds and disputes: a fully refunded (or disputed) purchase is marked "reembolsado" and its commission cancelled.
+  // Needs "charge.refunded" and "charge.dispute.created" turned on for this endpoint in Stripe > Webhooks.
+  if (event.type === "charge.refunded" || event.type === "charge.dispute.created") {
+    // deno-lint-ignore no-explicit-any
+    const obj: any = event.data.object;
+    if (event.type === "charge.refunded" && !obj.refunded) return new Response("ok"); // a partial refund keeps the purchase
+    const pi = String(obj.payment_intent ?? "");
+    if (pi) {
+      const { data: sesiones } = await stripe.checkout.sessions.list({ payment_intent: pi, limit: 1 });
+      const s = sesiones[0];
+      // only the purchase itself; a refunded upgrade or subscription charge is left for a person to review
+      if (s && s.client_reference_id && s.mode === "payment" && s.metadata?.upgrade !== "true") {
+        await admin.from("orders").update({ status: "reembolsado" }).eq("id", s.client_reference_id).in("status", ["pagado", "listo"]);
+        await admin.from("comisiones").update({ estado: "cancelada" }).eq("order_id", s.client_reference_id).in("estado", ["pendiente", "aprobada"]);
+      }
+    }
+  }
   if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
     const sub = event.data.object as Stripe.Subscription;
     await admin.from("suscripciones").update({
