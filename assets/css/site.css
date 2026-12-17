@@ -3451,8 +3451,8 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 
 /* Resalta GPT: a full chat page like FaceIQ's FaceGPT. Empty: big title, the box in the middle, questions
    under it. With messages: a centered column, the box at the bottom and a sliding row of more ideas above it. */
-.rg{display:flex;flex-direction:column;min-height:72vh;max-width:760px;margin:0 auto;padding:4px 0 10px;position:relative}
-.rg-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.rg{display:flex;flex-direction:column;min-height:72vh;max-width:760px;margin:0 auto;padding:44px 0 10px;position:relative}
+.rg-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;position:absolute;top:0;left:0;right:0;z-index:5}
 .rg-pill{height:30px;border:0;border-radius:999px;padding:0 12px;background:var(--mist);font:inherit;font-size:13px;color:inherit;cursor:pointer}
 .rg-pill:hover{background:#e3e7eb}
 .rg-modo-w{position:relative}
