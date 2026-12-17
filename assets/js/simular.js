@@ -9,7 +9,11 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const armonia = (ms) => ms.length ? 10 * Math.pow(ms.reduce((s, m) => s + m.puntaje, 0) / ms.length / 100, 2.2) : 0;
 const cargar = (url) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => no(new Error("sin_foto")); i.src = url; });
-const sg = (x, d = 1) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
+const sg = (x, d = 1) => { const r = +x.toFixed(d); return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r).toFixed(d); };
+const mmTxt = (m, x) => `${x ? sg(x, 1).replace(".0", "") : "0"}${m.u === "°" ? "°" : " mm"}`;
+// one slider; the same movement can show in two places (its zone and the treatment's panel), kept in step
+const control = (m) => { const x = mov[m.id] || 0; return `<label class="sm-c${x ? " on" : ""}"><span class="sm-c-t"><span>${esc(m.n)}</span><em class="mono" data-mv="${m.id}">${mmTxt(m, x)}</em></span>
+  <input type="range" min="${m.r[0]}" max="${m.r[1]}" step="0.5" value="${x}" data-m="${m.id}" aria-label="${esc(m.n)}"><span class="sm-c-e"><small>${esc(m.e[0])}</small><button type="button" class="sm-c-0" data-cero="${m.id}"${x ? "" : " hidden"}>Quitar</button><small>${esc(m.e[1])}</small></span></label>`; };
 
 // ---------- what can be moved, by part of the face
 const ZONAS = [
@@ -471,12 +475,17 @@ function pintarZonas() {
   box.innerHTML = ZONAS.map(([z, n]) => {
     const ms = MOV.filter(m => m.z === z && disp(m)); if (!ms.length) return "";
     const n1 = ms.filter(m => mov[m.id]).length;
-    return `<details class="sm-z"${abierta === z ? " open" : ""} data-z="${z}"><summary><b>${esc(n)}</b>${n1 ? `<span class="sm-z-n">${n1}</span>` : ""}<i aria-hidden="true">⌄</i></summary><div class="sm-z-b">${ms.map(m => {
-      const x = mov[m.id] || 0, u = m.u || " mm";
-      return `<label class="sm-c${x ? " on" : ""}"><span class="sm-c-t"><span>${esc(m.n)}</span><em class="mono" data-mv="${m.id}">${x ? sg(x, 1).replace(".0", "") : "0"}${u.trim() === "°" ? "°" : " mm"}</em></span>
-        <input type="range" min="${m.r[0]}" max="${m.r[1]}" step="0.5" value="${x}" data-m="${m.id}" aria-label="${esc(m.n)}"><span class="sm-c-e"><small>${esc(m.e[0])}</small><button type="button" class="sm-c-0" data-cero="${m.id}"${x ? "" : " hidden"}>Quitar</button><small>${esc(m.e[1])}</small></span></label>`;
-    }).join("")}</div></details>`;
+    return `<details class="sm-z"${abierta === z ? " open" : ""} data-z="${z}"><summary><b>${esc(n)}</b>${n1 ? `<span class="sm-z-n">${n1}</span>` : ""}<i aria-hidden="true">⌄</i></summary><div class="sm-z-b">${ms.map(control).join("")}</div></details>`;
   }).join("");
+  pintarTratCtl();
+}
+// the movements of the chosen treatments, together (a double jaw's 4 movements side by side)
+function pintarTratCtl() {
+  const box = $("#smTratCtl"); if (!box) return;
+  const ids = new Set(); [...activos].forEach(i => Object.keys(TRAT[i][3]).forEach(k => ids.add(k)));
+  const ms = MOV.filter(m => ids.has(m.id) && ((m.f && V.frente) || (m.p && V.perfil)));
+  box.hidden = !ms.length;
+  box.innerHTML = ms.length ? `<p class="sm-tc-h">${activos.size === 1 ? "Movimientos de " + esc(TRAT[[...activos][0]][0]) : "Movimientos de tus tratamientos"}</p>${ms.map(control).join("")}` : "";
 }
 function pintarExtras() {
   const box = $("#smExtras"); if (!box) return;
@@ -487,7 +496,7 @@ function pintarActivos() {
   const xs = MOV.filter(m => mov[m.id]);
   const ex = EXTRAS.filter(e => extras.has(e.id));
   box.hidden = !xs.length && !ex.length;
-  box.innerHTML = xs.map(m => `<span class="sm-a"><b>${esc(m.n)}</b><small>${esc((ZONAS.find(z => z[0] === m.z) || [, ""])[1])}</small><em class="mono">${sg(mov[m.id], 1).replace(".0", "")}${m.u === "°" ? "°" : " mm"}</em><button type="button" data-cero="${m.id}" aria-label="Quitar ${esc(m.n)}">×</button></span>`).join("")
+  box.innerHTML = xs.map(m => `<span class="sm-a"><b>${esc(m.n)}</b><small>${esc((ZONAS.find(z => z[0] === m.z) || [, ""])[1])}</small><span class="sm-paso"><button type="button" data-paso="${m.id}" data-d="-0.5" aria-label="Menos ${esc(m.n)}">−</button><em class="mono">${mmTxt(m, mov[m.id])}</em><button type="button" data-paso="${m.id}" data-d="0.5" aria-label="Más ${esc(m.n)}">+</button></span><button type="button" data-cero="${m.id}" aria-label="Quitar ${esc(m.n)}">×</button></span>`).join("")
     + ex.map(e => `<span class="sm-a"><b>${esc(e.n)}</b><button type="button" data-x="${e.id}" aria-label="Quitar ${esc(e.n)}">×</button></span>`).join("");
 }
 
@@ -574,17 +583,28 @@ function eventos() {
   const raiz = $("#simBox");
   raiz.addEventListener("input", e => {
     const r = e.target.closest("input[data-m]"); if (!r) return;
-    mov[r.dataset.m] = +r.value;
-    const em = raiz.querySelector(`[data-mv="${r.dataset.m}"]`), m = MOVP[r.dataset.m];
-    if (em) em.textContent = `${+r.value ? sg(+r.value, 1).replace(".0", "") : "0"}${m.u === "°" ? "°" : " mm"}`;
-    r.closest(".sm-c").classList.toggle("on", !!+r.value);
-    const q = r.closest(".sm-c").querySelector("[data-cero]"); if (q) q.hidden = !+r.value;
-    const z = r.closest(".sm-z"); if (z) { const n1 = MOV.filter(x => x.z === z.dataset.z && mov[x.id]).length; let b = z.querySelector(".sm-z-n"); if (!b && n1) { b = document.createElement("span"); b.className = "sm-z-n"; z.querySelector("summary b").after(b); } if (b) { b.textContent = n1; b.hidden = !n1; } }
+    const id = r.dataset.m, x = +r.value, m = MOVP[id];
+    if (x) mov[id] = x; else delete mov[id];
+    raiz.querySelectorAll(`input[data-m="${id}"]`).forEach(o => {
+      if (o !== r) o.value = x;
+      const c = o.closest(".sm-c"); c.classList.toggle("on", !!x);
+      const em = c.querySelector("[data-mv]"); if (em) em.textContent = mmTxt(m, x);
+      const q = c.querySelector("[data-cero]"); if (q) q.hidden = !x;
+    });
+    const z = raiz.querySelector(`#smZonas .sm-z[data-z="${m.z}"]`); if (z) { const n1 = MOV.filter(x => x.z === z.dataset.z && mov[x.id]).length; let b = z.querySelector(".sm-z-n"); if (!b && n1) { b = document.createElement("span"); b.className = "sm-z-n"; z.querySelector("summary b").after(b); } if (b) { b.textContent = n1; b.hidden = !n1; } }
     refrescar();
   });
   raiz.addEventListener("click", e => {
     const t = e.target.closest("[data-t]");
     if (t) { const i = +t.dataset.t; if (activos.has(i)) activos.delete(i); else activos.add(i); aplicarTratamientos(); return; }
+    const ps = e.target.closest("[data-paso]");
+    if (ps) {
+      // fine steps from the chip: half a millimetre (or half a degree) at a time, inside the movement's range
+      const m = MOVP[ps.dataset.paso], x = Math.max(m.r[0], Math.min(m.r[1], (mov[m.id] || 0) + +ps.dataset.d));
+      const r = raiz.querySelector(`input[data-m="${m.id}"]`);
+      if (r) { r.value = x; r.dispatchEvent(new Event("input", { bubbles: true })); } else { if (x) mov[m.id] = x; else delete mov[m.id]; refrescar(); }
+      return;
+    }
     const c = e.target.closest("[data-cero]");
     if (c) { e.preventDefault(); delete mov[c.dataset.cero]; pintarZonas(); refrescar(); return; }
     const x = e.target.closest("[data-x]");

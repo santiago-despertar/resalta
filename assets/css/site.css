@@ -3745,3 +3745,9 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .sm-t-g{color:var(--ink-muted);min-width:34px}
 .sm-t-g.sube{color:#2f7a52}
 .sm-t.on .sm-t-n::before{content:"✓ ";color:var(--ink)}
+.sm-tc{display:flex;flex-direction:column;gap:14px;margin:0 0 12px;padding:14px;border-radius:14px;background:#f4f6f8}
+.sm-tc[hidden]{display:none}
+.sm-tc-h{margin:0;font-size:13px;font-weight:500}
+.sm-paso{display:inline-flex;align-items:center;gap:2px;background:#f4f6f8;border-radius:999px;padding:2px}
+.sm-a .sm-paso button{width:24px;height:24px;background:#fff;font-size:15px}
+.sm-paso em{min-width:58px;text-align:center}
