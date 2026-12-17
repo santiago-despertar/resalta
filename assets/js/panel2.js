@@ -199,7 +199,9 @@ function mejorar() {
   // Like FaceIQ: the worst first, ten at a time, each named by what is off. Profile measures almost off the scale
   // are more often the photo than the face, so they go last.
   const dudosaDe = x => x.tipo === "medida" && x.vista === "perfil" && x.puntaje < 2;
-  const k = S.pil.mej, xs = listaPilar(k, x => x.puntaje < 7, (a, b) => dudosaDe(a) - dudosaDe(b) || a.puntaje - b.puntaje);
+  const k = S.pil.mej, todas = listaPilar(k, x => x.puntaje < 7, (a, b) => dudosaDe(a) - dudosaDe(b) || a.puntaje - b.puntaje);
+  // one row per problem: several measures can point to the same one (three lines measure the lower lip), the worst stays
+  const vistos = new Set(), xs = todas.filter(x => { const t = problema(x).toLowerCase(); if (vistos.has(t)) return false; vistos.add(t); return true; });
   const n = (S.items[k] || []).length || 1;
   const ver = S.abiertos.mej ? xs : xs.slice(0, 10);
   $("#p2Mej").innerHTML = `<div class="p2-h"><h3>Lo que puedes mejorar</h3></div>${tabs("mej", k, PIL)}
