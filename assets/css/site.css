@@ -3506,14 +3506,14 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 .rg-sigue{display:flex;flex-direction:column;align-items:flex-end;gap:10px;margin-top:22px}
 .rg-sigue button{border:1px solid #cfd5db;background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-size:15px;font-weight:500;color:inherit;cursor:pointer}
 .rg-sigue button:hover{border-color:var(--ink)}
-.rg-mas{position:sticky;bottom:72px;background:var(--paper,#fff);padding:8px 0 6px;border-top:1px solid var(--line)}
+.rg-mas{padding:8px 0 6px;border-top:1px solid var(--line)}
 .rg-mas[hidden]{display:none}
 .rg-mas small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.55;margin-bottom:6px}
 .rg-mas-l{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 30px),transparent)}
 .rg-mas-l::-webkit-scrollbar{display:none}
 .rg-mas-l button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;color:inherit;cursor:pointer;white-space:nowrap}
-.rg:not(.vacia) .chat-form{position:sticky;bottom:14px;box-shadow:0 -12px 24px var(--paper,#fff)}
-@media (max-width:620px){.rg{min-height:68vh}.rg-vacio h3{font-size:26px}.rg .chat-m.re{padding-left:0;padding-top:34px}.rg-paso{grid-template-columns:1fr auto}.rg-paso .p2-tipo{grid-column:1/-1;justify-self:start}.rg-card{grid-template-columns:auto 1fr}.rg-card .p2-link,.rg-plan{grid-column:1/-1}.rg-mas{bottom:66px}}
+
+@media (max-width:620px){.rg{min-height:68vh}.rg-vacio h3{font-size:26px}.rg .chat-m.re{padding-left:0;padding-top:34px}.rg-paso{grid-template-columns:1fr auto}.rg-paso .p2-tipo{grid-column:1/-1;justify-self:start}.rg-card{grid-template-columns:auto 1fr}.rg-card .p2-link,.rg-plan{grid-column:1/-1}}
 /* precise outlines: smooth curves, hairline at any size, soft glow */
 .o2-gh .gl{fill:none;stroke:#fff;stroke-opacity:.92;stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;filter:drop-shadow(0 0 3px rgba(255,255,255,.45));animation:o2Traza 2.6s .2s var(--o-ease) both}
 @keyframes o2Traza{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
@@ -3582,6 +3582,7 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 .rg-mas-h span{display:flex;gap:6px}
 .rg-mas-h button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:16px;line-height:1;cursor:pointer;color:inherit}
 .rg-mas-h button:hover{border-color:var(--ink)}
+.rg-mas{position:static}
 .rg-mas-l{cursor:grab;user-select:none}
 .rg-mas-l:active{cursor:grabbing}
 .rg-pista{display:flex;gap:8px;width:max-content}
