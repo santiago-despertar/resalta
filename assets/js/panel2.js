@@ -157,17 +157,58 @@ function pasosPara(x) {
   return pasos().filter(p => zonasDe(`${p.titulo} ${p.texto}`).some(z => zs.includes(z))).slice(0, 3);
 }
 
+
+// The name of the problem says which way the measure is off, like FaceIQ ("Ojos juntos", not "Ojos juntos o separados"):
+// [name when it is below the ideal range, name when it is above]. Measures not listed keep their general name.
+const DIR = {
+  cejas_ancho: ["Cejas cortas", "Cejas largas"], puente_nariz: ["Puente nasal ancho", "Puente nasal angosto"],
+  inclinacion_cejas: ["Cejas planas", "Cejas muy hacia arriba"], tercio_inferior_pct: ["Tercio inferior corto", "Tercio inferior largo"],
+  separacion_ojos_pct: ["Ojos juntos", "Ojos separados"], ojo_aspecto: ["Ojos muy redondos", "Ojos muy alargados"],
+  arco_cupido: ["Arco de Cupido poco marcado", "Arco de Cupido muy marcado"], menton_filtrum: ["Mentón corto o filtrum largo", "Mentón largo o filtrum corto"],
+  tercio_medio_pct: ["Tercio medio corto", "Tercio medio largo"], altura_pomulos: ["Pómulos bajos", "Pómulos muy altos"],
+  labios_proporcion: ["Labio inferior delgado", "Labio superior delgado"], orejas_angulo: ["Orejas pegadas", "Orejas salidas"],
+  boca_nariz: ["Boca angosta para la nariz", "Boca ancha para la nariz"], comisuras: ["Comisuras caídas", "Comisuras muy elevadas"],
+  cejas_altura: ["Cejas bajas", "Cejas altas"], tercio_inferior_prop: ["Labio superior corto", "Labio superior largo"],
+  cuello_ancho: ["Cuello delgado", "Cuello ancho"], tercio_superior_pct: ["Frente baja", "Frente alta"],
+  fwhr: ["Cara alargada", "Cara ancha"], fwhr_total: ["Cara corta", "Cara larga"], tercio_medio_prop: ["Tercio medio corto", "Tercio medio largo"],
+  sienes: ["Sienes angostas", "Sienes anchas"], un_ojo: ["Ojos juntos", "Ojos separados"], inclinacion_ojos: ["Ojos caídos", "Ojos muy rasgados"],
+  pupilas_boca: ["Boca angosta", "Boca ancha"], mandibula_frontal: ["Mandíbula angosta", "Mandíbula muy ancha"],
+  bigonial: ["Mandíbula angosta", "Mandíbula muy ancha"], orejas_salidas: ["Orejas pegadas", "Orejas salidas"],
+  cervicomentoniano: ["Ángulo del cuello muy cerrado", "Cuello poco definido"], rotacion_punta: ["Punta nasal caída", "Punta nasal muy respingada"],
+  frankfort_punta: ["Punta nasal caída", "Punta nasal muy respingada"], holdaway: ["Labios salidos", "Labios hundidos"],
+  burstone_inf: ["Labio inferior salido", "Labio inferior hundido"], sline_inf: ["Labio inferior salido", "Labio inferior hundido"],
+  eline_inf: ["Labio inferior salido", "Labio inferior hundido"], burstone_sup: ["Labio superior salido", "Labio superior hundido"],
+  sline_sup: ["Labio superior salido", "Labio superior hundido"], eline_sup: ["Labio superior salido", "Labio superior hundido"],
+  proyeccion_medio: ["Tercio medio plano", "Tercio medio muy proyectado"], vector_orbitario: ["Ojos hundidos", "Ojos salidos"],
+  proyeccion_nasal: ["Nariz poco proyectada", "Nariz muy proyectada"], nariz_ancho_alto: ["Nariz angosta", "Nariz ancha"],
+  ceja_osea: ["Ceja ósea poco marcada", "Ceja ósea muy marcada"], nasofrontal: ["Entrecejo muy hundido", "Entrecejo sin transición"],
+  frente_inclinacion: ["Frente muy recta", "Frente inclinada"], convexidad_nasion: ["Perfil convexo", "Perfil plano o cóncavo"],
+  convexidad_glabela: ["Perfil convexo", "Perfil plano o cóncavo"], convexidad_total: ["Perfil convexo", "Perfil plano o cóncavo"],
+  goniaco: ["Mandíbula muy cerrada", "Mandíbula abierta"], profundidad_anterior: ["Cara poco proyectada", "Cara muy proyectada"],
+  profundidad_alto: ["Cara poco profunda", "Cara muy profunda"], angulo_z: ["Mentón hacia atrás o labios salidos", "Mentón muy adelante"],
+  nasolabial: ["Punta nasal caída", "Punta nasal respingada"], nasofacial: ["Nariz poco proyectada", "Nariz muy proyectada"],
+  mentolabial: ["Surco del mentón marcado", "Surco del mentón poco marcado"], plano_mandibular: ["Mandíbula plana", "Mandíbula inclinada"],
+  rama_cuerpo: ["Rama mandibular corta", "Rama mandibular larga"],
+};
+function problema(x) {
+  const d = x.tipo === "medida" && DIR[x.id], v = Number(x.valor), r = x.ideal || [];
+  if (d && Number.isFinite(v) && r.length === 2) { if (v < r[0]) return d[0]; if (v > r[1]) return d[1]; }
+  return x.defecto || x.nombre;
+}
 function mejorar() {
-  const k = S.pil.mej, xs = listaPilar(k, x => x.puntaje < 7, (a, b) => a.puntaje - b.puntaje);
+  // Like FaceIQ: the worst first, ten at a time, each named by what is off. Profile measures almost off the scale
+  // are more often the photo than the face, so they go last.
+  const dudosaDe = x => x.tipo === "medida" && x.vista === "perfil" && x.puntaje < 2;
+  const k = S.pil.mej, xs = listaPilar(k, x => x.puntaje < 7, (a, b) => dudosaDe(a) - dudosaDe(b) || a.puntaje - b.puntaje);
   const n = (S.items[k] || []).length || 1;
-  const ver = S.abiertos.mej ? xs : xs.slice(0, 3);
+  const ver = S.abiertos.mej ? xs : xs.slice(0, 10);
   $("#p2Mej").innerHTML = `<div class="p2-h"><h3>Lo que puedes mejorar</h3></div>${tabs("mej", k, PIL)}
     <div class="p2-list">${ver.length ? ver.map((x, i) => {
       const s = sev(x.puntaje), resta = -((10 - x.puntaje) / n), ps = pasosPara(x);
       // A profile measurement almost off the scale is more often the photo (head tilted, hair or a hand in front)
       // than the face, so it says "revisar" instead of "severo" and asks for another photo.
-      const dudosa = x.tipo === "medida" && x.vista === "perfil" && x.puntaje < 2;
-      return `<details class="p2-row"${i === 0 ? " open" : ""}><summary><span class="p2-sev ${dudosa ? "moderado" : s}">${dudosa ? "REVISAR" : SEV_T[s].toUpperCase()}</span><span class="p2-row-n">${esc(x.defecto || x.nombre)}</span><span class="p2-row-v rojo">${f2(resta)}</span><i class="p2-chev">⌄</i></summary>
+      const dudosa = dudosaDe(x);
+      return `<details class="p2-row"><summary><span class="p2-sev ${dudosa ? "moderado" : s}">${dudosa ? "REVISAR" : SEV_T[s].toUpperCase()}</span><span class="p2-row-n">${esc(problema(x))}</span><i class="p2-chev">⌄</i></summary>
         <div class="p2-row-b">${detalleTxt(x)}${dudosa ? `<p class="hint">Esta medida salió muy lejos de lo normal. Puede ser la foto: confírmala con otra foto de perfil, con la cabeza derecha y sin nada enfrente de la cara.</p>` : ""}
           <div class="p2-mej">
             <div class="p2-mini"><small>TE RESTA</small><b class="rojo">${f2(resta)}</b><span class="hint"> pts de ${esc(PIL.find(q => q[0] === k)[1].toLowerCase())}</span></div>
@@ -175,11 +216,11 @@ function mejorar() {
             <div class="p2-mini"><small>LO CORRIGEN EN TU PLAN${ps.length ? ` · ${ps.length}` : ""}</small>${ps.length ? ps.map(p => `<p class="p2-mini-r"><span>${esc(p.titulo)}</span><span class="p2-tipo ${p.tipo}">${TIPO[p.tipo]}</span></p>`).join("") + (S.o.tier === "hard" ? `<button type="button" class="p2-link" data-ir="simular">Simularlo en mi cara →</button>` : "") : `<p class="hint">Pregúntale a Resalta qué hacer con esto.</p><button type="button" class="p2-link" data-preguntar="¿Qué puedo hacer con ${esc((x.defecto || x.nombre).toLowerCase())}?">Preguntar →</button>`}</div>
           </div></div></details>`;
     }).join("") : `<p class="hint p2-vacio">Todo este pilar está en buen rango.</p>`}</div>
-    ${xs.length > 3 ? `<button type="button" class="p2-mas ambar" data-mas="mej">${S.abiertos.mej ? "Ver menos ⌃" : `Ver ${xs.length - 3} más ⌄`}</button>` : ""}`;
+    ${xs.length > 10 ? `<button type="button" class="p2-mas ambar" data-mas="mej">${S.abiertos.mej ? "Ver menos ⌃" : `Ver ${xs.length - 10} más ⌄`}</button>` : ""}`;
 }
 
 function potencial() {
-  const k = S.pil.pot, hoy = S.P[k], { meta, max } = potencialDe(k);
+  const k = S.pil.pot, hoy = S.P[k], pd = potencialDe(k), hard = modoPlan() === "hard", meta = hard ? pd.max : pd.meta;
   const top = pasos().filter(p => !p.fuera && p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 3);
   const lista = top.length ? top : pasos().slice(0, 3);
   const X = t => `${Math.max(0, Math.min(10, t)) * 10}%`;
@@ -187,10 +228,9 @@ function potencial() {
     ${tabs("pot", k, [["general", "General"], ...PIL])}
     <div class="p2-hmp">
       <div><small>HOY</small><b class="p2-num md ${color(hoy)}">${f1(hoy)}</b></div><span class="p2-flecha" aria-hidden="true">→</span>
-      <div><small>TU META</small><b class="p2-num md verde">${f1(meta)}</b>${meta != null && hoy != null && meta > hoy ? `<span class="p2-delta">+${(meta - hoy).toFixed(1)}</span>` : ""}<small class="hint">Según tu plan</small></div>
-      <div><small>POTENCIAL</small><b class="p2-num md">${f1(max)}</b><small class="hint">Lo máximo posible</small></div>
+      <div><small>⚡ TU POTENCIAL</small><b class="p2-num md verde">${f1(meta)}</b>${meta != null && hoy != null && meta > hoy ? `<span class="p2-delta">+${(meta - hoy).toFixed(1)}</span>` : ""}<small class="hint">${hard ? "Con procedimientos" : "Sin procedimientos"}</small></div>
     </div>
-    <div class="p2-rango"><i class="hoy" style="left:${X(hoy ?? 0)}"></i>${meta != null ? `<b style="left:${X(Math.min(hoy ?? 0, meta))};width:calc(${X(Math.abs(meta - (hoy ?? 0)))})"></b><i class="meta" style="left:${X(meta)}"></i>` : ""}${max != null ? `<i class="max" style="left:${X(max)}"></i>` : ""}</div>
+    <div class="p2-rango"><i class="hoy" style="left:${X(hoy ?? 0)}"></i>${meta != null ? `<b style="left:${X(Math.min(hoy ?? 0, meta))};width:calc(${X(Math.abs(meta - (hoy ?? 0)))})"></b><i class="meta" style="left:${X(meta)}"></i>` : ""}</div>
     <div class="p2-escala"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div>
     <p class="label p2-sub">Los pasos que más te suben</p>
     <div class="p2-pasos">${lista.map((p, i) => `<div class="p2-paso"><span class="p2-n">${i + 1}</span><div><b>${esc(p.titulo)}</b><small>${esc(TIPO_L[p.tipo])}</small></div><span class="verde mono">${p.sube > 0 ? "+" + f2(p.sube) : ""}</span></div>`).join("")}</div>
@@ -488,7 +528,7 @@ document.addEventListener("click", async e => {
   const aj = t.closest("[data-ajustar]"); if (aj) { const b = document.querySelector(`#peBtns [data-pe="${aj.dataset.ajustar}"]`); if (b && !b.hidden) b.click(); return; }
   const q = t.closest("[data-quitar]");
   if (q) { e.preventDefault(); const p = S._pasos.find(x => x.id === q.dataset.quitar); if (p) { p.fuera = true; guardarOrden(); pintarPlan(); } return; }
-  const md = t.closest("[data-modo]"); if (md && t.closest("#p2Plan")) { try { localStorage.setItem(kModo(), md.dataset.modo); } catch (er) {} pintarPlan(); return; }
+  const md = t.closest("[data-modo]"); if (md && t.closest("#p2Plan")) { try { localStorage.setItem(kModo(), md.dataset.modo); } catch (er) {} pintarPlan(); potencial(); return; }
   if (t.closest("[data-agregar]")) { agregar(); return; }
   const ag = t.closest("[data-volver]"); if (ag) { const p = S._pasos.find(x => x.id === ag.dataset.volver); if (p) { p.fuera = false; guardarOrden(); pintarPlan(); if (S._pasos.some(x => x.fuera)) agregar(); else $("#p2Modal").hidden = true; } return; }
   if (t.closest("[data-aviso]")) { try { localStorage.setItem("rs_aviso_plan_" + S.o.id, "1"); } catch (er) {} pintarPlan(); return; }
