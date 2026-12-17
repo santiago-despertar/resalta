@@ -1514,7 +1514,7 @@
       let r = await leerReporte(o.id);
       if (r && r.resumen && r.v === 2) await pintar(r, o);
       if (completo(r, o) && r.estado !== "generando") { esperando(false); return; }
-      if (!r && !(await conSonrisa(o))) return; // asks for the smile photo first; generates after
+      // the smiling photo is no longer asked for: the report is built straight away (the smile section is left out)
       generar(o);
     }
 
