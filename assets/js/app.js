@@ -664,7 +664,9 @@
       $("#o2Etapa").textContent = etapa;
       const bar = $("#o2Bar"); bar.parentElement.hidden = !!sinBarra;
       let k = pasoOrden.indexOf(o), frac = 0;
-      if (o === "preguntas") { const vis = qs.filter(aplica); frac = 0.5 + 0.5 * (vis.indexOf(qs[qi]) + 1) / vis.length; }
+      const regla = { r1: 1, r2: 2, r3: 3 }[o];
+      if (regla) frac = regla / 3; // "Regla 2 de 3" fills two thirds of the bar
+      else if (o === "preguntas") { const vis = qs.filter(aplica); frac = 0.5 + 0.5 * (vis.indexOf(qs[qi]) + 1) / vis.length; }
       else if (k > 0) frac = 0.5 * k / (pasoOrden.length - 2);
       bar.style.width = Math.round(frac * 100) + "%";
     }
@@ -703,7 +705,7 @@
     if (dr) dr.addEventListener("input", () => { const v = +dr.value; $("#o2Dist").style.setProperty("--k", v / 10); $("#o2DistN").textContent = v + " / 10"; });
 
     // Engines load in the background while they read the rules (one after the other: they share a 2 MB file).
-    import("/assets/js/medidas.js?v=20").then(m => m.precargar()).catch(() => {})
+    import("/assets/js/medidas.js?v=21").then(m => m.precargar()).catch(() => {})
       .then(() => import("/assets/js/perfil.js?v=20")).then(m => m.precargarPerfil()).catch(() => {});
 
     async function reducir(file) {
@@ -731,17 +733,23 @@
       const blob = await reducir(file).catch(() => null);
       if (!blob) return msg(m, "No pudimos leer esa foto. Prueba con otra.");
       pintarFoto(drop, blob); drop.classList.add("revisando");
+      let etapa = "medir";
       try {
         const bmp = await createImageBitmap(blob);
-        if (key === "frente") { const { analizar } = await import("/assets/js/medidas.js?v=20"); medido.frente = await analizar(bmp, "hombre"); }
+        if (key === "frente") { const { analizar } = await import("/assets/js/medidas.js?v=21"); medido.frente = await analizar(bmp, "hombre"); }
         else { const { analizarPerfil } = await import("/assets/js/perfil.js?v=20"); medido.perfil = await analizarPerfil(bmp, "hombre"); }
         bmps[key] = bmp; fotos[key] = blob; sexoMedido = "hombre";
+        etapa = "subir";
         if (order) await subir(key === "frente" ? "frente" : "perfil_izq", blob);
         drop.classList.add("ok"); boton.disabled = false;
       } catch (e) {
-        quitarFoto(drop); delete fotos[key]; delete bmps[key];
-        const t = e && e.message === "varias_caras" ? "Aparece más de una cara. Sube una foto donde salgas solo."
-          : /upload|fetch|network/i.test(String(e && e.message)) ? "No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo."
+        // the photo stays on screen so they can see which one failed; it just isn't kept for the analysis
+        drop.classList.remove("ok"); delete fotos[key]; delete bmps[key];
+        const motivo = String((e && e.message) || e).slice(0, 80);
+        registrar("foto_error", { foto: key, etapa, motivo });
+        const t = etapa === "subir" ? "No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo."
+          : motivo === "varias_caras" ? "Aparece más de una cara. Sube una foto donde salgas solo."
+          : /fetch|network|load|wasm|model/i.test(motivo) ? "No pudimos preparar el análisis. Revisa tu conexión y vuelve a subir la foto."
           : key === "frente" ? "No pudimos leer bien tu cara. Sube otra de frente, con buena luz y sin lentes."
           : "No pudimos leer bien tu perfil. Sube otra donde ya no se vea tu otra ceja y se vean tu oreja y tu mandíbula.";
         msg(m, t);
@@ -762,7 +770,7 @@
       chip(false);
       try {
         if (sexo && sexo !== sexoMedido) {
-          const [{ analizar }, { analizarPerfil }] = await Promise.all([import("/assets/js/medidas.js?v=20"), import("/assets/js/perfil.js?v=20")]);
+          const [{ analizar }, { analizarPerfil }] = await Promise.all([import("/assets/js/medidas.js?v=21"), import("/assets/js/perfil.js?v=20")]);
           medido.frente = await analizar(bmps.frente, sexo);
           if (bmps.perfil) medido.perfil = await analizarPerfil(bmps.perfil, sexo).catch(() => medido.perfil);
           sexoMedido = sexo;
@@ -1551,7 +1559,7 @@
       const { data: s } = await sb.storage.from("fotos").createSignedUrl(`${o.user_id || user.id}/${o.id}/frente.jpg`, 600);
       if (!s) throw new Error("sin_foto");
       const [{ analizar }, img] = await Promise.all([
-        import("/assets/js/medidas.js?v=20"),
+        import("/assets/js/medidas.js?v=21"),
         new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = s.signedUrl; })
       ]);
       return compactar(await analizar(img, (o.answers || {}).sexo));
