@@ -662,6 +662,7 @@
       $$(".o2").forEach(s => s.classList.toggle("on", s === sec));
       $$(".onb2-vid video").forEach(v => { if (sec.contains(v)) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); });
       if (o === "r1" && sim && sim._demo) sim._demo();
+      if (o === "r2") requestAnimationFrame(() => $$(".o2-dev-w").forEach(w => { const h = w.getBoundingClientRect().height; if (h) w.style.setProperty("--s", (h / 868).toFixed(4)); }));
       const dv = sec.querySelector(".o2-dist video");
       if (dv && !dv._sync) { dv._sync = 1; const box = dv.parentElement; const tick = () => { box.classList.toggle("lejos", dv.currentTime > 1.25); if (!dv.paused) requestAnimationFrame(tick); }; dv.addEventListener("play", () => requestAnimationFrame(tick)); }
       const sig = sec.nextElementSibling; if (sig) sig.querySelectorAll(".onb2-vid video").forEach(v => { if (v.preload === "none") { v.preload = "auto"; v.load(); } });
@@ -737,6 +738,9 @@
       // a short demo the first time the rule shows, then it is theirs to drag
       sim._demo = () => { if (sim._hecho) return; sim._hecho = 1; const t0 = performance.now(); const paso = now => { if (sim._toco) return; const u = Math.min(1, (now - t0 - 700) / 1800); if (u > 0) { const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; r.value = e * 100; pinta(e); } if (u < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); };
     }
+    // the iPhone frame is drawn at real size (428x868) and scaled to its box
+    const escala = () => $$(".o2-dev-w").forEach(w => { const h = w.getBoundingClientRect().height; if (h) w.style.setProperty("--s", (h / 868).toFixed(4)); });
+    addEventListener("resize", escala); setTimeout(escala, 50);
     // 2.1 (old): the distance slider shows how a close camera bends the face
     const dr = $("#o2DistR");
     if (dr) dr.addEventListener("input", () => { const v = +dr.value; $("#o2Dist").style.setProperty("--k", v / 10); $("#o2DistN").textContent = v + " / 10"; });
