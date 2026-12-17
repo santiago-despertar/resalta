@@ -165,6 +165,8 @@ async function perfil(url, sexo) {
   const lista = (...xs) => xs.filter(Boolean);
   return {
     vista: "perfil", img, ancho: base.ancho, alto: base.alto, caja: base.caja, alto_marco: 1.2, mm, P, d, Hf,
+    // frame from the face itself: the nose a fifth in from the front edge, the root of the nose a bit above the middle
+    enfoque: (() => { const h = 2.7 * Hf, w = 0.8 * h; return { vx: P.Prn.x - d * 0.3 * w - w / 2, vy: P.N.y - 0.4 * h, vw: w, vh: h }; })(),
     anclas: {
       menton_proy: lista(A(P.Pog, fw, .11), A(P.Me, fw, .08, .8), A(P.B, fw, .07, .35)),
       menton_vert: lista(A(P.Me, dn, .1), A(P.Pog, dn, .08, .6)),
@@ -226,6 +228,15 @@ const mover = (S, vals) => (p) => { const [dx, dy] = campo(S, vals, p.x, p.y); r
 // ---------- drawing
 function marco(S, cv) {
   const W = S.ancho, H = S.alto, b = S.caja, fw = b.x1 - b.x0, fh = b.y1 - b.y0;
+  if (S.enfoque) {
+    let { vx, vy, vw, vh } = S.enfoque;
+    if (vw > W) { const k = W / vw; vw *= k; vh *= k; } if (vh > H) { const k = H / vh; vw *= k; vh *= k; }
+    vx = Math.max(0, Math.min(W - vw, vx)); vy = Math.max(0, Math.min(H - vh, vy));
+    const cw = 720, ch = Math.round(cw * vh / vw);
+    cv.width = cw; cv.height = ch; cv.parentElement.style.aspectRatio = cw + " / " + ch;
+    S.cv = cv; S.v = { vx, vy, vw, vh, cw, ch, k: cw / vw, g: cv.getContext("2d") };
+    return;
+  }
   let vh = Math.min(H, fh * S.alto_marco), vw = vh * 0.8;
   if (vw > W) { vw = W; vh = Math.min(H, vw / 0.8); }
   if (vw < fw * 1.15) { vw = Math.min(W, fw * 1.15); vh = Math.min(H, vw / 0.8); }
