@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/site.css?v=1797541434">
+<link rel="stylesheet" href="/assets/css/site.css?v=1797560000">
 <script>try{var _q=new URLSearchParams(location.search),_u={};["utm_source","utm_medium","utm_campaign","utm_content"].forEach(function(k){if(_q.get(k))_u[k]=_q.get(k).slice(0,80)});if(!_u.utm_source&&_q.get("fbclid")){_u.utm_source="facebook";_u.utm_medium=_u.utm_medium||"paid"}if(!_u.utm_source&&_q.get("gclid")){_u.utm_source="google";_u.utm_medium=_u.utm_medium||"cpc"}if(!_u.utm_source&&_q.get("ttclid")){_u.utm_source="tiktok";_u.utm_medium=_u.utm_medium||"paid"}if(_u.utm_source||_u.utm_campaign)sessionStorage.setItem("rs_utm",JSON.stringify(_u))}catch(e){}</script>
 <script>try{var _p=location.pathname;if(/\.html$/.test(_p))history.replaceState(null,"",((/\/index\.html$/.test(_p)?_p.slice(0,-10):_p.slice(0,-5))||"/")+location.search+location.hash)}catch(e){}</script>
 <script>try{var _d=document.documentElement;if(document.fonts&&document.fonts.load){_d.classList.add("fload");var _ok=function(){_d.classList.remove("fload")};Promise.all([document.fonts.load("300 40px Inter"),document.fonts.load("400 16px Inter"),document.fonts.load("600 16px Inter")]).then(_ok,_ok);setTimeout(_ok,900)}}catch(e){}</script>
@@ -80,10 +80,18 @@
       <!-- 2.1 -->
       <section class="o2" data-o="r1" data-etapa="Tus fotos · Regla 1 de 3">
         <h2 class="onb2-h">Nada de selfies.</h2>
-        <p class="onb2-sub">La cámara frontal, de cerca, deforma tu cara y baja tu calificación.</p>
-        <div class="o2-cmp">
-          <figure class="no"><picture><source srcset="/assets/img/onb/frente-selfie.webp" type="image/webp"><img src="/assets/img/onb/frente-selfie.jpg" alt="Selfie tomada de cerca: la nariz se ve más grande" width="600" height="750" decoding="async"></picture><figcaption><b>Así no</b><span>Selfie de cerca</span><em>↓ Nariz 30% más ancha</em></figcaption></figure>
-          <figure class="si"><picture><source srcset="/assets/img/onb/frente-si.webp" type="image/webp"><img src="/assets/img/onb/frente-si.jpg" alt="Foto a 2 metros con proporciones reales" width="600" height="750" decoding="async"></picture><figcaption><b>Así sí</b><span>A 2 metros</span><em>↑ Proporciones reales</em></figcaption></figure>
+        <p class="onb2-sub">Deforman tu cara y bajan tu calificación. Mueve la cámara y mira la diferencia.</p>
+        <div class="o2-sim" id="o2Sim" style="--v:0">
+          <div class="o2-sim-foto"><img class="a" src="/assets/img/onb/dist0.webp" alt="Cómo se ve tu cara según la distancia de la cámara" width="480" height="600"><img class="b" src="/assets/img/onb/dist1.webp" alt="" width="480" height="600"><span class="o2-sim-tag" id="o2SimTag">Así no</span></div>
+          <svg class="o2-sim-dia" viewBox="0 0 320 96" aria-hidden="true">
+            <g class="cab"><circle cx="34" cy="40" r="15"/><path d="M14 88c3-20 10-30 20-30s17 10 20 30"/></g>
+            <g class="fov"><line id="o2SimF1" x1="60" y1="40" x2="34" y2="22"/><line id="o2SimF2" x1="60" y1="40" x2="34" y2="58"/></g>
+            <g class="med"><line id="o2SimM" x1="56" y1="78" x2="60" y2="78"/><text id="o2SimD" x="58" y="92">30 cm</text></g>
+            <g class="cel" id="o2SimCel"><rect x="-6" y="27" width="12" height="26" rx="3"/><circle cx="0" cy="33" r="1.6"/></g>
+            <text class="zoom" id="o2SimZ" x="300" y="16" text-anchor="end">Zoom 2x</text>
+          </svg>
+          <input class="o2-sim-r" type="range" min="0" max="100" value="0" id="o2SimR" aria-label="Distancia de la cámara">
+          <div class="o2-sim-l"><span>De cerca</span><span>A 2 metros</span></div>
         </div>
         <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="bienvenida">Atrás</button><button class="btn btn-light" type="button" data-ir="r2">Siguiente <span aria-hidden="true">→</span></button></div>
       </section>
@@ -91,19 +99,21 @@
       <!-- 2.2 -->
       <section class="o2" data-o="r2" data-etapa="Tus fotos · Regla 2 de 3">
         <h2 class="onb2-h">Cámara trasera, a 2 metros.</h2>
-        <p class="onb2-sub">Pídele a alguien que te la tome o apoya el celular. Usa el zoom 2x.</p>
-        <div class="onb2-vid o2-dist"><video muted loop playsinline preload="none" poster="/assets/img/onb/distancia.jpg" aria-label="La cara deja de deformarse cuando la cámara se aleja"><source src="/assets/img/onb/distancia.webm" type="video/webm"><source src="/assets/img/onb/distancia.mp4" type="video/mp4"></video><span class="o2-dist-l"><i class="a">Cámara a 30 cm</i><i class="b">Cámara a 2 m · zoom 2x</i></span></div>
+        <p class="onb2-sub">Frente a un espejo o con alguien que te la tome. Usa el zoom 2x.</p>
+        <div class="o2-esc" aria-label="La cámara trasera, el zoom 2x y la distancia de 2 metros">
+          <div class="o2-esc-f f1"><svg viewBox="0 0 320 200" aria-hidden="true"><rect class="tel" x="118" y="22" width="84" height="160" rx="16"/><rect class="isla" x="128" y="32" width="40" height="44" rx="11"/><circle class="len" cx="140" cy="44" r="6.5"/><circle class="len" cx="156" cy="44" r="6.5"/><circle class="len" cx="148" cy="62" r="6.5"/><path class="cal" d="M162 58 L214 84 H262"/><text x="214" y="78">Cámara trasera</text></svg></div>
+          <div class="o2-esc-f f2"><svg viewBox="0 0 320 200" aria-hidden="true"><rect class="tel" x="96" y="10" width="128" height="200" rx="20"/><path class="arco" d="M118 150 A42 42 0 0 1 202 150"/><g class="zb"><circle cx="132" cy="138" r="9"/><text x="132" y="141">.5</text></g><g class="zb"><circle cx="160" cy="124" r="9"/><text x="160" y="127">1x</text></g><g class="zb on"><circle cx="188" cy="138" r="11"/><text x="188" y="141">2x</text></g><circle class="dis" cx="160" cy="176" r="14"/><path class="cal" d="M196 128 L234 96 H272"/><text x="234" y="90">Zoom 2x</text></svg></div>
+          <div class="o2-esc-f f3"><svg viewBox="0 0 320 200" aria-hidden="true"><g class="per"><circle cx="70" cy="70" r="20"/><path d="M40 170c4-38 16-58 30-58s26 20 30 58"/></g><g class="per sp"><rect x="236" y="70" width="22" height="40" rx="5"/><circle cx="247" cy="78" r="2.5"/></g><path class="flecha" d="M104 92 H226 M112 86 L104 92 L112 98 M218 86 L226 92 L218 98"/><text x="165" y="80">2 metros</text></svg></div>
+          <div class="o2-esc-dots"><i></i><i></i><i></i></div>
+        </div>
         <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="r1">Atrás</button><button class="btn btn-light" type="button" data-ir="r3">Siguiente <span aria-hidden="true">→</span></button></div>
       </section>
 
       <!-- 2.3 -->
       <section class="o2" data-o="r3" data-etapa="Tus fotos · Regla 3 de 3">
         <h2 class="onb2-h">Cámara a la altura de tus ojos.</h2>
-        <p class="onb2-sub">Luz de frente, sin lentes ni filtros.</p>
-        <div class="o2-cmp">
-          <figure class="no"><picture><source srcset="/assets/img/onb/frente-abajo.webp" type="image/webp"><img src="/assets/img/onb/frente-abajo.jpg" alt="Foto tomada desde abajo con luz de lado" width="600" height="750" decoding="async"></picture><figcaption><b>Así no</b><span>Desde abajo y luz de lado</span><em>↓ Mandíbula y nariz alteradas</em></figcaption></figure>
-          <figure class="si"><picture><source srcset="/assets/img/onb/frente-si.webp" type="image/webp"><img src="/assets/img/onb/frente-si.jpg" alt="Foto a la altura de los ojos con luz de frente" width="600" height="750" decoding="async"></picture><figcaption><b>Así sí</b><span>A la altura de tus ojos</span><em>↑ Luz pareja de frente</em></figcaption></figure>
-        </div>
+        <p class="onb2-sub">Si la cámara mira hacia arriba o hacia abajo, cambian tus proporciones. Cara relajada y luz de frente.</p>
+        <div class="o2-guia"><picture><source srcset="/assets/img/onb/frente-si.webp" type="image/webp"><img src="/assets/img/onb/frente-si.jpg" alt="Foto a la altura de los ojos con la cara relajada" width="600" height="750" decoding="async"></picture><svg class="o2-ov" viewBox="0 0 100 125.0" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><line class="o2-ov-ojo" x1="8" y1="48.68" x2="92" y2="48.68"/><circle class="o2-ov-pt" cx="36.94" cy="48.81" r="1.1"/><circle class="o2-ov-pt" cx="62.18" cy="48.55" r="1.1"/><g class="o2-ov-mesh"><circle cx="48.95" cy="29.69" r=".7" style="--d:0.000s"/><circle cx="56.39" cy="29.76" r=".7" style="--d:0.018s"/><circle cx="62.99" cy="30.75" r=".7" style="--d:0.036s"/><circle cx="69.12" cy="32.98" r=".7" style="--d:0.054s"/><circle cx="73.34" cy="36.58" r=".7" style="--d:0.072s"/><circle cx="76.04" cy="41.33" r=".7" style="--d:0.090s"/><circle cx="77.35" cy="46.43" r=".7" style="--d:0.108s"/><circle cx="77.83" cy="52.79" r=".7" style="--d:0.126s"/><circle cx="77.74" cy="58.74" r=".7" style="--d:0.144s"/><circle cx="77.48" cy="64.79" r=".7" style="--d:0.162s"/><circle cx="76.87" cy="71.25" r=".7" style="--d:0.180s"/><circle cx="75.56" cy="77.97" r=".7" style="--d:0.198s"/><circle cx="73.41" cy="83.16" r=".7" style="--d:0.216s"/><circle cx="70.82" cy="86.82" r=".7" style="--d:0.234s"/><circle cx="67.36" cy="90.17" r=".7" style="--d:0.252s"/><circle cx="64.16" cy="92.56" r=".7" style="--d:0.270s"/><circle cx="60.63" cy="94.57" r=".7" style="--d:0.288s"/><circle cx="56.42" cy="96.04" r=".7" style="--d:0.306s"/><circle cx="50.93" cy="96.47" r=".7" style="--d:0.324s"/><circle cx="45.38" cy="96.19" r=".7" style="--d:0.342s"/><circle cx="41.05" cy="94.82" r=".7" style="--d:0.360s"/><circle cx="37.39" cy="92.92" r=".7" style="--d:0.378s"/><circle cx="34.08" cy="90.73" r=".7" style="--d:0.396s"/><circle cx="30.45" cy="87.6" r=".7" style="--d:0.414s"/><circle cx="27.7" cy="84.1" r=".7" style="--d:0.432s"/><circle cx="25.36" cy="79.05" r=".7" style="--d:0.450s"/><circle cx="23.78" cy="72.29" r=".7" style="--d:0.468s"/><circle cx="22.84" cy="65.86" r=".7" style="--d:0.486s"/><circle cx="22.26" cy="59.88" r=".7" style="--d:0.504s"/><circle cx="21.83" cy="53.97" r=".7" style="--d:0.522s"/><circle cx="22.05" cy="47.64" r=".7" style="--d:0.540s"/><circle cx="23.07" cy="42.42" r=".7" style="--d:0.558s"/><circle cx="25.43" cy="37.59" r=".7" style="--d:0.576s"/><circle cx="29.32" cy="33.83" r=".7" style="--d:0.594s"/><circle cx="35.11" cy="31.35" r=".7" style="--d:0.612s"/><circle cx="41.57" cy="30.1" r=".7" style="--d:0.630s"/><circle cx="25.6" cy="44.69" r=".7" style="--d:0.648s"/><circle cx="31.5" cy="40.67" r=".7" style="--d:0.666s"/><circle cx="42.9" cy="41.19" r=".7" style="--d:0.684s"/><circle cx="55.4" cy="40.73" r=".7" style="--d:0.702s"/><circle cx="66.81" cy="39.85" r=".7" style="--d:0.720s"/><circle cx="73.17" cy="43.84" r=".7" style="--d:0.738s"/><circle cx="31.89" cy="49.93" r=".7" style="--d:0.756s"/><circle cx="42.94" cy="49.75" r=".7" style="--d:0.774s"/><circle cx="56.17" cy="49.73" r=".7" style="--d:0.792s"/><circle cx="67.2" cy="49.51" r=".7" style="--d:0.810s"/><circle cx="36.16" cy="47.74" r=".7" style="--d:0.828s"/><circle cx="36.78" cy="50.75" r=".7" style="--d:0.846s"/><circle cx="62.83" cy="47.38" r=".7" style="--d:0.864s"/><circle cx="62.44" cy="50.49" r=".7" style="--d:0.882s"/><circle cx="49.53" cy="48.15" r=".7" style="--d:0.900s"/><circle cx="49.67" cy="50.87" r=".7" style="--d:0.918s"/><circle cx="49.72" cy="53.4" r=".7" style="--d:0.936s"/><circle cx="49.84" cy="55.69" r=".7" style="--d:0.954s"/><circle cx="49.91" cy="58.15" r=".7" style="--d:0.972s"/><circle cx="50.03" cy="61.24" r=".7" style="--d:0.990s"/><circle cx="50.11" cy="63.85" r=".7" style="--d:1.008s"/><circle cx="43.58" cy="66.84" r=".7" style="--d:1.026s"/><circle cx="56.82" cy="66.61" r=".7" style="--d:1.044s"/><circle cx="40.07" cy="77.34" r=".7" style="--d:1.062s"/><circle cx="61.19" cy="77.0" r=".7" style="--d:1.080s"/><circle cx="50.64" cy="73.71" r=".7" style="--d:1.098s"/><circle cx="50.7" cy="80.91" r=".7" style="--d:1.116s"/><circle cx="50.66" cy="76.69" r=".7" style="--d:1.134s"/><circle cx="50.68" cy="76.74" r=".7" style="--d:1.152s"/></g></svg><span class="o2-guia-l a">Altura de los ojos</span><span class="o2-guia-l b">Expresión neutra</span></div>
         <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="r2">Atrás</button><button class="btn btn-light" type="button" data-ir="frente">Estoy listo <span aria-hidden="true">→</span></button></div>
       </section>
 
@@ -122,10 +132,10 @@
       <!-- 2.5 -->
       <section class="o2" data-o="perfil-como" data-etapa="Tus fotos">
         <h2 class="onb2-h">Ahora, tu perfil.</h2>
-        <p class="onb2-sub">Gira hasta que ya no se vea tu otra ceja. Que se vean tu oreja y tu mandíbula.</p>
+        <p class="onb2-sub">Gira hasta que ya no se vea tu otra ceja. Que se vean tu oreja y tu mandíbula. Igual a 2 metros y a la altura de tus ojos.</p>
         <div class="o2-cmp">
-          <figure class="no"><picture><source srcset="/assets/img/onb/perfil-no.webp" type="image/webp"><img src="/assets/img/onb/perfil-no.jpg" alt="Perfil girado de más: se ve la otra ceja" width="600" height="750" decoding="async"></picture><figcaption><b>Así no</b><span>Se ve tu otra ceja</span><em>↓ No se puede medir el perfil</em></figcaption></figure>
-          <figure class="si"><picture><source srcset="/assets/img/onb/perfil-si.webp" type="image/webp"><img src="/assets/img/onb/perfil-si.jpg" alt="Perfil completo con la oreja y la mandíbula visibles" width="600" height="750" decoding="async"></picture><figcaption><b>Así sí</b><span>Perfil completo</span><em>↑ Oreja y mandíbula visibles</em></figcaption></figure>
+          <figure class="no"><picture><source srcset="/assets/img/onb/perfil-no.webp" type="image/webp"><img src="/assets/img/onb/perfil-no.jpg" alt="Perfil girado de menos: se ven las dos cejas" width="600" height="750" decoding="async"></picture><figcaption><b>Así no</b><span>Se ve tu otra ceja</span></figcaption></figure>
+          <figure class="si"><picture><source srcset="/assets/img/onb/perfil-si.webp" type="image/webp"><img src="/assets/img/onb/perfil-si.jpg" alt="Perfil completo con la oreja y la mandíbula visibles" width="600" height="750" decoding="async"></picture><svg class="o2-ov" viewBox="0 0 100 125.0" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline class="o2-ov-perfil" points="36.5,15.0 35.67,16.0 35.5,17.0 35.0,18.0 35.0,19.0 35.17,20.0 34.83,21.0 34.5,22.0 35.83,23.0 37.5,24.0 37.33,25.0 36.67,26.0 36.17,27.0 35.5,28.0 35.17,29.0 34.67,30.0 34.33,31.0 34.0,32.0 33.67,33.0 33.17,34.0 32.67,35.0 32.0,36.0 31.83,37.0 31.83,38.0 31.5,39.0 31.17,40.0 31.83,41.0 32.0,42.0 32.0,43.0 31.33,44.0 30.67,45.0 29.67,46.0 28.67,47.0 28.0,48.0 27.17,49.0 26.33,50.0 25.67,51.0 25.0,52.0 24.5,53.0 24.0,54.0 24.0,55.0 24.5,56.0 25.17,57.0 28.0,58.0 28.33,59.0 28.33,60.0 28.17,61.0 27.83,62.0 27.5,63.0 27.67,64.0 28.5,65.0 28.5,66.0 28.17,67.0 28.17,68.0 28.83,69.0 29.5,70.0 30.0,71.0 30.0,72.0 29.67,73.0 29.5,74.0 29.5,75.0 29.33,76.0 29.67,77.0 30.33,78.0 31.17,79.0 33.67,80.0 39.17,81.0 42.83,82.0 43.67,83.0 44.17,84.0 44.67,85.0 45.33,86.0 46.0,87.0 47.0,88.0 47.5,89.0 48.0,90.0 48.5,91.0 48.83,92.0 48.67,93.0 47.33,94.0 45.83,95.0 44.67,96.0 43.5,97.0" pathLength="1"/></svg><figcaption><b>Así sí</b><span>Perfil completo</span></figcaption></figure>
         </div>
         <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="frente">Atrás</button><button class="btn btn-light" type="button" data-ir="perfil">Entendido <span aria-hidden="true">→</span></button></div>
       </section>
@@ -250,7 +260,7 @@
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/assets/js/config.js?v=1797541434"></script>
-<script src="/assets/js/app.js?v=1797541434"></script>
+<script src="/assets/js/app.js?v=1797560000"></script>
 
 </body>
 </html>

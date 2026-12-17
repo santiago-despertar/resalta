@@ -661,6 +661,7 @@
       const sec = document.querySelector(`.o2[data-o="${o}"]`); if (!sec) return;
       $$(".o2").forEach(s => s.classList.toggle("on", s === sec));
       $$(".onb2-vid video").forEach(v => { if (sec.contains(v)) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); });
+      if (o === "r1" && sim && sim._demo) sim._demo();
       const dv = sec.querySelector(".o2-dist video");
       if (dv && !dv._sync) { dv._sync = 1; const box = dv.parentElement; const tick = () => { box.classList.toggle("lejos", dv.currentTime > 1.25); if (!dv.paused) requestAnimationFrame(tick); }; dv.addEventListener("play", () => requestAnimationFrame(tick)); }
       const sig = sec.nextElementSibling; if (sig) sig.querySelectorAll(".onb2-vid video").forEach(v => { if (v.preload === "none") { v.preload = "auto"; v.load(); } });
@@ -712,7 +713,31 @@
       order = data;
     }
 
-    // 2.1: the distance slider shows how a close camera bends the face
+    // 2.1 distance simulator: the face, the phone and the distance follow the slider (FaceIQ-style)
+    const sim = $("#o2Sim");
+    if (sim) {
+      const r = $("#o2SimR"), ia = sim.querySelector(".o2-sim-foto .a"), ib = sim.querySelector(".o2-sim-foto .b"), N = 4;
+      const fr = i => `/assets/img/onb/dist${i}.webp`;
+      for (let i = 0; i <= N; i++) { const im = new Image(); im.src = fr(i); }
+      const pinta = v => {
+        const f = v * N, i0 = Math.min(N - 1, Math.floor(f)), k = f - i0;
+        if (ia.dataset.i != i0) { ia.src = fr(i0); ia.dataset.i = i0; }
+        if (ib.dataset.i != i0 + 1) { ib.src = fr(i0 + 1); ib.dataset.i = i0 + 1; }
+        ib.style.opacity = k;
+        const x = 80 + v * 200, cm = Math.round(30 + v * 170);
+        $("#o2SimCel").setAttribute("transform", `translate(${x} 0)`);
+        ["#o2SimF1", "#o2SimF2"].forEach(s => $(s).setAttribute("x1", x - 6));
+        const m = $("#o2SimM"); m.setAttribute("x1", 56); m.setAttribute("x2", x - 8);
+        const d = $("#o2SimD"); d.setAttribute("x", (56 + x - 8) / 2); d.textContent = cm < 100 ? cm + " cm" : (cm / 100).toFixed(1).replace(".0", "") + " m";
+        sim.classList.toggle("bien", v > 0.85); sim.classList.toggle("medio", v > 0.4 && v <= 0.85);
+        $("#o2SimTag").textContent = v > 0.85 ? "Así sí" : v > 0.4 ? "Casi" : "Así no";
+      };
+      r.addEventListener("input", () => { sim._toco = 1; pinta(r.value / 100); });
+      pinta(0);
+      // a short demo the first time the rule shows, then it is theirs to drag
+      sim._demo = () => { if (sim._hecho) return; sim._hecho = 1; const t0 = performance.now(); const paso = now => { if (sim._toco) return; const u = Math.min(1, (now - t0 - 700) / 1800); if (u > 0) { const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; r.value = e * 100; pinta(e); } if (u < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); };
+    }
+    // 2.1 (old): the distance slider shows how a close camera bends the face
     const dr = $("#o2DistR");
     if (dr) dr.addEventListener("input", () => { const v = +dr.value; $("#o2Dist").style.setProperty("--k", v / 10); $("#o2DistN").textContent = v + " / 10"; });
 
