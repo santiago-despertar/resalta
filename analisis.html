@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/site.css?v=1797480000">
+<link rel="stylesheet" href="/assets/css/site.css?v=1797536357">
 <script>try{var _q=new URLSearchParams(location.search),_u={};["utm_source","utm_medium","utm_campaign","utm_content"].forEach(function(k){if(_q.get(k))_u[k]=_q.get(k).slice(0,80)});if(!_u.utm_source&&_q.get("fbclid")){_u.utm_source="facebook";_u.utm_medium=_u.utm_medium||"paid"}if(!_u.utm_source&&_q.get("gclid")){_u.utm_source="google";_u.utm_medium=_u.utm_medium||"cpc"}if(!_u.utm_source&&_q.get("ttclid")){_u.utm_source="tiktok";_u.utm_medium=_u.utm_medium||"paid"}if(_u.utm_source||_u.utm_campaign)sessionStorage.setItem("rs_utm",JSON.stringify(_u))}catch(e){}</script>
 <script>try{var _p=location.pathname;if(/\.html$/.test(_p))history.replaceState(null,"",((/\/index\.html$/.test(_p)?_p.slice(0,-10):_p.slice(0,-5))||"/")+location.search+location.hash)}catch(e){}</script>
 <script>try{var _d=document.documentElement;if(document.fonts&&document.fonts.load){_d.classList.add("fload");var _ok=function(){_d.classList.remove("fload")};Promise.all([document.fonts.load("300 40px Inter"),document.fonts.load("400 16px Inter"),document.fonts.load("600 16px Inter")]).then(_ok,_ok);setTimeout(_ok,900)}}catch(e){}</script>
@@ -122,6 +122,7 @@
         <p class="onb2-sub">Cara relajada, boca cerrada, cabello detrás de las orejas.</p>
         <label class="onb2-drop" id="o2DropFrente"><input type="file" accept="image/*" aria-label="Foto de frente"><span class="onb2-drop-in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>Foto de frente</b><small>Toca para subir o arrastra tu foto</small></span></label>
         <label class="btn btn-ghost-w btn-block onb2-cam"><input type="file" accept="image/*" capture="environment" aria-label="Tomar foto de frente">Tomar foto con mi cámara</label>
+        <p class="hint onb2-desk">¿Estás en computadora? Toma la foto con tu celular y súbela aquí, o abre resalta.co/analisis en tu celular.</p>
         <div class="msg" id="o2FrenteMsg"></div>
         <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="r3">Atrás</button><button class="btn btn-light" type="button" id="o2FrenteOk" disabled>Continuar <span aria-hidden="true">→</span></button></div>
       </section>
@@ -143,20 +144,21 @@
         <p class="onb2-sub">De cualquier lado, con la cabeza derecha.</p>
         <label class="onb2-drop" id="o2DropPerfil"><input type="file" accept="image/*" aria-label="Foto de perfil"><span class="onb2-drop-in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>Foto de perfil</b><small>Toca para subir o arrastra tu foto</small></span></label>
         <label class="btn btn-ghost-w btn-block onb2-cam"><input type="file" accept="image/*" capture="environment" aria-label="Tomar foto de perfil">Tomar foto con mi cámara</label>
+        <p class="hint onb2-desk">¿Estás en computadora? Toma la foto con tu celular y súbela aquí, o abre resalta.co/analisis en tu celular.</p>
         <div class="msg" id="o2PerfilMsg"></div>
         <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="perfil-como">Atrás</button><button class="btn btn-light" type="button" id="o2Medir" disabled>Medir mi cara <span aria-hidden="true">→</span></button></div>
       </section>
 
       <!-- Bloques 3 y 4: una pregunta por pantalla -->
       <section class="o2" data-o="preguntas">
-        <span class="onb2-chip" id="o2Chip"><i></i><span>Midiendo tu cara…</span></span>
+        <span class="onb2-chip" id="o2Chip"><i></i><span>Midiendo tu cara</span><b class="onb2-dots" aria-hidden="true"></b></span>
         <form id="o2Form" novalidate>
           <div class="o2q" data-k="sexo" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Eres hombre o mujer?</h2><p class="onb2-sub">Las proporciones ideales cambian entre hombres y mujeres.</p>
             <div class="onb2-ops" data-name="sexo"><button type="button" data-v="hombre">Hombre</button><button type="button" data-v="mujer">Mujer</button></div></div>
           <div class="o2q" data-k="edad" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Cuántos años tienes?</h2><p class="onb2-sub">Ajustamos las referencias a tu edad real.</p>
             <input class="onb2-in" name="edad" type="number" inputmode="numeric" min="1" max="99" placeholder="Edad"></div>
           <div class="o2q" data-k="ubicacion" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Dónde vives?</h2><p class="onb2-sub">Lo que se considera atractivo cambia según la región.</p>
-            <select class="onb2-in" name="pais"><option value="" disabled selected>País</option><option>México</option><option>Colombia</option><option>Argentina</option><option>Chile</option><option>Perú</option><option>España</option><option>Estados Unidos</option><option>Otro</option></select>
+            <div class="onb2-pais"><input class="onb2-in" id="o2PaisTxt" type="text" autocomplete="off" placeholder="Escribe tu país" aria-label="País" role="combobox" aria-expanded="false" aria-controls="o2PaisLista"><input type="hidden" name="pais"><ul class="onb2-pais-l" id="o2PaisLista" role="listbox" hidden></ul></div>
             <input class="onb2-in" name="ciudad" type="text" maxlength="60" autocomplete="address-level2" placeholder="Ciudad">
             <button class="onb2-detect" type="button" id="o2Detect">→ Detectar mi ubicación</button></div>
           <div class="o2q" data-k="frecuencia" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Qué tanto piensas en tu apariencia?</h2>
@@ -174,8 +176,8 @@
           <div class="o2q" data-k="plazo" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Para cuándo quieres resultados?</h2>
             <div class="onb2-ops" data-name="plazo"><button type="button">3 meses</button><button type="button">6 a 12 meses</button><button type="button">1 a 2 años</button><button type="button">Sin prisa</button></div></div>
           <div class="o2q" data-k="molestia" data-etapa="Mientras medimos tu cara"><h2 class="onb2-h">¿Algo que te moleste en especial?</h2><p class="onb2-sub">Elige todas las que quieras.</p>
-            <div class="onb2-ops multi dos" data-name="molestia"><button type="button">Ojos</button><button type="button">Nariz</button><button type="button">Mandíbula y mentón</button><button type="button">Piel</button><button type="button">Cabello</button><button type="button">Cejas y barba</button><button type="button">Dientes y sonrisa</button><button type="button">Nada en especial</button></div></div>
-          <div class="o2q" data-k="notas" data-etapa="Tu análisis está listo"><h2 class="onb2-h">¿Algo más que debamos saber?</h2><p class="onb2-sub">Opcional. Por ejemplo: tengo acné, me corté el pelo hace poco, me quiero dejar barba.</p>
+            <div class="onb2-ops multi dos" data-name="molestia"><button type="button">Ojos y ojeras</button><button type="button">Nariz</button><button type="button">Mandíbula y mentón</button><button type="button">Peso o cara hinchada</button><button type="button">Pérdida de cabello o entradas</button><button type="button">Acné y manchas</button><button type="button">Arrugas y líneas de expresión</button><button type="button">Cejas y barba</button><button type="button">Dientes y sonrisa</button><button type="button">Nada en especial</button></div></div>
+          <div class="o2q" data-k="notas" data-etapa="Tu análisis está listo"><h2 class="onb2-h">¿Algo más que debamos saber?</h2><p class="onb2-sub">Opcional. Por ejemplo: tengo acné, se me está cayendo el pelo, quiero bajar de peso.</p>
             <textarea class="onb2-in" name="notas" maxlength="600" placeholder="Escribe aquí"></textarea></div>
         </form>
         <div class="msg" id="o2QMsg"></div>
@@ -258,7 +260,7 @@
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/assets/js/config.js?v=1795732641"></script>
-<script src="/assets/js/app.js?v=1797535916"></script>
+<script src="/assets/js/app.js?v=1797536357"></script>
 
 </body>
 </html>

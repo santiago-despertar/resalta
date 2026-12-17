@@ -46,7 +46,7 @@ function puntajes(r, b2) {
 
 function itemsPorPilar(r, b2) {
   const out = { armonia: [], angularidad: [], dimorfismo: [], rasgos: [] };
-  if (b2) for (const m of [...(b2.frente || []), ...(b2.perfil || [])]) if (m.puntaje != null) out.armonia.push({ ...m, pilar: "armonia", tipo: "medida" });
+  if (b2) for (const [vista, ms] of [["frente", b2.frente || []], ["perfil", b2.perfil || []]]) for (const m of ms) if (m.puntaje != null) out.armonia.push({ vista, ...m, pilar: "armonia", tipo: "medida" });
   for (const g of r.grupos || []) for (const x of g.items || []) if (out[g.pilar] && typeof x.puntaje === "number") out[g.pilar].push({ ...x, grupo: g.titulo, pilar: g.pilar, tipo: "rasgo" });
   return out;
 }
@@ -164,8 +164,11 @@ function mejorar() {
   $("#p2Mej").innerHTML = `<div class="p2-h"><h3>Lo que puedes mejorar</h3></div>${tabs("mej", k, PIL)}
     <div class="p2-list">${ver.length ? ver.map((x, i) => {
       const s = sev(x.puntaje), resta = -((10 - x.puntaje) / n), ps = pasosPara(x);
-      return `<details class="p2-row"${i === 0 ? " open" : ""}><summary><span class="p2-sev ${s}">${SEV_T[s].toUpperCase()}</span><span class="p2-row-n">${esc(x.defecto || x.nombre)}</span><span class="p2-row-v rojo">${f2(resta)}</span><i class="p2-chev">⌄</i></summary>
-        <div class="p2-row-b">${detalleTxt(x)}
+      // A profile measurement almost off the scale is more often the photo (head tilted, hair or a hand in front)
+      // than the face, so it says "revisar" instead of "severo" and asks for another photo.
+      const dudosa = x.tipo === "medida" && x.vista === "perfil" && x.puntaje < 2;
+      return `<details class="p2-row"${i === 0 ? " open" : ""}><summary><span class="p2-sev ${dudosa ? "moderado" : s}">${dudosa ? "REVISAR" : SEV_T[s].toUpperCase()}</span><span class="p2-row-n">${esc(x.defecto || x.nombre)}</span><span class="p2-row-v rojo">${f2(resta)}</span><i class="p2-chev">⌄</i></summary>
+        <div class="p2-row-b">${detalleTxt(x)}${dudosa ? `<p class="hint">Esta medida salió muy lejos de lo normal. Puede ser la foto: confírmala con otra foto de perfil, con la cabeza derecha y sin nada enfrente de la cara.</p>` : ""}
           <div class="p2-mej">
             <div class="p2-mini"><small>TE RESTA</small><b class="rojo">${f2(resta)}</b><span class="hint"> pts de ${esc(PIL.find(q => q[0] === k)[1].toLowerCase())}</span></div>
             <div class="p2-mini"><small>${x.tipo === "medida" ? "MEDIDA AFECTADA" : "RASGO"}</small><p class="p2-mini-r"><span>${esc(x.tipo === "medida" ? x.nombre : x.nombre)}</span><span class="${color(x.puntaje)}">${f1(x.puntaje)}</span></p><button type="button" class="p2-link" data-ver="${esc(x.pilar)}|${esc(x.id || x.nombre)}">Ver en mi cara →</button></div>

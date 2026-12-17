@@ -2951,3 +2951,21 @@ details[open]>summary .p2-chev{transform:rotate(180deg)}
 @media (min-width:901px) and (max-width:1180px){.p2-an{grid-template-columns:minmax(0,300px) minmax(0,1fr)}.p2-med summary{grid-template-columns:minmax(0,1.3fr) minmax(70px,.8fr) 48px 12px;gap:10px}}
 .p2-an-foto figcaption{position:static;background:#1d2228}.p2-an-foto .p2-cv{aspect-ratio:4/5}
 .p2-an-foto figcaption{padding:16px 18px!important}.p2-an-foto .p2-marca{display:none}
+
+/* A6: "Midiendo tu cara..." live: green, pulsing dot, dots that fill in */
+.onb2-chip:not(.listo){color:#34e07a;border-color:rgba(52,224,122,.45)}
+.onb2-chip:not(.listo) i{background:#34e07a;box-shadow:0 0 0 0 rgba(52,224,122,.6);animation:o2vivo 1.4s ease-out infinite}
+@keyframes o2vivo{0%{box-shadow:0 0 0 0 rgba(52,224,122,.6)}100%{box-shadow:0 0 0 8px rgba(52,224,122,0)}}
+.onb2-dots{display:inline-block;width:1.2em;text-align:left;font-weight:400}
+.onb2-chip:not(.listo) .onb2-dots::after{content:"";animation:o2puntos 1.2s steps(4,end) infinite}
+.onb2-chip.listo .onb2-dots{display:none}
+@keyframes o2puntos{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+@media (prefers-reduced-motion:reduce){.onb2-chip:not(.listo) i{animation:none}.onb2-chip:not(.listo) .onb2-dots::after{animation:none;content:"..."}}
+/* A5: on a computer the camera button opens the webcam (a selfie), so it is hidden and a note says what to do */
+.onb2-desk{display:none;margin:8px 0 0;text-align:center}
+@media (hover:hover) and (pointer:fine){.onb2-cam{display:none!important}.onb2-desk{display:block}}
+/* A8: country field with suggestions */
+.onb2-pais{position:relative}
+.onb2-pais-l{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;margin:0;padding:6px;list-style:none;max-height:240px;overflow:auto;background:#fff;color:#16191D;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.onb2-pais-l li{padding:10px 12px;border-radius:10px;cursor:pointer}
+.onb2-pais-l li[aria-selected="true"],.onb2-pais-l li:hover{background:#EEF1F4}

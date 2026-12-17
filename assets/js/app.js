@@ -139,6 +139,14 @@
   // answers are known, every price on the page switches to that person's level. The server charges the same table.
   const TXT_PRECIO = { MXN: n => "$" + n.toLocaleString("en-US"), USD: n => "US$" + n.toLocaleString("en-US"), EUR: n => n.toLocaleString("es-ES", { useGrouping: "always" }) + " €",
     COP: n => "$" + n.toLocaleString("es-CO"), CLP: n => "$" + n.toLocaleString("es-CL"), PEN: n => "S/ " + n.toLocaleString("en-US") };
+  // test accounts (table "testers") are charged $10 MXN for everything, so that is the price they are shown
+  let ES_TESTER = false;
+  function preciosPrueba() {
+    if (!ES_TESTER) return;
+    C.PRICES = { soft: "$10", hard: "$10" }; C.UPSELL = Object.assign(C.UPSELL || {}, { now: "$10" });
+    $$("[data-price]").forEach(e => { if (e.textContent !== "Incluido") e.textContent = "$10"; });
+    $$("[data-upsell-now]").forEach(e => { e.textContent = "$10"; });
+  }
   function fijarNivel(a, orderId) {
     const N = C.NIVELES || {}, tabla = N[moneda] || N.MXN; if (!tabla || !C.nivelPrecio) return;
     // the price test: in pesos, the order id decides between fixed prices and the levels (same rule as the server)
@@ -152,6 +160,7 @@
     });
     $$("[data-upsell-was]").forEach(e => { e.textContent = C.UPSELL.was; });
     $$("[data-upsell-now]").forEach(e => { e.textContent = conCodigo(C.UPSELL.now); });
+    preciosPrueba();
   }
   const header = $(".site-header");
   // the nav glass changes when what's behind it changes: on the home page, when the hero photo ends under it
@@ -815,10 +824,16 @@
           } else resp[name] = b.dataset.v;
           $$("button", box).forEach(x => x.classList.toggle("on", multi ? resp[name].includes(x.dataset.v) : resp[name] === x.dataset.v));
           clearMsg($("#o2QMsg"));
-          if (!multi) setTimeout(() => { if (qs[qi] && qs[qi].contains(box)) qSig(); }, 220);
+          botonQ(); // the choice stays marked; they move on with "Continuar"
         });
       });
     });
+    // "Continuar" stays off until a choice is made on option questions (typed answers are checked on click)
+    function botonQ() {
+      const q = qs[qi], box = q && q.querySelector(".onb2-ops"), b = $("#o2QSig");
+      if (!box) { b.disabled = false; return; }
+      const v = resp[box.dataset.name]; b.disabled = !v || (Array.isArray(v) && !v.length);
+    }
     function qMostrar(n) {
       qi = Math.max(0, Math.min(qs.length - 1, n));
       qs.forEach((q, k) => q.classList.toggle("on", k === qi));
@@ -826,6 +841,7 @@
       cabecera(q.dataset.etapa, "preguntas");
       $("#o2QSig").innerHTML = qi === qs.length - 1 ? 'Ver mi resultado <span aria-hidden="true">→</span>' : 'Continuar <span aria-hidden="true">→</span>';
       if (qi === qs.length - 1) chip(true);
+      botonQ();
       const inp = q.querySelector("input,textarea,select"); if (inp && matchMedia("(pointer:fine)").matches) setTimeout(() => inp.focus({ preventScroll: true }), 60);
       clearMsg($("#o2QMsg"));
     }
@@ -838,7 +854,7 @@
         resp.edad = v; return true;
       }
       if (k === "ubicacion") {
-        if (!qf.pais.value) return msg(m, "Elige tu país."), false;
+        if (!qf.pais.value) return msg(m, paisTxt && paisTxt.value.trim() ? "Elige tu país de la lista." : "Escribe tu país."), false;
         resp.pais = qf.pais.value; resp.ciudad = qf.ciudad.value.trim().slice(0, 60); return true;
       }
       if (k === "notas") { resp.notas = qf.notas.value.trim(); return true; }
@@ -865,6 +881,41 @@
       order = null; user = null;
     }
 
+    // Country: type it and pick from every country (in Spanish), without needing accents or capitals
+    const PAIS_N = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]/g, "").trim();
+    const PAISES_TODOS = (() => {
+      const out = [], A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      let dn = null; try { dn = new Intl.DisplayNames(["es"], { type: "region" }); } catch (e) {}
+      if (dn) for (const a of A) for (const b of A) { const c = a + b; let n = ""; try { n = dn.of(c); } catch (e) {} if (n && n !== c && !/desconocid|unknown/i.test(n) && !["EU", "EZ", "UN", "QO", "XA", "XB", "ZZ"].includes(c)) out.push({ c, n }); }
+      if (!out.length) ["México", "Colombia", "Argentina", "Chile", "Perú", "España", "Estados Unidos"].forEach(n => out.push({ c: "", n }));
+      return out;
+    })();
+    const PAIS_ALIAS = { usa: "US", eeuu: "US", "ee uu": "US", "estados unidos de america": "US", us: "US", uk: "GB", "reino unido": "GB", inglaterra: "GB", mexico: "MX", mex: "MX" };
+    const paisTxt = $("#o2PaisTxt"), paisLista = $("#o2PaisLista");
+    let paisOps = [], paisSel = -1;
+    const paisFijar = n => { qf.pais.value = n; paisTxt.value = n; paisLista.hidden = true; paisTxt.setAttribute("aria-expanded", "false"); clearMsg($("#o2QMsg")); };
+    const paisPintar = () => {
+      paisLista.innerHTML = paisOps.map((p, i) => `<li role="option" data-i="${i}" aria-selected="${i === paisSel}">${p.n.replace(/[<>&]/g, "")}</li>`).join("");
+      paisLista.hidden = !paisOps.length; paisTxt.setAttribute("aria-expanded", String(!!paisOps.length));
+    };
+    if (paisTxt) {
+      paisTxt.addEventListener("input", () => {
+        qf.pais.value = ""; const t = PAIS_N(paisTxt.value);
+        if (!t) { paisOps = []; paisPintar(); return; }
+        const alias = PAIS_ALIAS[t] && PAISES_TODOS.find(p => p.c === PAIS_ALIAS[t]);
+        paisOps = [...(alias ? [alias] : []), ...PAISES_TODOS.filter(p => p !== alias && PAIS_N(p.n).startsWith(t)), ...PAISES_TODOS.filter(p => p !== alias && !PAIS_N(p.n).startsWith(t) && PAIS_N(p.n).includes(t))].slice(0, 8);
+        paisSel = paisOps.length ? 0 : -1; paisPintar();
+      });
+      paisTxt.addEventListener("keydown", e => {
+        if (paisLista.hidden) return;
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); paisSel = (paisSel + (e.key === "ArrowDown" ? 1 : -1) + paisOps.length) % paisOps.length; paisPintar(); }
+        else if (e.key === "Enter" && paisSel >= 0) { e.preventDefault(); e.stopPropagation(); paisFijar(paisOps[paisSel].n); }
+        else if (e.key === "Escape") { paisLista.hidden = true; }
+      });
+      paisLista.addEventListener("mousedown", e => { const li = e.target.closest("li"); if (li) { e.preventDefault(); paisFijar(paisOps[+li.dataset.i].n); } });
+      paisTxt.addEventListener("blur", () => setTimeout(() => { paisLista.hidden = true; }, 120));
+    }
+
     // "Detectar mi ubicación": the browser's location, turned into a country and a city
     $("#o2Detect").addEventListener("click", () => {
       const m = $("#o2QMsg"), b = $("#o2Detect"); clearMsg(m);
@@ -873,9 +924,9 @@
       navigator.geolocation.getCurrentPosition(async p => {
         try {
           const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.coords.latitude}&longitude=${p.coords.longitude}&localityLanguage=es`).then(x => x.json());
-          const paises = [...qf.pais.options].map(o => o.textContent);
-          const pais = paises.find(x => x.toLowerCase() === String(r.countryName || "").toLowerCase()) || ({ MX: "México", CO: "Colombia", AR: "Argentina", CL: "Chile", PE: "Perú", ES: "España", US: "Estados Unidos" }[r.countryCode]) || "Otro";
-          qf.pais.value = pais; qf.ciudad.value = r.city || r.locality || "";
+          const hit = PAISES_TODOS.find(p => p.c && p.c === r.countryCode) || PAISES_TODOS.find(p => PAIS_N(p.n) === PAIS_N(r.countryName));
+          if (hit) paisFijar(hit.n);
+          qf.ciudad.value = r.city || r.locality || "";
         } catch (e) { msg(m, "No pudimos detectar tu ubicación. Escríbela, por favor."); }
         b.disabled = false; b.textContent = "→ Detectar mi ubicación";
       }, () => { b.disabled = false; b.textContent = "→ Detectar mi ubicación"; msg(m, "No pudimos detectar tu ubicación. Escríbela, por favor."); }, { timeout: 10000 });
@@ -1301,7 +1352,7 @@
 
   if (page === "panel") {
     tarjetaAcceso($("#acceso"));
-    const LABEL = { borrador: ["Sin pagar", ""], pagado: ["En análisis", "paid"], listo: ["Listo", "ready"] };
+    const LABEL = { borrador: ["Sin pagar", ""], pagado: ["En análisis", "paid"], listo: ["Listo", "ready"], reembolsado: ["Reembolsado", ""] };
     const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const fecha = d => new Date(d).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
     const pausa = ms => new Promise(r => setTimeout(r, ms));
@@ -1342,6 +1393,8 @@
       const { data: orders } = await sb.from("orders").select("id,status,tier,created_at,paid_at,medidas,answers").order("created_at", { ascending: false });
       todos = orders || [];
       { const ult = todos.find(o => o.answers); if (ult) fijarNivel(ult.answers, ult.id); } // upgrade offers in the panel use this order's price level
+      // test accounts are charged $10 MXN for everything (see create-checkout), so that is the price they see
+      sb.rpc("soy_tester").then(({ data }) => { ES_TESTER = data === true; preciosPrueba(); }, () => {});
       const conNombre = todos.find(o => o.answers && o.answers.nombre);
       if (conNombre) $("#who").textContent = conNombre.answers.nombre.split(" ")[0];
       const box = $("#orders");
@@ -1352,10 +1405,18 @@
         return;
       }
       box.innerHTML = "";
+      // each finished analysis shows its scores (general and the 4 pillars), so they can be told apart and compared
+      const notas = {};
+      try {
+        const listos = orders.filter(o => o.status === "pagado" || o.status === "listo").map(o => o.id);
+        if (listos.length) { const { data: rs } = await sb.from("reports").select("order_id,puntajes:data->puntajes").in("order_id", listos); (rs || []).forEach(r => { notas[r.order_id] = r.puntajes || {}; }); }
+      } catch (e) {}
+      const n1 = v => typeof v === "number" ? v.toFixed(1) : "–";
       for (const o of orders) {
         const [txt, cls] = LABEL[o.status] || [o.status, ""];
         const row = document.createElement("div"); row.className = "order"; row.dataset.order = o.id;
-        row.innerHTML = `<div><b>${esc((C.PLAN_NAMES || {})[o.tier] || "Análisis Resalta")}</b><div class="hint">${fecha(o.created_at)}</div></div><div style="display:flex;gap:10px;align-items:center"><span class="status ${cls}">${txt}</span></div>`;
+        const p = notas[o.id], pTxt = p && typeof p.general === "number" ? `<div class="hint mono" style="margin-top:2px"><b>${n1(p.general)}</b> · A ${n1(p.armonia)} · An ${n1(p.angularidad)} · D ${n1(p.dimorfismo)} · R ${n1(p.rasgos)}</div>` : "";
+        row.innerHTML = `<div><b>${esc((C.PLAN_NAMES || {})[o.tier] || "Análisis Resalta")}</b><div class="hint">${fecha(o.created_at)}</div>${pTxt}</div><div style="display:flex;gap:10px;align-items:center"><span class="status ${cls}">${txt}</span></div>`;
         const act = row.lastElementChild;
         if (o.status === "borrador") {
           act.insertAdjacentHTML("beforeend", o.medidas && o.medidas.beta2 ? `<a class="btn btn-ghost" style="height:40px" href="/panel?id=${esc(o.id)}">Ver</a>` : '<a class="btn btn-ghost" style="height:40px" href="/analisis">Continuar</a>');
@@ -2312,7 +2373,7 @@
 
       // Beta 2 panel (Figma 9.1 to 9.6): Resumen, Análisis and Plan are drawn from this same report
       try {
-        const m = await import("/assets/js/panel2.js?v=4");
+        const m = await import("/assets/js/panel2.js?v=5");
         await m.montar({ r, o, sb, user, irA, planNombre: (C.PLAN_NAMES || {})[o.tier] || "", fecha: fecha(o.paid_at || o.created_at), chatIncluido: chatIncluido(o),
           preguntar: q => { irA("chat"); if (chatIncluido(o)) setTimeout(() => { $("#chatIn").value = q; $("#chatIn").focus(); }, 60); },
           upgrade: async b => {
