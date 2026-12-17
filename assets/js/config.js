@@ -17,11 +17,11 @@ window.RESALTA = {
   // upgrade-order keep a copy: keep all three in sync). "normal" is the regular price shown on the public pages.
   NIVELES: {
     MXN: { fijo: [199, 499, 300], bajo: [199, 399, 149], medio: [699, 1299, 449], normal: [1499, 2999, 999], alto: [2499, 4999, 1699] },
-    USD: { bajo: [10, 20, 8], medio: [35, 69, 25], normal: [79, 159, 49], alto: [129, 259, 85] },
-    EUR: { bajo: [9, 19, 7], medio: [29, 59, 22], normal: [69, 139, 45], alto: [119, 239, 79] },
-    COP: { bajo: [35000, 69000, 25000], medio: [119000, 229000, 79000], normal: [259000, 519000, 169000], alto: [429000, 859000, 289000] },
-    CLP: { bajo: [10990, 21990, 7990], medio: [36990, 69990, 23990], normal: [79990, 159990, 49990], alto: [129990, 259990, 84990] },
-    PEN: { bajo: [39, 79, 29], medio: [129, 249, 85], normal: [279, 559, 189], alto: [459, 919, 309] }
+    USD: { fijo: [12, 29, 17], bajo: [10, 20, 8], medio: [35, 69, 25], normal: [79, 159, 49], alto: [129, 259, 85] },
+    EUR: { fijo: [10, 25, 15], bajo: [9, 19, 7], medio: [29, 59, 22], normal: [69, 139, 45], alto: [119, 239, 79] },
+    COP: { fijo: [35000, 85000, 50000], bajo: [35000, 69000, 25000], medio: [119000, 229000, 79000], normal: [259000, 519000, 169000], alto: [429000, 859000, 289000] },
+    CLP: { fijo: [10990, 26990, 15990], bajo: [10990, 21990, 7990], medio: [36990, 69990, 23990], normal: [79990, 159990, 49990], alto: [129990, 259990, 84990] },
+    PEN: { fijo: [39, 95, 56], bajo: [39, 79, 29], medio: [129, 249, 85], normal: [279, 559, 189], alto: [459, 919, 309] }
   },
   // Local prices, shown and charged in the visitor's currency. Rounded on purpose, not live exchange rates.
   // The amounts the server charges are in supabase/functions/_precios.ts (keep both in sync). MXN uses the Stripe prices above.
@@ -29,19 +29,19 @@ window.RESALTA = {
     MXN: { soft: "$199", hard: "$499", was: "$300", now: "$300", sub: "$349", n: { soft: 199, hard: 499 },
            proc: ["Menos de $10,000 MXN", "$10,000 a $30,000 MXN", "$30,000 a $80,000 MXN", "Más de $80,000 MXN"],
            dia: ["Menos de $500 MXN", "$500 a $2,000 MXN", "$2,000 a $5,000 MXN", "Más de $5,000 MXN"] },
-    USD: { soft: "US$79", hard: "US$159", was: "US$80", now: "US$49", sub: "US$19", n: { soft: 79, hard: 159 },
+    USD: { soft: "US$12", hard: "US$29", was: "US$17", now: "US$17", sub: "US$19", n: { soft: 12, hard: 29 },
            proc: ["Menos de US$500", "US$500 a US$1,500", "US$1,500 a US$4,000", "Más de US$4,000"],
            dia: ["Menos de US$25", "US$25 a US$100", "US$100 a US$250", "Más de US$250"] },
-    EUR: { soft: "69 €", hard: "139 €", was: "70 €", now: "45 €", sub: "16 €", n: { soft: 69, hard: 139 },
+    EUR: { soft: "10 €", hard: "25 €", was: "15 €", now: "15 €", sub: "16 €", n: { soft: 10, hard: 25 },
            proc: ["Menos de 500 €", "500 € a 1.500 €", "1.500 € a 4.000 €", "Más de 4.000 €"],
            dia: ["Menos de 25 €", "25 € a 100 €", "100 € a 250 €", "Más de 250 €"] },
-    COP: { soft: "$259.000", hard: "$519.000", was: "$260.000", now: "$169.000", sub: "$59.000", n: { soft: 259000, hard: 519000 },
+    COP: { soft: "$35.000", hard: "$85.000", was: "$50.000", now: "$50.000", sub: "$59.000", n: { soft: 35000, hard: 85000 },
            proc: ["Menos de $2.000.000 COP", "$2.000.000 a $6.000.000 COP", "$6.000.000 a $15.000.000 COP", "Más de $15.000.000 COP"],
            dia: ["Menos de $100.000 COP", "$100.000 a $400.000 COP", "$400.000 a $1.000.000 COP", "Más de $1.000.000 COP"] },
-    CLP: { soft: "$79.990", hard: "$159.990", was: "$80.000", now: "$49.990", sub: "$18.990", n: { soft: 79990, hard: 159990 },
+    CLP: { soft: "$10.990", hard: "$26.990", was: "$16.000", now: "$15.990", sub: "$18.990", n: { soft: 10990, hard: 26990 },
            proc: ["Menos de $500.000 CLP", "$500.000 a $1.500.000 CLP", "$1.500.000 a $4.000.000 CLP", "Más de $4.000.000 CLP"],
            dia: ["Menos de $25.000 CLP", "$25.000 a $100.000 CLP", "$100.000 a $250.000 CLP", "Más de $250.000 CLP"] },
-    PEN: { soft: "S/ 279", hard: "S/ 559", was: "S/ 280", now: "S/ 189", sub: "S/ 65", n: { soft: 279, hard: 559 },
+    PEN: { soft: "S/ 39", hard: "S/ 95", was: "S/ 56", now: "S/ 56", sub: "S/ 65", n: { soft: 39, hard: 95 },
            proc: ["Menos de S/ 2,000", "S/ 2,000 a S/ 5,000", "S/ 5,000 a S/ 15,000", "Más de S/ 15,000"],
            dia: ["Menos de S/ 100", "S/ 100 a S/ 350", "S/ 350 a S/ 900", "Más de S/ 900"] }
   }

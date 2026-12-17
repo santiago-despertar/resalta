@@ -22,8 +22,6 @@
     return MONEDAS.USD ? "USD" : "MXN";
   })();
   const LOCAL = MONEDAS[moneda];
-  // Pesos to another currency: the other currencies are priced against the old $1,499 MXN, so that stays the exchange anchor.
-  const PESOS_REF = 1499;
   // The price level of the visitor's order ({ nivel, soft, hard, up }), set by fijarNivel once their answers are known.
   let NIV = null;
   // An amount already in the visitor's currency, rounded and written the way that country writes it.
@@ -44,7 +42,7 @@
   ];
   const redondo = v => { if (v < 100) return Math.round(v); const p = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
   function valorSub() {
-    const f = LOCAL && LOCAL.n && MONEDAS.MXN ? LOCAL.n.soft / PESOS_REF : 1;
+    const f = LOCAL && LOCAL.n && MONEDAS.MXN ? LOCAL.n.soft / MONEDAS.MXN.n.soft : 1;
     const items = VALOR_SUB.map(([t, mxn]) => [t, mxn == null ? (precio("soft") || 0) : (moneda === "MXN" ? mxn : redondo(mxn * f))]);
     return { items, total: items.reduce((x, i) => x + i[1], 0) };
   }
@@ -151,8 +149,8 @@
   }
   function fijarNivel(a, orderId) {
     const N = C.NIVELES || {}, tabla = N[moneda] || N.MXN; if (!tabla || !C.nivelPrecio) return;
-    // the price test: in pesos, the order id decides between fixed prices and the levels (same rule as the server)
-    const nivel = orderId && moneda === "MXN" && C.varianteDe && C.varianteDe(orderId) === "fijo" ? "fijo" : C.nivelPrecio(a), t = tabla[nivel] || tabla.normal, txt = TXT_PRECIO[N[moneda] ? moneda : "MXN"];
+    // fixed prices for everyone, in every currency (same rule as the server)
+    const nivel = orderId && C.varianteDe && C.varianteDe(orderId) === "fijo" ? "fijo" : C.nivelPrecio(a), t = tabla[nivel] || tabla.normal, txt = TXT_PRECIO[N[moneda] ? moneda : "MXN"];
     NIV = { nivel, soft: t[0], hard: t[1], up: t[2] };
     C.PRICES = { soft: txt(t[0]), hard: txt(t[1]) };
     Object.assign(C.UPSELL || (C.UPSELL = {}), { was: txt(t[1] - t[0]), now: txt(t[2]) });
@@ -1166,7 +1164,7 @@
     const mx = n => "$" + Math.round(n || 0).toLocaleString("es-MX");
     // Pesos to the affiliate's currency, with the same ratio as the price table (so a sale shows what the buyer paid).
     const loc = (n, enPesos = true) => {
-      const f = enPesos && moneda !== "MXN" && LOCAL && LOCAL.n ? LOCAL.n.soft / PESOS_REF : 1;
+      const f = enPesos && moneda !== "MXN" && LOCAL && LOCAL.n ? LOCAL.n.soft / MONEDAS.MXN.n.soft : 1;
       return dinero((n || 0) * f);
     };
     // Same, for the big numbers: the currency code goes small so it never wraps on a phone.
