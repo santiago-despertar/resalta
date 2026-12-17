@@ -3197,3 +3197,43 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 .p2-mej2-tags{display:flex;gap:6px;flex:none;align-items:center}
 .p2-enplan{font-style:normal;font-size:11px;letter-spacing:.04em;padding:3px 8px;border-radius:999px;background:#e8e9fb;color:#4b4fc4}
 @media (max-width:720px){.p2-mej2{grid-template-columns:1fr;padding:6px 12px 18px}.p2-mej2-l{max-width:320px}}
+/* detailed phones */
+.o2-esc-f{display:flex;align-items:center;justify-content:center}
+.o2-ph-w{height:86%;aspect-ratio:104/212;filter:drop-shadow(0 18px 30px rgba(0,0,0,.35)) drop-shadow(0 2px 4px rgba(0,0,0,.25))}
+.o2-ph-w.gira{transform:perspective(600px) rotateY(-18deg) rotateZ(-4deg)}
+.o2-ph{width:100%;height:100%;display:block}
+.o2-esc svg.o2-ph{width:100%;overflow:visible}
+.o2-call{position:absolute;left:var(--x);top:var(--y);display:flex;align-items:center;gap:0}
+.o2-call i{display:block;width:44px;height:1px;background:linear-gradient(90deg,#5BE59A,rgba(91,229,154,.6));transform-origin:left;transform:scaleX(0);animation:o2Lin 9s var(--o-ease) infinite}
+.o2-call i::before{content:"";position:absolute;margin:-3px 0 0 -3px;width:7px;height:7px;border-radius:50%;background:#5BE59A;box-shadow:0 0 0 4px rgba(91,229,154,.2),0 0 12px #5BE59A}
+.o2-call span{font-size:12.5px;color:#fff;padding:5px 11px;border-radius:999px;background:rgba(18,24,30,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--g-line);white-space:nowrap;opacity:0;animation:o2Pill 9s var(--o-ease) infinite}
+.f2 .o2-call i,.f2 .o2-call span{animation-delay:3s}
+@keyframes o2Lin{0%,6%{transform:scaleX(0)}14%,33%{transform:scaleX(1)}}
+@keyframes o2Pill{0%,12%{opacity:0;transform:translateX(-4px)}18%,33%{opacity:1;transform:none}38%,100%{opacity:0}}
+.o2-esc-dist{width:94%;height:auto}
+.o2-esc-dist .cota text{fill:#fff;font:500 10.5px var(--font-mono);text-anchor:middle}
+.o2-esc-dist .cota path{fill:none;stroke-linecap:round}
+.o2-esc-dist .cono path{fill:none}
+.o2-esc{aspect-ratio:16/11;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.14),rgba(255,255,255,.03)),linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.12))}
+.o2-sim-dia .cel{transition:transform .05s linear}
+/* upload boxes: a ghost of the photo we expect, with its guide */
+.onb2-drop{aspect-ratio:4/5;overflow:hidden}
+.o2-gh{position:absolute;inset:0;pointer-events:none}
+.o2-gh img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05) brightness(1.1);opacity:.16;mix-blend-mode:screen}
+.o2-gh svg{position:absolute;inset:0;width:100%;height:100%}
+.o2-gh .gl{fill:none;stroke:#fff;stroke-opacity:.75;stroke-width:.45;stroke-dasharray:.012 .012;stroke-linecap:round}
+.o2-gh .gl2{stroke:#5BE59A;stroke-width:.35;stroke-opacity:.8;stroke-dasharray:1.5 1.5}
+.o2-gh .c{position:absolute;width:22px;height:22px;border:1.5px solid rgba(255,255,255,.8)}
+.o2-gh .tl{top:14px;left:14px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}.o2-gh .tr{top:14px;right:14px;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
+.o2-gh .bl{bottom:14px;left:14px;border-right:0;border-top:0;border-radius:0 0 0 8px}.o2-gh .br{bottom:14px;right:14px;border-left:0;border-top:0;border-radius:0 0 8px 0}
+.o2-gh::after{content:"";position:absolute;left:8%;right:8%;height:1.5px;top:12%;background:linear-gradient(90deg,transparent,#5BE59A,transparent);box-shadow:0 0 12px 2px rgba(91,229,154,.5);animation:o2Barre 3.2s var(--o-ease) infinite}
+@keyframes o2Barre{0%{top:12%;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:88%;opacity:0}}
+.onb2-drop-in{position:absolute;left:0;right:0;bottom:16px;justify-items:center;gap:8px}
+.onb2-drop-in svg{width:20px;height:20px;padding:9px}
+.onb2-drop-in small{font-size:12.5px;color:rgba(255,255,255,.8)}
+.onb2-drop.con-foto .o2-gh{display:none}
+.onb2-drop>img{z-index:1}
+@media (prefers-reduced-motion:reduce){.o2-gh::after,.o2-call i,.o2-call span{animation:none}.o2-call i{transform:none}.o2-call span{opacity:1}}
+.o2-ph-w.izq{margin-right:34%}
+.o2-esc svg.o2-ph text{font-family:-apple-system,"SF Pro Text",var(--font-sans);font-weight:500}
+.o2-esc svg.o2-ph text.b{font-weight:650}

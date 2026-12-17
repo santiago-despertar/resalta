@@ -726,9 +726,9 @@
         ib.style.opacity = k;
         const x = 80 + v * 200, cm = Math.round(30 + v * 170);
         $("#o2SimCel").setAttribute("transform", `translate(${x} 0)`);
-        ["#o2SimF1", "#o2SimF2"].forEach(s => $(s).setAttribute("x1", x - 6));
-        const m = $("#o2SimM"); m.setAttribute("x1", 56); m.setAttribute("x2", x - 8);
-        const d = $("#o2SimD"); d.setAttribute("x", (56 + x - 8) / 2); d.textContent = cm < 100 ? cm + " cm" : (cm / 100).toFixed(1).replace(".0", "") + " m";
+        ["#o2SimF1", "#o2SimF2"].forEach(s => $(s).setAttribute("x1", x - 4));
+        const m = $("#o2SimM"); m.setAttribute("x1", 36); m.setAttribute("x2", x);
+        const d = $("#o2SimD"); d.setAttribute("x", (36 + x) / 2); d.textContent = cm < 100 ? cm + " cm" : (cm / 100).toFixed(1).replace(".0", "") + " m";
         sim.classList.toggle("bien", v > 0.85); sim.classList.toggle("medio", v > 0.4 && v <= 0.85);
         $("#o2SimTag").textContent = v > 0.85 ? "Así sí" : v > 0.4 ? "Casi" : "Así no";
       };
@@ -753,10 +753,10 @@
       return new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
     }
     function pintarFoto(drop, blob) {
-      let img = drop.querySelector("img"); if (!img) { img = document.createElement("img"); drop.prepend(img); }
+      let img = drop.querySelector(":scope > img"); if (!img) { img = document.createElement("img"); drop.prepend(img); }
       img.src = URL.createObjectURL(blob); drop.classList.add("con-foto");
     }
-    function quitarFoto(drop) { const img = drop.querySelector("img"); if (img) img.remove(); drop.classList.remove("con-foto", "ok"); }
+    function quitarFoto(drop) { const img = drop.querySelector(":scope > img"); if (img) img.remove(); drop.classList.remove("con-foto", "ok"); }
     async function subir(key, blob) {
       const path = `${user.id}/${order.id}/${key}.jpg`;
       const { error } = await sb.storage.from("fotos").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
