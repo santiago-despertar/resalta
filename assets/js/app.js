@@ -1439,6 +1439,7 @@
       if (!user) { await toLogin("/cuenta?modo=entrar&next=/panel"); return; }
       if (!user.is_anonymous) await reclamarPendiente();
       $("#who").textContent = ((user.user_metadata && user.user_metadata.full_name) || String(user.email || "").split("@")[0]).split(" ")[0];
+      barraApp();
 
       const { data: lista } = await sb.from("orders").select("id,status,tier,origen,created_at,paid_at,medidas,answers").order("created_at", { ascending: false });
       todos = lista || [];
@@ -1459,6 +1460,7 @@
       sb.rpc("soy_tester").then(({ data }) => { ES_TESTER = data === true; preciosPrueba(); }, () => {});
       const conNombre = todos.find(o => o.answers && o.answers.nombre);
       if (conNombre) $("#who").textContent = conNombre.answers.nombre.split(" ")[0];
+      if ($("#appYo")) $("#appYo").textContent = ($("#who").textContent.trim().charAt(0) || "·").toUpperCase();
       const box = $("#orders");
       if (!orders || !orders.length) {
         // a brand-new account (Google or email) with nothing yet goes straight to the onboarding
@@ -1642,6 +1644,53 @@
     const completo = (r, o) => r && r.resumen && r.v === 2 && !(o.tier === "hard" && r.tier !== "hard");
 
     let abiertaO = null;
+    // Inside the account the marketing links make no sense: the top bar becomes the app's bar, like FaceIQ's
+    // dashboard. Logo to the panel, the sections of the analysis, the analysis you are looking at (switch from there),
+    // Nuevo análisis and your initial with Mi cuenta and Cerrar sesión.
+    const SECCIONES = [["inicio", "Resumen"], ["analisis", "Análisis"], ["plan", "Plan"], ["simular", "Simular"], ["chat", "Resalta GPT"]];
+    function barraApp() {
+      const h = $(".site-header"), nav = h && h.querySelector(".nav"); if (!nav || h.classList.contains("app")) return;
+      h.classList.add("app"); document.documentElement.classList.add("con-app");
+      const br = nav.querySelector(".brand"); if (br) { br.href = "/panel"; br.setAttribute("aria-label", "Resalta, tu cuenta"); }
+      const tabs = document.createElement("nav"); tabs.className = "app-tabs"; tabs.id = "appTabs"; tabs.setAttribute("aria-label", "Secciones de tu análisis");
+      tabs.innerHTML = SECCIONES.map(([t, n], i) => `<button type="button" data-t="${t}"${i ? "" : ' class="on"'}>${n}</button>`).join("");
+      tabs.onclick = e => { const b = e.target.closest("[data-t]"); if (b && !$("#reportArea").hidden) irA(b.dataset.t); };
+      const der = document.createElement("div"); der.className = "app-der";
+      der.innerHTML = `<div class="app-w"><button type="button" class="app-an" id="appAn" hidden aria-haspopup="true"></button><div class="app-m app-an-m" id="appAnM" hidden></div></div>
+        <a class="app-nuevo" href="/analisis"><span aria-hidden="true">＋</span><b>Nuevo análisis</b></a>
+        <div class="app-w"><button type="button" class="app-yo" id="appYo" aria-haspopup="true" aria-label="Tu cuenta"></button><div class="app-m app-yo-m" id="appYoM" hidden>
+          <button type="button" data-yo="cuenta">Mi cuenta y privacidad</button><a href="/soporte">Ayuda</a><button type="button" data-yo="salir">Cerrar sesión</button></div></div>`;
+      if (br) br.after(tabs); else nav.prepend(tabs);
+      nav.appendChild(der);
+      const menus = [["#appAn", "#appAnM"], ["#appYo", "#appYoM"]];
+      menus.forEach(([b, m]) => $(b).addEventListener("click", e => { e.stopPropagation(); const abrirM = $(m).hidden; menus.forEach(([, mm]) => { $(mm).hidden = true; }); $(m).hidden = !abrirM; }));
+      document.addEventListener("click", e => { if (!e.target.closest(".app-w")) menus.forEach(([, m]) => { $(m).hidden = true; }); });
+      $("#appYoM").addEventListener("click", e => {
+        const b = e.target.closest("[data-yo]"); if (!b) return; $("#appYoM").hidden = true;
+        if (b.dataset.yo === "salir") $("#logout").click();
+        else { const c = $("#privMsg") && $("#privMsg").closest(".card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      });
+      const ini = (($("#who") && $("#who").textContent) || "").trim().charAt(0).toUpperCase();
+      $("#appYo").textContent = ini && ini !== "…" ? ini : "·";
+    }
+    // the analysis you are looking at, as a pill with its photo and score; the menu lists the others
+    function pildoraAnalisis() {
+      const b = $("#appAn"), m = $("#appAnM"); if (!b) return;
+      const rows = $$("#orders .order"); if (!rows.length) { b.hidden = true; return; }
+      const act = rows.find(r => r.classList.contains("actual")) || rows[0];
+      const img = r => { const i = r.querySelector(".order-fotos img"); return i ? `<img src="${esc(i.src)}" alt="">` : '<i class="app-sin"></i>'; };
+      const nota = r => { const x = r.querySelector(".hint.mono b"); return x ? x.textContent : ""; };
+      b.hidden = false; b.innerHTML = `${img(act)}<b>${esc(nota(act) || "Tu análisis")}</b><span aria-hidden="true">⌄</span>`;
+      m.innerHTML = `<p class="app-m-t">Tus análisis</p>` + rows.map(r => `<button type="button" data-ord="${esc(r.dataset.order)}"${r === act ? ' class="on"' : ""}>${img(r)}<span><b>${esc(nota(r) || "Sin terminar")}</b><small>${esc((r.querySelector(".hint") || {}).textContent || "")}</small></span></button>`).join("")
+        + `<a class="app-m-nuevo" href="/analisis">＋ Nuevo análisis</a>`;
+      m.onclick = e => {
+        const x = e.target.closest("[data-ord]"); if (!x) return; m.hidden = true;
+        const r = rows.find(y => y.dataset.order === x.dataset.ord), go = r && r.querySelector(".btn-primary, a.btn");
+        if (go) go.click();
+      };
+      // the images may arrive after the list is drawn
+      if (!b.querySelector("img") && !pildoraAnalisis._otra) { pildoraAnalisis._otra = true; setTimeout(() => { pildoraAnalisis._otra = false; pildoraAnalisis(); }, 1500); }
+    }
     function plegarLista() {
       const box = $("#orders"), tg = $("#ordersTg"), rows = $$("#orders .order");
       if (!box || !tg) return;
@@ -1660,6 +1709,7 @@
       const bd = $("#p2Badge"); if (bd) { bd.textContent = (C.PLAN_NAMES || {})[o.tier] || ""; bd.hidden = !bd.textContent; }
       if ($("#ordersCard")) { $("#ordersCard").hidden = todos.length < 2; const l = $("#ordersCard .label"); if (l) l.textContent = "Tus análisis"; }
       $$("#orders .order").forEach(r => r.classList.toggle("actual", r.dataset.order === o.id)); plegarLista();
+      document.documentElement.classList.add("con-reporte"); pildoraAnalisis();
       $("#repDate").textContent = fecha(o.paid_at || o.created_at);
       clearMsg($("#repMsg"));
       if (scroll) $("#reportArea").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1798,6 +1848,7 @@
     let sim = null, actual = null;
     function irA(tab) {
       $$("#dashNav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      $$("#appTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
       $$("#repBody .dash-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
       // always land at the top of the section: on a phone the bar is far from the content it changes
       scrollTo({ top: $("#reportArea").getBoundingClientRect().top + scrollY - 84 });
