@@ -408,7 +408,7 @@ async function completarArmonia() {
     const sexo = (S.o.answers || {}).sexo || "hombre";
     const carga = async k => { const { data } = await S.sb.storage.from("fotos").createSignedUrl(`${S.user.id}/${S.o.id}/${k}.jpg`, 600); if (!data) throw new Error("sin_foto"); return new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = data.signedUrl; }); };
     const pfk = (S.o.medidas.perfil && S.o.medidas.perfil.foto) || "perfil_izq";
-    const [{ analizar }, { analizarPerfil, extrasFrente }, imgF] = await Promise.all([import("/assets/js/medidas.js?v=21"), import("/assets/js/perfil.js?v=21"), carga("frente")]);
+    const [{ analizar }, { analizarPerfil, extrasFrente }, imgF] = await Promise.all([import("/assets/js/medidas.js?v=21"), import("/assets/js/perfil.js?v=22"), carga("frente")]);
     const fr = await analizar(imgF, sexo);
     const ex = await extrasFrente(imgF, fr.puntos).catch(() => ({}));
     const f = A.medirFrente(fr.puntos, sexo, ex);
@@ -527,7 +527,7 @@ function cargarImg(v) {
 async function puntosPerfil() {
   if (S.b2 && S.b2.pp) return S.b2.pp;
   if (!S._pp) S._pp = (async () => {
-    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=21"), cargarImg("perfil")]);
+    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=22"), cargarImg("perfil")]);
     const p = await analizarPerfil(img, (S.o.answers || {}).sexo || "hombre");
     const pp = ppDe(p); if (S.b2) S.b2.pp = pp; return pp;
   })();
