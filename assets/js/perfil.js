@@ -355,11 +355,19 @@ export async function analizarPerfil(image, sexo) {
   // order sanity check: every point below the previous one and the nose tip in front
   const orden = [G, N, Prn, Sn, Ls, Li, B, Pog, Me];
   for (let i = 1; i < orden.length; i++) if (orden[i].y < orden[i - 1].y - 2) throw new Error("perfil_no_claro");
+  // The nose tip is the most forward point of a face seen from the side. If the chin or the lips come out
+  // further than the nose, the edge picked up something in front of the face (the hand and phone of a mirror
+  // selfie, another person) and every measure would be wrong: ask for another photo instead of keeping it.
+  const alto = Math.max(1, Me.y - Prn.y), adelante = q => d * (q.x - Prn.x);
+  if ([Ls, Li, B, Pog, Me].some(q => adelante(q) > 0.12 * alto)) throw new Error("perfil_objeto");
 
   // forehead: follow the bare skin up from the brow until the hair starts
   let yTr = yG; for (let y = yG; y >= 0 && frente[y] !== null; y--) { const c2 = at(Math.max(0, Math.min(mw - 1, frente[y] - d)), y); if (c2 === 3) yTr = y; else if (yG - y > 2 && c2 !== 3 && yTr - y > 3) break; }
   const Tr = yG - yTr > 0.3 * Lf ? P(yTr) : null;
   const out = medirPuntos({ G, N, Prn, Cm, Sn, Ls, Sto, Li, B, Pog, Me, C, Ne, Tr }, d, sexo);
+  // Last guard: when most measures land far outside the normal range at once, it is the photo, not the face.
+  const conValor = out.filter(x => x.valor != null);
+  if (conValor.length >= 8 && conValor.filter(x => x.estado === "fuera").length / conValor.length > 0.6) throw new Error("perfil_no_claro");
   const puntos = { G, N, Prn, Cm, Sn, Ls, Sto, Li, B, Pog, Me, C, Ne, Tr };
   const ps = Object.values(puntos).filter(Boolean);
   const xs = ps.map(p => p.x), ys = ps.map(p => p.y);
