@@ -3172,3 +3172,10 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 .onb .onb-title{font-weight:300;letter-spacing:-.035em;font-size:40px}
 .onb .su-h{font-weight:300;letter-spacing:-.03em;font-size:30px}
 @media (max-width:560px){.onb .panel{padding:22px 18px 18px;border-radius:24px}.onb .onb-title{font-size:34px}.onb .su-h{font-size:26px}}
+/* back to the first design: logo inside the card, Salir with arrow top-left, two-tone title, uppercase labels */
+.onb2-salir{left:20px;right:auto;top:18px}
+.onb2-logo{height:30px;margin:0 0 22px}
+.onb2-h1{font-size:46px;line-height:1.02;font-weight:300}
+.onb2-h1 span{color:rgba(255,255,255,.62)}
+.onb2-head .label{text-transform:uppercase;letter-spacing:.12em;font-size:11.5px;color:rgba(255,255,255,.74)}
+@media (max-width:560px){.onb2-h1{font-size:38px}.onb2-logo{height:26px;margin-bottom:18px}}
