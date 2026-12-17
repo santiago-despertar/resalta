@@ -3760,3 +3760,8 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
   .sm-pegado .sm-col figcaption{padding-top:4px}
   .sm-antes{height:26px;font-size:11px}
 }
+@media (max-width:980px){
+  .sm-vis{display:contents}
+  .sm-pegado{top:125px}
+  .sm{gap:12px}
+}
