@@ -1394,8 +1394,20 @@
       if (!user.is_anonymous) await reclamarPendiente();
       $("#who").textContent = ((user.user_metadata && user.user_metadata.full_name) || String(user.email || "").split("@")[0]).split(" ")[0];
 
-      const { data: orders } = await sb.from("orders").select("id,status,tier,created_at,paid_at,medidas,answers").order("created_at", { ascending: false });
-      todos = orders || [];
+      const { data: lista } = await sb.from("orders").select("id,status,tier,origen,created_at,paid_at,medidas,answers").order("created_at", { ascending: false });
+      todos = lista || [];
+      // An analysis whose photos were never measured is unfinished: it is not listed, and after 30 minutes
+      // (they left) it is deleted with its photos. They start a new one instead.
+      const incompleto = o => o.status === "borrador" && !o.medidas;
+      for (const o of todos.filter(incompleto)) if (Date.now() - new Date(o.created_at).getTime() > 30 * 60e3) fnCall("delete-photos", { accion: "pedido", order_id: o.id }).catch(() => {});
+      todos = todos.filter(o => !incompleto(o));
+      // The Plan Completo includes every new analysis: a finished one is unlocked at no cost (create-checkout checks it).
+      const conCompleto = todos.some(o => o.tier === "hard" && (o.status === "pagado" || o.status === "listo") && o.origen !== "suscripcion");
+      if (conCompleto) for (const o of todos.filter(o => o.status === "borrador")) {
+        try { const r = await fnCall("create-checkout", { order_id: o.id, tier: "hard", moneda }); if (r && r.incluido) Object.assign(o, { status: "pagado", tier: "hard", origen: "plan_completo", paid_at: new Date().toISOString() }); }
+        catch (e) { console.warn("incluido", e); }
+      }
+      const orders = todos;
       { const ult = todos.find(o => o.answers); if (ult) fijarNivel(ult.answers, ult.id); } // upgrade offers in the panel use this order's price level
       // test accounts are charged $10 MXN for everything (see create-checkout), so that is the price they see
       sb.rpc("soy_tester").then(({ data }) => { ES_TESTER = data === true; preciosPrueba(); }, () => {});
@@ -1424,7 +1436,7 @@
         const arm = o.medidas && o.medidas.beta2 && o.medidas.beta2.resumen && o.medidas.beta2.resumen.armonia;
         if (p && typeof arm === "number") { p = { ...p, armonia: arm }; const xs = [p.armonia, p.angularidad, p.dimorfismo, p.rasgos]; if (xs.every(v => typeof v === "number")) p.general = Math.round(xs.reduce((a, b) => a + b, 0) / 4 * 10) / 10; }
         const pTxt = p && typeof p.general === "number" ? `<div class="hint mono" style="margin-top:2px"><b>${n1(p.general)}</b> · A ${n1(p.armonia)} · An ${n1(p.angularidad)} · D ${n1(p.dimorfismo)} · R ${n1(p.rasgos)}</div>` : "";
-        row.innerHTML = `<div><b>${esc((C.PLAN_NAMES || {})[o.tier] || "Análisis Resalta")}</b><div class="hint">${fecha(o.created_at)}</div>${pTxt}</div><div style="display:flex;gap:10px;align-items:center"><span class="status ${cls}">${txt}</span></div>`;
+        row.innerHTML = `<div class="order-info"><div class="order-fotos"></div><div><b>${esc((C.PLAN_NAMES || {})[o.tier] || "Análisis Resalta")}</b><div class="hint">${fecha(o.created_at)}</div>${pTxt}</div></div><div style="display:flex;gap:10px;align-items:center"><span class="status ${cls}">${txt}</span></div>`;
         const act = row.lastElementChild;
         if (o.status === "borrador") {
           act.insertAdjacentHTML("beforeend", o.medidas && o.medidas.beta2 ? `<a class="btn btn-ghost" style="height:40px" href="/panel?id=${esc(o.id)}">Ver</a>` : '<a class="btn btn-ghost" style="height:40px" href="/analisis">Continuar</a>');
@@ -1447,7 +1459,19 @@
         }
         box.appendChild(row);
       }
-      const pagado = orders.find(o => o.status === "pagado" || o.status === "listo");
+      // the photos of each analysis (front and profile), small, next to its name
+      try {
+        const rutas = orders.flatMap(o => ["frente", "perfil_izq"].map(k => `${user.id}/${o.id}/${k}.jpg`));
+        sb.storage.from("fotos").createSignedUrls(rutas, 3600).then(({ data }) => {
+          (data || []).forEach((x, i) => {
+            if (!x || !x.signedUrl) return;
+            const id = rutas[i].split("/")[1], caja = box.querySelector(`.order[data-order="${id}"] .order-fotos`);
+            if (caja) caja.insertAdjacentHTML("beforeend", `<img src="${esc(x.signedUrl)}" alt="" loading="lazy">`);
+          });
+        }, () => {});
+      } catch (e) {}
+      const pagado = (qid0 => (qid0 && orders.find(o => o.id === qid0 && (o.status === "pagado" || o.status === "listo"))))(new URLSearchParams(location.search).get("id"))
+        || orders.find(o => o.status === "pagado" || o.status === "listo");
       // Beta 2: an unpaid analysis from the new onboarding opens as a preview (the one in ?id=, or the newest)
       const qid = new URLSearchParams(location.search).get("id");
       const esPrevia = o => o.status === "borrador" && o.medidas && o.medidas.beta2;

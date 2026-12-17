@@ -75,13 +75,24 @@ Deno.serve(async (req) => {
 
     const { order_id, tier: wanted, ref, moneda: m, fbp, fbc } = await req.json();
     const moneda = monedaDe(m);
-    const { data: order } = await supabase.from("orders").select("id,status,tier,photos_consent_at,afiliado_id,answers").eq("id", order_id).single();
+    const { data: order } = await supabase.from("orders").select("id,status,tier,photos_consent_at,afiliado_id,answers,medidas").eq("id", order_id).single();
     if (!order || order.status !== "borrador") return json({ error: "Pedido no válido" }, 400);
     const tier = (wanted ?? order.tier) === "hard" ? "hard" : "soft";
     if (!order.photos_consent_at) return json({ error: "Faltan fotos o consentimiento" }, 400);
 
     // Keep the stored plan in sync with what the customer picked on the payment step.
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    // The Plan Completo includes every new analysis (Matías, Dec 17 2026): someone who already bought it is never
+    // charged again. A finished analysis is unlocked here at no cost and the panel writes its report.
+    const { count: completos } = await admin.from("orders").select("id", { count: "exact", head: true })
+      .eq("user_id", user.id).eq("tier", "hard").in("status", ["pagado", "listo"]).or("origen.is.null,origen.neq.suscripcion");
+    if ((completos ?? 0) > 0) {
+      if (!order.medidas) return json({ error: "Termina de subir tus fotos" }, 400);
+      const { error } = await admin.from("orders").update({ status: "pagado", tier: "hard", origen: "plan_completo", amount_mxn: 0, paid_at: new Date().toISOString() })
+        .eq("id", order.id).eq("status", "borrador");
+      if (error) throw error;
+      return json({ incluido: true, url: `${Deno.env.get("SITE_URL") ?? "https://resalta.co"}/panel?id=${order.id}` });
+    }
     // The price depends on the answers saved with the order (age and budget), never on what the browser sends.
     const nivel = variante(order.id) === "fijo" ? "fijo" : nivelPrecio(order.answers);
     await admin.from("orders").update({ tier, nivel_precio: nivel }).eq("id", order.id).eq("status", "borrador");

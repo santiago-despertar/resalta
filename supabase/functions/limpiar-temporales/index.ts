@@ -1,5 +1,6 @@
 // Deletes temporary (anonymous, no email) users 7 days after their last unpaid analysis: their photos, their
-// drafts and the user itself. Unpaid analyses of users with an account: photos and draft after 60 days.
+// drafts and the user itself. Unpaid analyses of users with an account: photos and draft after 60 days, or after
+// 1 day if the photos were never measured (unfinished).
 // Rules decided by Matías on Dec 17 2026. Runs once a day from pg_cron.
 // Safe to call by anyone: it only ever deletes what temporales_para_borrar() and borradores_viejos() return.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
