@@ -1925,8 +1925,8 @@
     function ideas() {
       const ctx = P2 && P2.contextoChat(), qs = [...sugerencias()];
       if (ctx) {
-        ctx.problemas.filter(p => !/dudosa/.test(p.severidad)).slice(0, 6).forEach(p => qs.push(`¿Por qué tengo "${p.problema.toLowerCase()}"?`));
-        ctx.pasos.filter(p => p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 5).forEach(p => qs.push(`¿Cómo hago "${p.paso.replace(/\.$/, "").slice(0, 60)}"?`));
+        ctx.problemas.filter(p => !/dudosa/.test(p.severidad)).slice(0, 6).forEach(p => qs.push(`¿Cómo mejoro: ${p.problema.toLowerCase()}?`));
+        ctx.pasos.filter(p => p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 5).forEach(p => qs.push(p.hardmaxxing ? `¿Vale la pena: ${p.paso.replace(/\.$/, "").toLowerCase().slice(0, 55)}?` : `¿Cuánto me ayuda: ${p.paso.replace(/\.$/, "").toLowerCase().slice(0, 55)}?`));
       }
       const mezcla = [...IDEAS].sort(() => Math.random() - 0.5);
       return [...new Set([...qs, ...mezcla])];
