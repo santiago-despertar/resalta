@@ -1032,7 +1032,9 @@
       // Show the offer as soon as the order is paid; the follow-up status fills in when it arrives (most buyers don't have one yet).
       let st = {};
       const conUp = o.tier === "soft" && q.get("mejora") !== "1";
-      let conSub = true;
+      // The monthly follow-up is no longer sold, so the page after paying only offers the upgrade (if any).
+      let conSub = false;
+      if (!conUp) return;
 
       // Both offers come ticked; the person unticks what they don't want.
       // With the Plan Completo (bought now or before) the follow-up's first month is free.
