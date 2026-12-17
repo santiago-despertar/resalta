@@ -331,14 +331,13 @@ function pintarPlan() {
       ${tabs("plan", k, [["general", "General"], ...PIL])}
       <div class="p2-hmp">
         <div><small>HOY</small><b class="p2-num md ${color(hoy)}">${f1(hoy)}</b><small class="hint">${esc(topTxt(hoy, k).split(" · ")[0])}</small></div><span class="p2-flecha" aria-hidden="true">→</span>
-        <div><small>TU META</small><b class="p2-num md verde">${f1(meta)}</b>${meta != null && hoy != null && meta > hoy ? `<span class="p2-delta">+${(meta - hoy).toFixed(1)}</span>` : ""}<small class="hint">${hard ? "Con procedimientos" : "Sin procedimientos"}</small></div>
-        <div class="p2-sep"><small>⚡ POTENCIAL</small><b class="p2-num md">${f1(max)}</b><small class="hint">Lo máximo posible</small></div>
+        <div><small>⚡ TU POTENCIAL</small><b class="p2-num md verde">${f1(meta)}</b>${meta != null && hoy != null && meta > hoy ? `<span class="p2-delta">+${(meta - hoy).toFixed(1)}</span>` : ""}<small class="hint">${hard ? "Con procedimientos" : "Sin procedimientos"}</small></div>
       </div>
       <div class="p2-gen">
         <div class="p2-gen-l"><div class="p2-fotos">${["frente", "perfil"].map(v => `<figure class="p2-foto"><div class="p2-img" data-foto="${v}"></div><figcaption><span><b>${v.toUpperCase()}</b></span>${(k === "armonia" || k === "general") && rs[v] != null ? `<span class="mono">${f1(rs[v])}</span>` : ""}</figcaption></figure>`).join("")}</div></div>
-        <div class="p2-gen-r">${curvaSVG(k, [{ v: meta, t: `CON TU PLAN · ${f1(meta)} · ${topTxt(meta, k).split(" · ")[0]}`, c: "pot" }, { v: hoy, t: `HOY · ${f1(hoy)} · ${topTxt(hoy, k).split(" · ")[0]}`, c: "tu" }], [hoy, meta])}</div>
+        <div class="p2-gen-r">${curvaSVG(k, [{ v: meta, t: `TU POTENCIAL · ${f1(meta)} · ${topTxt(meta, k).split(" · ")[0]}`, c: "pot" }, { v: hoy, t: `HOY · ${f1(hoy)} · ${topTxt(hoy, k).split(" · ")[0]}`, c: "tu" }], [hoy, meta])}</div>
       </div>
-      <p class="p2-pie"><span>≡ ${activos.length} pasos</span>${avance != null ? `<span class="verde">◎ ${avance}% de lo que puedes mejorar</span>` : ""}</p>
+      <p class="p2-pie"><span>≡ ${activos.length} pasos</span></p>
     </section>
     <div class="p2-modo" role="tablist" aria-label="Tipo de plan">
       <button type="button" role="tab" aria-selected="${!hard}" class="${hard ? "" : "on"}" data-modo="soft"><b>Softmaxxing</b><small>Corte, barba, piel y estilo</small></button>

@@ -2446,7 +2446,7 @@
 
       // Beta 2 panel (Figma 9.1 to 9.6): Resumen, Análisis and Plan are drawn from this same report
       try {
-        const m = await import("/assets/js/panel2.js?v=8");
+        const m = await import("/assets/js/panel2.js?v=9");
         await m.montar({ r, o, sb, user, irA, planNombre: (C.PLAN_NAMES || {})[o.tier] || "", fecha: fecha(o.paid_at || o.created_at), chatIncluido: chatIncluido(o),
           preguntar: q => { irA("chat"); if (chatIncluido(o)) setTimeout(() => { $("#chatIn").value = q; $("#chatIn").focus(); }, 60); },
           upgrade: async b => {
