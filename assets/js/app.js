@@ -888,7 +888,8 @@
       let dn = null; try { dn = new Intl.DisplayNames(["es"], { type: "region" }); } catch (e) {}
       if (dn) for (const a of A) for (const b of A) { const c = a + b; let n = ""; try { n = dn.of(c); } catch (e) {} if (n && n !== c && !/desconocid|unknown/i.test(n) && !["EU", "EZ", "UN", "QO", "XA", "XB", "ZZ"].includes(c)) out.push({ c, n }); }
       if (!out.length) ["México", "Colombia", "Argentina", "Chile", "Perú", "España", "Estados Unidos"].forEach(n => out.push({ c: "", n }));
-      return out;
+      const vistos = new Set(); // some old codes share a name with today's country: keep one
+      return out.filter(p => !vistos.has(p.n) && vistos.add(p.n)).sort((a, b) => a.n.localeCompare(b.n, "es"));
     })();
     const PAIS_ALIAS = { usa: "US", eeuu: "US", "ee uu": "US", "estados unidos de america": "US", us: "US", uk: "GB", "reino unido": "GB", inglaterra: "GB", mexico: "MX", mex: "MX" };
     const paisTxt = $("#o2PaisTxt"), paisLista = $("#o2PaisLista");
@@ -1415,7 +1416,11 @@
       for (const o of orders) {
         const [txt, cls] = LABEL[o.status] || [o.status, ""];
         const row = document.createElement("div"); row.className = "order"; row.dataset.order = o.id;
-        const p = notas[o.id], pTxt = p && typeof p.general === "number" ? `<div class="hint mono" style="margin-top:2px"><b>${n1(p.general)}</b> · A ${n1(p.armonia)} · An ${n1(p.angularidad)} · D ${n1(p.dimorfismo)} · R ${n1(p.rasgos)}</div>` : "";
+        // harmony as the panel shows it (Matías's measurements) when the order has them, and the general redone with it
+        let p = notas[o.id];
+        const arm = o.medidas && o.medidas.beta2 && o.medidas.beta2.resumen && o.medidas.beta2.resumen.armonia;
+        if (p && typeof arm === "number") { p = { ...p, armonia: arm }; const xs = [p.armonia, p.angularidad, p.dimorfismo, p.rasgos]; if (xs.every(v => typeof v === "number")) p.general = Math.round(xs.reduce((a, b) => a + b, 0) / 4 * 10) / 10; }
+        const pTxt = p && typeof p.general === "number" ? `<div class="hint mono" style="margin-top:2px"><b>${n1(p.general)}</b> · A ${n1(p.armonia)} · An ${n1(p.angularidad)} · D ${n1(p.dimorfismo)} · R ${n1(p.rasgos)}</div>` : "";
         row.innerHTML = `<div><b>${esc((C.PLAN_NAMES || {})[o.tier] || "Análisis Resalta")}</b><div class="hint">${fecha(o.created_at)}</div>${pTxt}</div><div style="display:flex;gap:10px;align-items:center"><span class="status ${cls}">${txt}</span></div>`;
         const act = row.lastElementChild;
         if (o.status === "borrador") {
