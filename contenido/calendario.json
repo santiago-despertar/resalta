@@ -472,7 +472,7 @@
   "busquedas": 9900,
   "dificultad": 22,
   "slug": "corte-para-cara-redonda",
-  "estado": "pendiente",
+  "estado": "escrito",
   "tipo": "programática",
   "mercado_busquedas": "MX",
   "nota": "Cluster forma de cara. Abre con cómo identificar esa forma y lleva a la calificación gratis para medirla con foto."
@@ -486,7 +486,7 @@
   "busquedas": 18100,
   "dificultad": 18,
   "slug": "tipo-de-cejas",
-  "estado": "pendiente"
+  "estado": "escrito"
  },
  {
   "n": 43,
@@ -497,7 +497,7 @@
   "busquedas": 9900,
   "dificultad": 14,
   "slug": "tipo-de-labios",
-  "estado": "pendiente"
+  "estado": "escrito"
  },
  {
   "n": 44,
