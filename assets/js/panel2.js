@@ -391,10 +391,10 @@ function pintarPlan() {
   const ps = pasos().filter(enModo), activos = ps.filter(p => !p.fuera), H = hechos();
   const est = estilo();
   // progress: what they marked done in this mode (style tips and steps in Softmaxxing, procedures in Hardmaxxing)
-  const ids = hard ? activos.map(p => p.id) : [...est.flatMap(c => c.items.map(x => x.id)), ...activos.map(p => p.id)];
+  const ids = hard ? [] : [...est.flatMap(c => c.items.map(x => x.id)), ...activos.map(p => p.id)];
   const listos = ids.filter(id => H.has(id)).length;
   const X = t => `${Math.max(0, Math.min(10, t ?? 0)) * 10}%`;
-  const top = activos.filter(p => p.sube > 0 && !H.has(p.id)).sort((a, b) => b.sube - a.sube).slice(0, 3);
+  S._top = new Set(activos.filter(p => p.sube > 0 && (!hard || p.proc)).sort((a, b) => b.sube - a.sube).slice(0, 3).map(p => p.id));
   const resumen = `<section class="card p2-card p3-res">
       <div class="p2-h"><h3><span aria-hidden="true">↗</span> Tu plan</h3>${tabs("plan", k, [["general", "General"], ...PIL])}</div>
       <div class="p3-res-b">
@@ -410,21 +410,22 @@ function pintarPlan() {
       <button type="button" role="tab" aria-selected="${!hard}" class="${hard ? "" : "on"}" data-modo="soft"><b>Softmaxxing</b><small>Corte, barba, piel y estilo</small></button>
       <button type="button" role="tab" aria-selected="${hard}" class="${hard ? "on" : ""}" data-modo="hard"><b>Hardmaxxing</b><small>Rellenos, bótox y cirugías</small></button>
     </div>`;
-  const primero = top.length ? `<section class="p3-sec"><div class="p3-sec-h"><h2 class="p2-t">Empieza por aquí</h2><p class="hint">${hard ? "Los procedimientos que más te suben." : "Lo que más te sube, sin agujas ni cirugía."}</p></div>
-    <div class="p3-top">${top.map((p, i) => `<button type="button" class="card p3-top-c" data-abrir-paso="${esc(p.id)}"><span class="p3-top-n">${i + 1}</span><b>${esc(p.titulo)}</b><span class="p2-tipo ${p.tipo}">${TIPO[p.tipo]}</span><span class="verde mono">+${f2(p.sube)} pts</span></button>`).join("")}</div></section>` : "";
   const lista = (xs, id) => `<ol class="p2-tl" id="${id}">${xs.map((p, i) => pasoHTML(p, i, basico, !hard)).join("")}</ol>`;
   const nota = (S.avisosFoto || []).length && !hard ? `<p class="hint p2-nota">📷 ${esc(S.avisosFoto[0])}</p>` : "";
   const agregarBtn = ps.some(p => p.fuera) ? `<button type="button" class="btn btn-ghost p2-btn-s" data-agregar="1">+ Agregar pasos</button>` : "";
   let cuerpo;
   if (hard && basico) cuerpo = ventaInline("hard");
   else if (hard) {
-    const sin = activos.filter(p => p.tipo === "min_inv"), con = activos.filter(p => p.tipo === "cirugia");
-    cuerpo = activos.length ? `${primero}
+    // the procedures themselves; plan advice that only mentions one ("decide after the beard…") goes in its own short list
+    const procs = activos.filter(p => p.proc || !(activos.some(q => q.proc))), consejos = activos.filter(p => !procs.includes(p));
+    const sin = procs.filter(p => p.tipo === "min_inv"), con = procs.filter(p => p.tipo === "cirugia");
+    cuerpo = activos.length ? `
       ${sin.length ? `<section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Sin cirugía</h2><p class="hint">Rellenos, bótox y otros con aguja. Duran meses y se pueden ajustar.</p></div>${agregarBtn}</div>${lista(sin, "p2Tl")}</section>` : ""}
-      ${con.length ? `<section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Cirugía</h2><p class="hint">Cambios permanentes. Ve cada uno en tu cara antes de decidir.</p></div>${sin.length ? "" : agregarBtn}</div>${lista(con, "p2Tl2")}</section>` : ""}`
+      ${con.length ? `<section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Cirugía</h2><p class="hint">Cambios permanentes. Ve cada uno en tu cara antes de decidir.</p></div>${sin.length ? "" : agregarBtn}</div>${lista(con, "p2Tl2")}</section>` : ""}
+      ${consejos.length ? `<section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Antes de decidir</h2><p class="hint">Lo que tu reporte aconseja antes de cualquier procedimiento.</p></div></div><div class="card p3-cons">${consejos.map(p => `<p><span aria-hidden="true">→</span>${esc(p.titulo)}</p>`).join("")}</div></section>` : ""}`
       : `<p class="hint p2-nota">Tu reporte no sugiere procedimientos para tu cara. Lo que más te conviene está en Softmaxxing.</p>${agregarBtn}`;
   } else {
-    cuerpo = `${primero}${estiloHTML(est, H)}
+    cuerpo = `${estiloHTML(est, H)}
       <section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Tus pasos</h2><p class="hint">Primero lo sencillo. Márcalos cuando los hagas y arrástralos para cambiar el orden.</p></div>${agregarBtn}</div>
       ${nota}${activos.length ? lista(activos, "p2Tl") : `<p class="hint p2-nota">Todos tus pasos están fuera de tu plan. Usa Agregar pasos para regresarlos.</p>`}
       ${basico ? ventaInline("plan") : ""}</section>`;
@@ -458,7 +459,7 @@ function estiloHTML(est, H) {
   const col = S.r.color || {}, pal = Array.isArray(col.paleta) ? col.paleta : [], ev = Array.isArray(col.evitar) ? col.evitar : [];
   if (!est.length && !pal.length) return "";
   const sw = xs => xs.map(c => `<span class="p2-sw" title="${esc(c.nombre)}"><i style="background:${/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : "#ccc"}"></i>${esc(c.nombre)}</span>`).join("");
-  const corto = t => { const x = t.split(/[.:;(]/)[0].trim(); return x.length > 70 ? x.slice(0, 68).trim() + "…" : x; };
+  const corto = t => { const x = t.split(/\.\s|;\s/)[0].trim(); return x.length > 80 ? x.slice(0, 78).trim() + "…" : x; };
   return `<section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Tu estilo</h2><p class="hint">Lo que le va a tu cara. Toca cada uno para ver el detalle.</p></div></div>
     <div class="card p3-est">${est.map(c => {
       const n = c.items.filter(x => H.has(x.id)).length, abre = S.abiertos["est_" + c.id];
@@ -471,8 +472,8 @@ function estiloHTML(est, H) {
 function pasoHTML(p, i, basico, chk) {
   const bloqueado = basico && i >= 2, hecho = chk && hechos().has(p.id);
   return `<li class="p2-step ${bloqueado ? "borroso" : ""}${hecho ? " hecho" : ""}" draggable="${bloqueado ? "false" : "true"}" data-paso="${esc(p.id)}">${chk && !bloqueado ? `<button type="button" class="p3-box p3-box-n" data-hecho="${esc(p.id)}" aria-pressed="${hecho}" aria-label="Marcar como hecho"><span>${i + 1}</span></button>` : `<span class="p2-n">${i + 1}</span>`}
-    <details class="card"${i === 0 && !bloqueado ? "" : ""}><summary><div class="p2-step-t"><b>${esc(p.titulo)}</b><span class="p2-tipo ${p.tipo}">${TIPO[p.tipo]}</span>${p.sube > 0 ? `<span class="p2-imp mono" title="${esc(Object.entries(p.porPilar || {}).map(([k, v]) => `${(PIL.find(q => q[0] === k) || [k, k])[1]} +${f2(v)}`).join(" · "))}">+${f2(p.sube)} pts</span>` : ""}</div>
-      <p class="hint">${esc(p.proc ? p.texto : p.fase)}</p>${bloqueado ? "" : `<span class="p2-acc"><button type="button" class="p2-x" data-quitar="${esc(p.id)}" aria-label="Quitar este paso">×</button></span>`}<span class="p2-mas-s">Más ⌄</span></summary>
+    <details class="card"${i === 0 && !bloqueado ? "" : ""}><summary><div class="p2-step-t"><b>${esc(p.titulo)}</b><span class="p2-tipo ${p.tipo}">${TIPO[p.tipo]}</span>${S._top && S._top.has(p.id) ? `<span class="p3-mas">★ De lo que más te sube</span>` : ""}${p.sube > 0 ? `<span class="p2-imp mono" title="${esc(Object.entries(p.porPilar || {}).map(([k, v]) => `${(PIL.find(q => q[0] === k) || [k, k])[1]} +${f2(v)}`).join(" · "))}">+${f2(p.sube)} pts</span>` : ""}</div>
+      <p class="hint">${esc(p.proc ? p.texto : p.fase)}</p>${p.proc && S.o.tier === "hard" ? `<button type="button" class="p3-ver" data-ir="simular" data-sim="${esc(p.titulo)}">◐ Verlo en mi cara</button>` : ""}${bloqueado ? "" : `<span class="p2-acc"><button type="button" class="p2-x" data-quitar="${esc(p.id)}" aria-label="Quitar este paso">×</button></span>`}<span class="p2-mas-s">Más ⌄</span></summary>
       <div class="p2-step-b">${p.proc ? `<p class="hint"><b>Antes de decidir.</b> ${esc(p.considerar)}</p>` : `<p class="hint">${esc(p.texto)}</p>`}
         ${(() => { const zs = zonasDe(`${p.titulo} ${p.texto}`), corr = Object.values(S.items).flat().filter(x => x.puntaje < 7 && zonasDe(`${x.nombre} ${x.defecto || ""} ${x.grupo || ""}`).some(z => zs.includes(z))).slice(0, 4); return corr.length ? `<p class="label p2-sub">Lo que corrige</p><p class="p2-corr">${corr.map(x => `<span>✓ ${esc(x.defecto || x.nombre)}</span>`).join("")}</p>` : ""; })()}
         <div class="p2-step-a">${S.o.tier === "hard" ? `<button type="button" class="btn btn-primary p2-btn-s" data-ir="simular" data-sim="${esc(p.titulo)}">◐ Verlo en mi cara</button>` : ""}<button type="button" class="btn btn-ghost p2-btn-s" data-preguntar="Cuéntame más sobre este paso de mi plan: ${esc(p.titulo)}">✦ Pregúntale a Resalta GPT</button></div>
@@ -602,7 +603,7 @@ document.addEventListener("click", async e => {
   const ir = t.closest("[data-ir]");
   if (ir && t.closest("#p2Res,#p2An,#p2Plan")) {
     // "Verlo en mi cara" opens the simulator with that treatment already applied
-    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=40").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
+    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=41").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
     S.irA(ir.dataset.ir); return;
   }
 });

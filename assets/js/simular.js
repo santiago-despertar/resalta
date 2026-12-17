@@ -579,7 +579,8 @@ export async function iniciar(datos) {
 // a plan step's "Verlo en mi cara" leaves the treatment's name here
 function pendiente() {
   const p = window.rsSimPedido; if (!p || !V.frente) return; window.rsSimPedido = null;
-  const i = TRAT.findIndex(t => t[5].test(p)); if (i < 0) return;
+  const i = TRAT.findIndex(t => t[5].test(p));
+  if (i < 0) { const n = $("#smNota"); if (n) { n.textContent = `“${p}” no cambia la forma de la cara, así que no se puede simular aquí. Prueba otro tratamiento o mueve cada zona.`; n.hidden = false; } return; }
   activos.clear(); activos.add(i); aplicarTratamientos();
   const el = $(`#smTrat [data-t="${i}"]`); if (el) el.scrollIntoView({ block: "nearest" });
 }
