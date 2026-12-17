@@ -3751,3 +3751,12 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .sm-paso{display:inline-flex;align-items:center;gap:2px;background:#f4f6f8;border-radius:999px;padding:2px}
 .sm-a .sm-paso button{width:24px;height:24px;background:#fff;font-size:15px}
 .sm-paso em{min-width:58px;text-align:center}
+/* on a phone the photos stay in view while the controls scroll under them */
+.sm-pegado{display:flex;flex-direction:column;gap:12px}
+@media (max-width:980px){
+  .sm-pegado{position:sticky;top:76px;z-index:5;background:var(--sm-fondo,#fff);padding:6px 0 8px;margin:0 -2px;gap:8px}
+  .sm-pegado .sm-stage{max-height:31vh;aspect-ratio:auto!important}
+  .sm-pegado .sm-stage canvas{height:31vh;width:auto;max-width:100%;margin:0 auto;object-fit:contain}
+  .sm-pegado .sm-col figcaption{padding-top:4px}
+  .sm-antes{height:26px;font-size:11px}
+}
