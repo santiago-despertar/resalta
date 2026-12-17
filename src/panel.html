@@ -261,7 +261,13 @@
                     <button type="button" data-rg-modo="roast"><b>Roast</b><small>Brutal pero chistoso</small></button>
                   </div>
                 </div>
-                <button type="button" class="rg-pill rg-nuevo" id="rgNuevo" aria-label="Nueva conversación">✎ Nueva</button>
+                <div class="rg-der">
+                  <div class="rg-modo-w">
+                    <button type="button" class="rg-pill" id="rgHistBtn" aria-haspopup="true" aria-expanded="false">🕘 Historial</button>
+                    <div class="rg-menu rg-hist" id="rgHist" hidden></div>
+                  </div>
+                  <button type="button" class="rg-pill rg-nuevo" id="rgNuevo" aria-label="Nueva conversación">✎ Nuevo chat</button>
+                </div>
               </div>
               <div class="rg-vacio" id="rgVacio"><h3 id="rgTitulo">¿Listo para resaltar?</h3></div>
               <div class="chat-log" id="chatLog" aria-live="polite"></div>

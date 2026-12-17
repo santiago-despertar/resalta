@@ -3539,3 +3539,13 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 .o2-ov-perfil{stroke-dasharray:none;animation:o2Apar2 4.5s .5s var(--o-ease) infinite}
 @keyframes o2Apar2{0%{opacity:0}20%,80%{opacity:1}100%{opacity:0}}
 .o2-gh img,.o2-gh svg{top:-9%;bottom:auto;height:100%}
+
+/* Resalta GPT: history of conversations */
+.rg-der{display:flex;gap:8px;align-items:center}
+.rg-hist{left:auto;right:0;width:300px;max-height:360px;overflow-y:auto}
+.rg-hist-i{display:flex;align-items:center;border-radius:10px}
+.rg-hist-i:hover,.rg-hist-i.on{background:var(--mist)}
+.rg-hist-i button[data-conv]{flex:1;min-width:0}
+.rg-hist-i button[data-conv] b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.rg-hist-x{flex:none;width:28px;height:28px;padding:0 !important;align-items:center !important;justify-content:center;opacity:.4}
+.rg-hist-x:hover{opacity:1}

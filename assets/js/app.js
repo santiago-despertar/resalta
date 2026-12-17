@@ -1823,7 +1823,7 @@
       if (serie.length > 1) comparar(serie);
     }
     // ---- Resalta GPT: the chat about the customer's own results
-    let chatDe = null, chatOcupado = false, P2 = null;
+    let chatDe = null, chatOcupado = false, P2 = null, chatConv = null;
     // the assistant may answer with **bold**, "- " lists and short "### " titles: show those, escape everything else
     const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^#{1,4} (.+)$/gm, "<b class=\"rg-h\">$1</b>")
       .replace(/^\s*[-*•] (.+)$/gm, "<li>$1</li>").replace(/(<li>[\s\S]*?<\/li>)(?!\s*<li>)/g, "<ul>$1</ul>").replace(/<\/li>\s*<li>/g, "</li><li>")
@@ -1928,9 +1928,32 @@
       sugerencias().forEach(q => { const b = document.createElement("button"); b.type = "button"; b.className = "sim-pre"; b.textContent = q; b.onclick = () => preguntar(q); box.appendChild(b); });
     }
 
-    function histChat(id) {
-      if (!chatHist[id]) chatHist[id] = fnCall("chat", { order_id: id, accion: "historial" }).then(r => r.mensajes || []).catch(() => { delete chatHist[id]; return null; });
-      return chatHist[id];
+    // one conversation of this analysis (the newest when conv is null); several are kept, like FaceGPT
+    function histChat(id, conv) {
+      const k = id + "|" + (conv || "");
+      if (!chatHist[k]) chatHist[k] = fnCall("chat", { order_id: id, accion: "historial", conv }).then(r => r).catch(() => { delete chatHist[k]; return null; });
+      return chatHist[k];
+    }
+    async function cargarConv(id, conv) {
+      $("#chatLog").innerHTML = ""; vacio(false); $("#chatForm").classList.add("cargando");
+      const ld = document.createElement("div"); ld.className = "chat-load"; ld.setAttribute("aria-label", "Cargando tu conversación"); ld.innerHTML = "<i></i><i></i><i></i>";
+      $("#chatLog").appendChild(ld);
+      const r = await histChat(id, conv);
+      if (chatDe !== id) return null;
+      ld.remove(); $("#chatForm").classList.remove("cargando");
+      const mensajes = r ? r.mensajes || [] : [];
+      chatConv = r ? r.conv : conv;
+      mensajes.forEach((m, i, all) => burbuja(m.texto, m.rol === "user" ? "yo" : "re", i === all.length - 1, m.creado));
+      vacio(!mensajes.length);
+      return r;
+    }
+    async function pintarHistorial() {
+      const box = $("#rgHist"); box.innerHTML = '<p class="hint" style="padding:10px">Cargando…</p>';
+      let lista = [];
+      try { lista = (await fnCall("chat", { order_id: abierto, accion: "conversaciones" })).conversaciones || []; } catch (e) {}
+      if (!lista.length) { box.innerHTML = '<p class="hint" style="padding:10px">Todavía no tienes conversaciones.</p>'; return; }
+      const f = d => new Date(d).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+      box.innerHTML = lista.map(c => `<div class="rg-hist-i${c.conv === chatConv ? " on" : ""}"><button type="button" data-conv="${esc(c.conv)}"><b>${esc(c.titulo || "Conversación")}</b><small>${f(c.ultimo)} · ${Math.ceil(c.mensajes / 2)} ${Math.ceil(c.mensajes / 2) === 1 ? "pregunta" : "preguntas"}</small></button><button type="button" class="rg-hist-x" data-borrar-conv="${esc(c.conv)}" aria-label="Borrar esta conversación">×</button></div>`).join("");
     }
     // The chat is part of the Plan Completo. Esencial orders paid before it moved there keep it.
     const CHAT_DESDE = new Date("2026-11-17T06:00:00Z");
@@ -1951,16 +1974,10 @@
         };
         return;
       }
-      // hide the first screen until we know there is no earlier conversation, so it never flashes
-      vacio(false); $("#chatForm").classList.add("cargando");
-      const ld = document.createElement("div"); ld.className = "chat-load"; ld.setAttribute("aria-label", "Cargando tu conversación"); ld.innerHTML = "<i></i><i></i><i></i>";
-      $("#chatLog").appendChild(ld);
-      const mensajes = await histChat(id);
-      if (chatDe !== id) return;
-      ld.remove(); $("#chatForm").classList.remove("cargando");
-      (mensajes || []).forEach((m, i, all) => burbuja(m.texto, m.rol === "user" ? "yo" : "re", i === all.length - 1, m.creado));
-      vacio(!(mensajes || []).length);
-      if (!mensajes) chatDe = null; // failed to load: try again next time the tab opens
+      // the newest conversation opens; the first screen stays hidden until we know there is none, so it never flashes
+      chatConv = null;
+      const r = await cargarConv(id, null);
+      if (!r && chatDe === id) chatDe = null; // failed to load: try again next time the tab opens
     }
     async function preguntar(texto) {
       texto = (texto || "").trim(); if (!texto || chatOcupado || !abierto) return;
@@ -1968,9 +1985,10 @@
       burbuja(texto, "yo"); $("#chatIn").value = ""; $("#chatIn").style.height = "";
       const espera = burbuja("", "re pensando");
       try {
-        const r = await fnCall("chat", { order_id: abierto, mensaje: texto, modo: modoChat(), contexto: P2 ? P2.contextoChat() : null });
+        const r = await fnCall("chat", { order_id: abierto, conv: chatConv, mensaje: texto, modo: modoChat(), contexto: P2 ? P2.contextoChat() : null });
         espera.classList.remove("pensando"); poner(espera, r.respuesta, "re", true);
-        delete chatHist[abierto];
+        if (r.conv) chatConv = r.conv;
+        Object.keys(chatHist).forEach(k => { if (k.startsWith(abierto + "|")) delete chatHist[k]; });
       } catch (e) {
         espera.classList.remove("pensando");
         espera.textContent = /l[ií]mite/i.test(e.message) || e.message === "limite" ? "Llegaste al límite de preguntas por hoy. Mañana puedes seguir." : "No pude responder ahorita. Inténtalo de nuevo en un momento.";
@@ -1989,12 +2007,30 @@
         document.addEventListener("keydown", e => { if (e.key === "Escape") abrirM(false); });
         pintarModo();
       }
-      if ($("#rgNuevo")) $("#rgNuevo").addEventListener("click", async () => {
-        if (chatOcupado || !abierto || !$("#chatLog .chat-m")) return;
-        if (!(await confirmar({ titulo: "¿Empezar una conversación nueva?", texto: "Se borra esta conversación. Resalta GPT sigue conociendo tus medidas y tu plan.", boton: "Sí, empezar de nuevo" }))) return;
-        try { await fnCall("chat", { order_id: abierto, accion: "borrar" }); } catch (e) {}
-        delete chatHist[abierto]; $("#chatLog").innerHTML = ""; vacio(true);
+      // a new chat keeps the others in Historial (like FaceGPT); it starts empty and gets its id with the first answer
+      if ($("#rgNuevo")) $("#rgNuevo").addEventListener("click", () => {
+        if (chatOcupado || !abierto) return;
+        chatConv = null; $("#chatLog").innerHTML = ""; vacio(true); $("#chatIn").focus();
       });
+      if ($("#rgHistBtn")) {
+        const h = $("#rgHist"), abrirH = si => { h.hidden = !si; $("#rgHistBtn").setAttribute("aria-expanded", String(si)); if (si) pintarHistorial(); };
+        $("#rgHistBtn").addEventListener("click", e => { e.stopPropagation(); abrirH(h.hidden); });
+        document.addEventListener("click", e => { if (!h.hidden && !e.target.closest("#rgHist,#rgHistBtn")) abrirH(false); });
+        h.addEventListener("click", async e => {
+          const x = e.target.closest("[data-borrar-conv]");
+          if (x) {
+            e.stopPropagation();
+            if (!(await confirmar({ titulo: "¿Borrar esta conversación?", texto: "Se borra solo esta conversación. Las demás se quedan.", boton: "Sí, borrar" }))) return;
+            const cv = x.dataset.borrarConv;
+            try { await fnCall("chat", { order_id: abierto, accion: "borrar", conv: cv }); } catch (er) {}
+            Object.keys(chatHist).forEach(k => { if (k.startsWith(abierto + "|")) delete chatHist[k]; });
+            if (cv === chatConv) { chatConv = null; $("#chatLog").innerHTML = ""; vacio(true); }
+            pintarHistorial(); return;
+          }
+          const b = e.target.closest("[data-conv]"); if (!b || chatOcupado) return;
+          abrirH(false); await cargarConv(abierto, b.dataset.conv);
+        });
+      }
     }
 
     // ---- body: nutrition and training plan, body photos and weight, month by month (subscribers)

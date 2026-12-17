@@ -96,14 +96,35 @@ Deno.serve(async (req) => {
     const { data: order } = await supabase.from("orders").select("id,tier,answers,medidas,status,paid_at").eq("id", orderId).maybeSingle();
     if (!order || !["pagado", "listo"].includes(order.status)) return json({ error: "Pedido no válido" }, 400);
 
-    if (body.accion === "historial") {
-      const { data } = await admin.from("chat").select("rol,texto,creado").eq("order_id", orderId).eq("user_id", user.id).order("id", { ascending: true }).limit(60);
-      return json({ mensajes: data ?? [] });
+    // Several conversations per analysis (like FaceGPT): every message carries the id of its conversation.
+    const conv = /^[0-9a-f-]{36}$/i.test(String(body.conv || "")) ? String(body.conv) : null;
+
+    // the list of their conversations, newest first, each titled with its first question
+    if (body.accion === "conversaciones") {
+      const { data } = await admin.from("chat").select("conv,rol,texto,creado").eq("order_id", orderId).eq("user_id", user.id).order("id", { ascending: true }).limit(1000);
+      const m = new Map<string, Obj>();
+      for (const x of data ?? []) {
+        const c = m.get(x.conv) ?? { conv: x.conv, titulo: "", ultimo: x.creado, mensajes: 0 };
+        if (!c.titulo && x.rol === "user") c.titulo = String(x.texto).slice(0, 70);
+        c.ultimo = x.creado; c.mensajes++; m.set(x.conv, c);
+      }
+      return json({ conversaciones: [...m.values()].sort((a, b) => String(b.ultimo).localeCompare(String(a.ultimo))) });
     }
 
-    // "Nueva conversación": the conversation is deleted; the chat keeps knowing their results
+    // one conversation (the newest when none is named)
+    if (body.accion === "historial") {
+      let cv = conv;
+      if (!cv) { const { data: u } = await admin.from("chat").select("conv").eq("order_id", orderId).eq("user_id", user.id).order("id", { ascending: false }).limit(1).maybeSingle(); cv = u?.conv ?? null; }
+      if (!cv) return json({ conv: null, mensajes: [] });
+      const { data } = await admin.from("chat").select("rol,texto,creado").eq("order_id", orderId).eq("user_id", user.id).eq("conv", cv).order("id", { ascending: true }).limit(80);
+      return json({ conv: cv, mensajes: data ?? [] });
+    }
+
+    // delete one conversation (or all of this analysis when none is named)
     if (body.accion === "borrar") {
-      await admin.from("chat").delete().eq("order_id", orderId).eq("user_id", user.id);
+      let q = admin.from("chat").delete().eq("order_id", orderId).eq("user_id", user.id);
+      if (conv) q = q.eq("conv", conv);
+      await q;
       return json({ ok: true });
     }
 
@@ -122,7 +143,8 @@ Deno.serve(async (req) => {
     if (!rep?.data?.resumen) return json({ error: "Tu reporte todavía no está listo" }, 400);
 
     // Both rows of a turn are saved in one insert with the same timestamp, so order by id (insertion order), not by time.
-    const { data: previos } = await admin.from("chat").select("rol,texto").eq("order_id", orderId).eq("user_id", user.id).order("id", { ascending: false }).limit(16);
+    const cv = conv ?? crypto.randomUUID();
+    const { data: previos } = await admin.from("chat").select("rol,texto").eq("order_id", orderId).eq("user_id", user.id).eq("conv", cv).order("id", { ascending: false }).limit(16);
     // Keep only complete question/answer pairs, starting with a question, so the model answers just the new one.
     const historia: { role: string; content: string }[] = [];
     for (const m of (previos ?? []).reverse()) {
@@ -198,10 +220,10 @@ ${reporteTexto(rep.data)}${plan}`;
     if (!respuesta) return json({ error: "No pude responder ahorita" }, 502);
 
     await admin.from("chat").insert([
-      { user_id: user.id, order_id: orderId, rol: "user", texto },
-      { user_id: user.id, order_id: orderId, rol: "assistant", texto: respuesta },
+      { user_id: user.id, order_id: orderId, rol: "user", texto, conv: cv },
+      { user_id: user.id, order_id: orderId, rol: "assistant", texto: respuesta, conv: cv },
     ]);
-    return json({ respuesta, quedan: LIMITE_DIA - (count ?? 0) - 1 });
+    return json({ respuesta, conv: cv, quedan: LIMITE_DIA - (count ?? 0) - 1 });
   } catch (e) {
     console.error(e);
     return json({ error: "No pude responder ahorita" }, 500);
