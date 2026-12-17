@@ -68,7 +68,7 @@ const TRAT = [
   ["Lifting de cejas", "cir", "frente", { cejas_altura: [0, 3], cejas_cola: [0, 3] }, null, /lifting de ceja|levantar.*ceja|brow lift/i],
   ["Contorno de frente", "cir", "frente", { ceja_osea: [-4, 0] }, null, /contorno de frente|feminiza/i],
   ["Implantes supraorbitarios", "cir", "frente", { ceja_osea: [0, 4] }, null, /supraorbit|reborde superior/i],
-  ["Bótox para levantar cejas", "min", "frente", { cejas_cola: [0, 2.5] }, null, /b[oó]tox.*ceja|ceja.*b[oó]tox/i],
+  ["Bótox para levantar cejas", "min", "frente", { cejas_cola: [0, 2.5] }, null, /(b[oó]tox|toxina).*ceja|ceja.*(b[oó]tox|toxina)/i],
   ["Relleno de sienes", "min", "frente", { sienes: [0, 3] }, null, /sien/i],
   ["Cantoplastia", "cir", "ojos", { ojos_incl: [0, 3] }, null, /canto/i],
   ["Osteotomía de caja orbitaria", "cir", "ojos", { ojos_sep: [-3, 3] }, null, /caja orbitaria|orbital box/i],
@@ -97,7 +97,7 @@ const TRAT = [
   ["Comisuroplastia", "cir", "labios", { comisuras: [0, 3] }, null, /comisur/i],
   ["Lipo de papada", "cir", "cuello", { cuello: [0, 7] }, null, /papada|submentoniana|lipo/i],
   ["Lifting de cuello", "cir", "cuello", { cuello: [0, 6] }, null, /lifting (de )?cuello|lifting facial|facelift/i],
-  ["Enzimas o Kybella", "min", "cuello", { cuello: [0, 4] }, null, /kybella|enzima|desoxic/i],
+  ["Enzimas o Kybella", "min", "cuello", { cuello: [0, 4] }, null, /kybella|enzima|desoxic|grasa bajo el ment/i],
   ["Hilos tensores", "min", "cuello", { cuello: [0, 2], cejas_cola: [0, 1.5] }, null, /hilo/i],
   ["Otoplastia", "cir", "orejas", { orejas: [-6, 0] }, null, /otoplast|oreja/i],
 ];
@@ -584,9 +584,15 @@ export async function iniciar(datos) {
 // a plan step's "Verlo en mi cara" leaves the treatment's name here
 function pendiente() {
   const p = window.rsSimPedido; if (!p || !V.frente) return; window.rsSimPedido = null;
-  const i = TRAT.findIndex(t => t[5].test(p));
+  // every treatment the text names; with a filler or botox only the non-surgical ones, with surgery words the surgical ones
+  let xs = TRAT.map((t, i) => t[5].test(p) ? i : -1).filter(i => i >= 0);
+  const sinCir = /relleno|hialur|toxina|b[oó]tox|hilos|enzima|kybella/i.test(p), cir = /plastia|implante|cirug|lipo|ectom|osteot|lift/i.test(p);
+  if (sinCir && !cir && xs.some(i => TRAT[i][1] === "min")) xs = xs.filter(i => TRAT[i][1] === "min");
+  else if (cir && !sinCir && xs.some(i => TRAT[i][1] === "cir")) xs = xs.filter(i => TRAT[i][1] === "cir");
+  xs = xs.slice(0, 2);
+  const i = xs.length ? xs[0] : -1;
   if (i < 0) { const n = $("#smNota"); if (n) { n.textContent = `“${p}” no cambia la forma de la cara, así que no se puede simular aquí. Prueba otro tratamiento o mueve cada zona.`; n.hidden = false; } return; }
-  activos.clear(); activos.add(i); aplicarTratamientos();
+  activos.clear(); xs.forEach(j => activos.add(j)); aplicarTratamientos();
   const el = $(`#smTrat [data-t="${i}"]`); if (el) el.scrollIntoView({ block: "nearest" });
 }
 export function pedir(texto) { window.rsSimPedido = texto; if (listo) pendiente(); }
