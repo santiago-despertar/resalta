@@ -2,7 +2,7 @@
 // lets them drag any point that landed in the wrong place, and measures again live.
 // Front: the key points of the 478-point face model. Profile: the named points of the silhouette.
 import { analizar, medir, resumen } from "/assets/js/medidas.js?v=21";
-import { analizarPerfil, medirPuntos, ZONAS_PERFIL } from "/assets/js/perfil.js?v=22";
+import { analizarPerfil, medirPuntos, ZONAS_PERFIL } from "/assets/js/perfil.js?v=23";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const arm = (ms) => ms.length ? 10 * Math.pow(ms.reduce((t, m) => t + m.puntaje, 0) / ms.length / 100, 2.2) : 0;

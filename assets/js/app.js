@@ -743,7 +743,7 @@
 
     // Engines load in the background while they read the rules (one after the other: they share a 2 MB file).
     import("/assets/js/medidas.js?v=21").then(m => m.precargar()).catch(() => {})
-      .then(() => import("/assets/js/perfil.js?v=22")).then(m => m.precargarPerfil()).catch(() => {});
+      .then(() => import("/assets/js/perfil.js?v=23")).then(m => m.precargarPerfil()).catch(() => {});
 
     async function reducir(file) {
       const img = await createImageBitmap(file);
@@ -774,7 +774,7 @@
       try {
         const bmp = await createImageBitmap(blob);
         if (key === "frente") { const { analizar } = await import("/assets/js/medidas.js?v=21"); medido.frente = await analizar(bmp, "hombre"); }
-        else { const { analizarPerfil } = await import("/assets/js/perfil.js?v=22"); medido.perfil = await analizarPerfil(bmp, "hombre"); }
+        else { const { analizarPerfil } = await import("/assets/js/perfil.js?v=23"); medido.perfil = await analizarPerfil(bmp, "hombre"); }
         bmps[key] = bmp; fotos[key] = blob; sexoMedido = "hombre";
         etapa = "subir";
         if (order) await subir(key === "frente" ? "frente" : "perfil_izq", blob);
@@ -807,7 +807,7 @@
       chip(false);
       try {
         if (sexo && sexo !== sexoMedido) {
-          const [{ analizar }, { analizarPerfil }] = await Promise.all([import("/assets/js/medidas.js?v=21"), import("/assets/js/perfil.js?v=22")]);
+          const [{ analizar }, { analizarPerfil }] = await Promise.all([import("/assets/js/medidas.js?v=21"), import("/assets/js/perfil.js?v=23")]);
           medido.frente = await analizar(bmps.frente, sexo);
           if (bmps.perfil) medido.perfil = await analizarPerfil(bmps.perfil, sexo).catch(() => medido.perfil);
           sexoMedido = sexo;
@@ -815,7 +815,7 @@
         const medidas = medido.perfil ? { ...compactar(medido.frente), perfil: { ...compactarPerfil(medido.perfil), foto: "perfil_izq" } } : compactar(medido.frente);
         // Beta 2: the harmony pillar with Matías's 66 measurements, ranges and curve (assets/js/armonia.js)
         try {
-          const [A, { extrasFrente }] = await Promise.all([import("/assets/js/armonia.js?v=1"), import("/assets/js/perfil.js?v=22")]);
+          const [A, { extrasFrente }] = await Promise.all([import("/assets/js/armonia.js?v=1"), import("/assets/js/perfil.js?v=23")]);
           const sx = sexo || resp.sexo || "hombre";
           const ex = await extrasFrente(bmps.frente, medido.frente.puntos);
           const f = A.medirFrente(medido.frente.puntos, sx, ex);
@@ -1708,7 +1708,7 @@
       return new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = s.signedUrl; });
     };
     async function medirPerfilGuardado(o) {
-      const { analizarPerfil } = await import("/assets/js/perfil.js?v=22");
+      const { analizarPerfil } = await import("/assets/js/perfil.js?v=23");
       for (const key of ["perfil_izq", "perfil_der"]) {
         try { return { ...compactarPerfil(await analizarPerfil(await cargarFoto(o, key), (o.answers || {}).sexo)), foto: key }; } catch (e) {}
       }
@@ -2259,7 +2259,7 @@
         return;
       }
       if (!sim && actual) {
-        sim = import("/assets/js/simular.js?v=31").then(m => m.iniciar(actual)).then(() => { $("#simWait").hidden = true; $("#simBox").hidden = false; })
+        sim = import("/assets/js/simular.js?v=32").then(m => m.iniciar(actual)).then(() => { $("#simWait").hidden = true; $("#simBox").hidden = false; })
           .catch(e => { sim = null; $("#simWait").hidden = true; msg($("#simMsg"), e && e.message === "sin_foto" ? "No encontramos tu foto de frente para simular." : "No pudimos preparar el simulador. Vuelve a intentarlo en un momento."); });
       }
     }
@@ -2353,7 +2353,7 @@
             const vista = b.dataset.pe, key = vista === "perfil" ? (pf.foto || "perfil_izq") : "frente";
             b.disabled = true; clearMsg($("#peMsg"));
             try {
-              const [img, { editarPuntos }] = await Promise.all([cargarFoto(o, key), import("/assets/js/puntos.js?v=2")]);
+              const [img, { editarPuntos }] = await Promise.all([cargarFoto(o, key), import("/assets/js/puntos.js?v=3")]);
               const res = await editarPuntos({ vista, img, sexo: (o.answers || {}).sexo });
               if (res) {
                 const datos = vista === "perfil" ? { ...compactarPerfil(res), foto: key } : compactar(res);
@@ -2446,7 +2446,7 @@
 
       // Beta 2 panel (Figma 9.1 to 9.6): Resumen, Análisis and Plan are drawn from this same report
       try {
-        const m = await import("/assets/js/panel2.js?v=12");
+        const m = await import("/assets/js/panel2.js?v=13");
         await m.montar({ r, o, sb, user, irA, planNombre: (C.PLAN_NAMES || {})[o.tier] || "", fecha: fecha(o.paid_at || o.created_at), chatIncluido: chatIncluido(o),
           preguntar: q => { irA("chat"); if (chatIncluido(o)) setTimeout(() => { $("#chatIn").value = q; $("#chatIn").focus(); }, 60); },
           upgrade: async b => {

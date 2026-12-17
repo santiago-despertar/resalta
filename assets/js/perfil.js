@@ -269,10 +269,19 @@ export async function analizarPerfil(image, sexo) {
   for (let y = 0; y < mh; y++) {
     // Walk forward from the middle of the face and stop at the first gap, so something else in front of the face
     // (a hand holding the phone in a mirror photo, another person) is not taken as the nose or the chin.
-    const x0 = Math.round(fcx);
-    if (persona(x0, y)) { let x = x0; while (x + d >= 0 && x + d < mw && persona(x + d, y)) x += d; frente[y] = x; continue; }
-    if (d > 0) { for (let x = mw - 1; x >= 0; x--) if (persona(x, y)) { frente[y] = x; break; } }
-    else { for (let x = 0; x < mw; x++) if (persona(x, y)) { frente[y] = x; break; } }
+    // Where the middle of the face is not the person in this row, start from the person pixel closest to it
+    // (never from the edge of the photo, which in a mirror photo is the hand and the phone).
+    let x0 = Math.round(fcx);
+    if (!persona(x0, y)) {
+      let hallado = null;
+      for (let r = 1; r < mw && hallado === null; r++) {
+        if (x0 - d * r >= 0 && x0 - d * r < mw && persona(x0 - d * r, y)) hallado = x0 - d * r; // behind first: the head
+        else if (x0 + d * r >= 0 && x0 + d * r < mw && persona(x0 + d * r, y)) hallado = x0 + d * r;
+      }
+      if (hallado === null) continue;
+      x0 = hallado;
+    }
+    let x = x0; while (x + d >= 0 && x + d < mw && persona(x + d, y)) x += d; frente[y] = x;
   }
   const aRaw = frente.map(x => x === null ? null : d * x);
   // light smoothing of the edge
