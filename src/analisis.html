@@ -132,18 +132,27 @@
 
       <!-- 5.1 -->
       <section class="o2" data-o="cuenta" data-etapa="Tu análisis está listo" data-sinbarra>
-        <h2 class="onb2-h">Crea tu cuenta para ver tu resultado.</h2>
-        <p class="onb2-sub">Ahí se guardan tu análisis y tus fotos. Es gratis.</p>
-        <div class="onb2-res"><img id="o2ResFoto" alt="Tu foto de frente"><div><span class="label">Tu calificación</span><b class="onb2-borroso mono">6.8 / 10</b><small>Armonía, simetría y tercios listos</small></div></div>
-        <button class="btn btn-ghost-w btn-block" type="button" id="o2Google">Continuar con Google</button>
-        <p class="onb2-o">o con tu correo</p>
-        <form id="o2Cuenta" novalidate>
-          <input class="onb2-in" name="nombre" type="text" autocomplete="given-name" maxlength="60" placeholder="Tu nombre">
-          <input class="onb2-in" name="email" type="email" autocomplete="email" placeholder="tu@correo.com">
-          <input class="onb2-in" name="clave" type="password" autocomplete="new-password" placeholder="Contraseña (mínimo 8 caracteres)">
-          <p class="onb2-legal">Al continuar aceptas los <a href="/terminos" target="_blank">términos</a> y el <a href="/privacidad" target="_blank">aviso de privacidad</a>.</p>
+        <form id="o2Cuenta" data-paso="1" novalidate>
+          <div class="o2c on" data-c="1">
+            <h2 class="onb2-h">Tu análisis está listo.</h2>
+            <p class="onb2-sub">Crea tu cuenta para verlo. Primero, ¿cómo te llamas?</p>
+            <div class="onb2-res"><img id="o2ResFoto" alt="Tu foto de frente"><div><span class="label">Tu calificación</span><b class="onb2-borroso mono">6.8 / 10</b><small>Armonía, simetría y tercios listos</small></div></div>
+            <input class="onb2-in" name="nombre" type="text" autocomplete="given-name" maxlength="60" placeholder="Tu nombre" enterkeyhint="next">
+          </div>
+          <div class="o2c" data-c="2">
+            <h2 class="onb2-h">Mucho gusto, <span data-o2-nombre></span>. ¿Cuál es tu correo?</h2>
+            <p class="onb2-sub">Ahí te llega tu reporte.</p>
+            <input class="onb2-in" name="email" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com" enterkeyhint="next">
+          </div>
+          <div class="o2c" data-c="3">
+            <h2 class="onb2-h">Crea tu contraseña.</h2>
+            <p class="onb2-sub">Con ella entras a tu análisis desde cualquier dispositivo.</p>
+            <input class="onb2-in" name="clave" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" enterkeyhint="go">
+            <p class="onb2-legal">Al continuar aceptas los <a href="/terminos" target="_blank">términos</a> y el <a href="/privacidad" target="_blank">aviso de privacidad</a>.</p>
+          </div>
           <div class="msg" id="o2CuentaMsg"></div>
-          <div class="onb2-nav fin"><button class="btn btn-light" type="submit">Ver mi resultado <span aria-hidden="true">→</span></button></div>
+          <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" id="o2CAtras" hidden>Atrás</button><button class="btn btn-light" type="submit" id="o2CSig">Continuar <span aria-hidden="true">→</span></button></div>
+          <div class="o2c-google" data-c="1"><p class="onb2-o">o</p><button class="btn btn-ghost-w btn-block" type="button" id="o2Google">Continuar con Google</button></div>
         </form>
       </section>
 

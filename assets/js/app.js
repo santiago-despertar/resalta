@@ -987,12 +987,28 @@
     function guardarLead(email, nombre) { try { sb.from("leads").insert({ email, nombre, source: "onboarding" }).then(() => {}, () => {}); } catch (e) {} }
 
     // 5.1 the anonymous user becomes a real account; the order and the photos stay where they are
+    // one question per screen: name, then email, then password
+    const fC = $("#o2Cuenta");
+    function pasoC(n) {
+      fC.dataset.paso = n;
+      fC.querySelectorAll(".o2c").forEach(d => d.classList.toggle("on", +d.dataset.c === n));
+      fC.querySelector(".o2c-google").hidden = n !== 1;
+      $("#o2CAtras").hidden = n === 1;
+      $("#o2CSig").innerHTML = (n === 3 ? "Ver mi resultado" : "Continuar") + ' <span aria-hidden="true">→</span>';
+      const nb = fC.nombre.value.trim().split(" ")[0]; fC.querySelectorAll("[data-o2-nombre]").forEach(e => e.textContent = nb);
+      const inp = fC.querySelector(`.o2c[data-c="${n}"] input`); if (inp && matchMedia("(hover:hover)").matches) setTimeout(() => inp.focus(), 50);
+      clearMsg($("#o2CuentaMsg"));
+    }
+    $("#o2CAtras").addEventListener("click", () => pasoC(Math.max(1, +fC.dataset.paso - 1)));
     $("#o2Cuenta").addEventListener("submit", async ev => {
       ev.preventDefault();
       const f = ev.target, m = $("#o2CuentaMsg"); clearMsg(m);
       const nombre = f.nombre.value.trim().slice(0, 60), email = f.email.value.trim().toLowerCase(), clave = f.clave.value;
-      if (!nombre) return msg(m, "Escribe tu nombre.");
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg(m, "Escribe un correo válido.");
+      const paso = +f.dataset.paso || 1;
+      if (!nombre) { pasoC(1); return msg(m, "Escribe tu nombre."); }
+      if (paso === 1) return pasoC(2);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { pasoC(2); return msg(m, "Escribe un correo válido."); }
+      if (paso === 2) return pasoC(3);
       if (clave.length < 8) return msg(m, "La contraseña debe tener al menos 8 caracteres.");
       const b = f.querySelector('button[type="submit"]'); b.disabled = true;
       guardarLead(email, nombre);
@@ -1025,7 +1041,7 @@
 
     // 7.2 the email already has an account: sign in to it and the server moves this analysis over
     function aExiste(email) { $("#o2Existe").email.value = email; ir("existe"); }
-    $("#o2OtroCorreo").addEventListener("click", e => { e.preventDefault(); ir("cuenta"); });
+    $("#o2OtroCorreo").addEventListener("click", e => { e.preventDefault(); ir("cuenta"); pasoC(2); });
     $("#o2Olvide").addEventListener("click", async e => {
       e.preventDefault();
       const m = $("#o2ExisteMsg"), email = $("#o2Existe").email.value.trim();

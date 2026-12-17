@@ -3158,3 +3158,17 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 .onb2 .onb2-nav.fin .btn-light{max-width:none;margin-left:0;flex:1}
 .onb2 .onb2-nav.fin{margin-top:22px}
 .onb2 .o2[data-o="bienvenida"] .onb2-link{margin-top:16px}
+/* account: one question per screen */
+.o2c{display:none}.o2c.on{display:block}
+.onb2 .o2c.on>*{animation:o2Up .6s var(--o-ease) both}.onb2 .o2c.on>*:nth-child(2){animation-delay:.05s}.onb2 .o2c.on>*:nth-child(n+3){animation-delay:.1s}
+.o2c .onb2-in{margin-bottom:0}
+.o2c-google .onb2-o{margin:14px 0 10px}
+/* sign-up / login page: same glass panel as the onboarding */
+.onb .panel{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.035));-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);border:1px solid rgba(255,255,255,.14);border-radius:28px;max-width:452px;padding:30px 28px 26px}
+.onb .panel .btn{height:46px;border-radius:999px;font-weight:500;transition:transform .25s cubic-bezier(.22,.8,.2,1),box-shadow .3s}
+.onb .panel .btn:active{transform:scale(.96)}
+.onb .panel .btn-primary{box-shadow:0 8px 24px -8px rgba(255,255,255,.45)}
+.onb .panel input:not([type=checkbox]){border-radius:16px!important}
+.onb .onb-title{font-weight:300;letter-spacing:-.035em;font-size:40px}
+.onb .su-h{font-weight:300;letter-spacing:-.03em;font-size:30px}
+@media (max-width:560px){.onb .panel{padding:22px 18px 18px;border-radius:24px}.onb .onb-title{font-size:34px}.onb .su-h{font-size:26px}}
