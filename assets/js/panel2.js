@@ -201,24 +201,46 @@ function mejorar() {
   const dudosaDe = x => x.tipo === "medida" && x.vista === "perfil" && x.puntaje < 2;
   const k = S.pil.mej, todas = listaPilar(k, x => x.puntaje < 7, (a, b) => dudosaDe(a) - dudosaDe(b) || a.puntaje - b.puntaje);
   // one row per problem: several measures can point to the same one (three lines measure the lower lip), the worst stays
-  const vistos = new Set(), xs = todas.filter(x => { const t = problema(x).toLowerCase(); if (vistos.has(t)) return false; vistos.add(t); return true; });
+  // one row per problem: several measures can point to the same one (three lines measure the lower lip);
+  // the row keeps the worst and lists all of them as the affected measures
+  const grupos = new Map();
+  for (const x of todas) { const t = problema(x).toLowerCase(); if (!grupos.has(t)) grupos.set(t, []); grupos.get(t).push(x); }
+  const xs = [...grupos.values()].map(g => g[0]);
   const n = (S.items[k] || []).length || 1;
+  const restaDe = x => (10 - x.puntaje) / n;
   const ver = S.abiertos.mej ? xs : xs.slice(0, 10);
+  const pil = PIL.find(q => q[0] === k)[1].toLowerCase();
   $("#p2Mej").innerHTML = `<div class="p2-h"><h3>Lo que puedes mejorar</h3></div>${tabs("mej", k, PIL)}
-    <div class="p2-list">${ver.length ? ver.map((x, i) => {
-      const s = sev(x.puntaje), resta = -((10 - x.puntaje) / n), ps = pasosPara(x);
+    <div class="p2-list">${ver.length ? ver.map(x => {
+      const g = grupos.get(problema(x).toLowerCase()), s = sev(x.puntaje), ps = pasosPara(x);
+      const resta = -g.reduce((t, y) => t + restaDe(y), 0);
       // A profile measurement almost off the scale is more often the photo (head tilted, hair or a hand in front)
       // than the face, so it says "revisar" instead of "severo" and asks for another photo.
-      const dudosa = dudosaDe(x);
-      return `<details class="p2-row"><summary><span class="p2-sev ${dudosa ? "moderado" : s}">${dudosa ? "REVISAR" : SEV_T[s].toUpperCase()}</span><span class="p2-row-n">${esc(problema(x))}</span><i class="p2-chev">⌄</i></summary>
-        <div class="p2-row-b">${detalleTxt(x)}${dudosa ? `<p class="hint">Esta medida salió muy lejos de lo normal. Puede ser la foto: confírmala con otra foto de perfil, con la cabeza derecha y sin nada enfrente de la cara.</p>` : ""}
-          <div class="p2-mej">
-            <div class="p2-mini"><small>TE RESTA</small><b class="rojo">${f2(resta)}</b><span class="hint"> pts de ${esc(PIL.find(q => q[0] === k)[1].toLowerCase())}</span></div>
-            <div class="p2-mini"><small>${x.tipo === "medida" ? "MEDIDA AFECTADA" : "RASGO"}</small><p class="p2-mini-r"><span>${esc(x.tipo === "medida" ? x.nombre : x.nombre)}</span><span class="${color(x.puntaje)}">${f1(x.puntaje)}</span></p><button type="button" class="p2-link" data-ver="${esc(x.pilar)}|${esc(x.id || x.nombre)}">Ver en mi cara →</button></div>
-            <div class="p2-mini"><small>LO CORRIGEN EN TU PLAN${ps.length ? ` · ${ps.length}` : ""}</small>${ps.length ? ps.map(p => `<p class="p2-mini-r"><span>${esc(p.titulo)}</span><span class="p2-tipo ${p.tipo}">${TIPO[p.tipo]}</span></p>`).join("") + (S.o.tier === "hard" ? `<button type="button" class="p2-link" data-ir="simular">Simularlo en mi cara →</button>` : "") : `<p class="hint">Pregúntale a Resalta qué hacer con esto.</p><button type="button" class="p2-link" data-preguntar="¿Qué puedo hacer con ${esc((x.defecto || x.nombre).toLowerCase())}?">Preguntar →</button>`}</div>
-          </div></div></details>`;
+      const dudosa = dudosaDe(x), nombre = problema(x);
+      const que = x.tipo === "medida"
+        ? `Tu ${esc(x.nombre.charAt(0).toLowerCase() + x.nombre.slice(1))} mide <b>${esc(valorTxt(x))}</b>; lo ideal es de ${x.ideal[0]} a ${x.ideal[1]}${x.unidad === "°" ? "°" : x.unidad === "%" ? "%" : x.unidad && x.unidad.trim() === "mm" ? " mm" : ""}.`
+        : esc(x.nota || "");
+      const porque = `Le quita ${f2(-resta)} puntos a tu ${esc(pil)}${s === "severo" ? ", y es de lo que más te resta" : ""}.`;
+      // like FaceIQ: the measurement drawn on your photo on the left, what it means and what fixes it on the right
+      const media = x.tipo === "medida" ? `<canvas class="p2-mej-cv" aria-label="${esc(x.nombre)} en tu foto"></canvas>` : `<div class="p2-img p2-mej-img" data-foto="frente"></div>`;
+      return `<details class="p2-row p2-mej-row"${x.tipo === "medida" ? ` data-mid="${esc(x.id)}"` : ""}><summary><span class="p2-sev ${dudosa ? "moderado" : s}">${dudosa ? "REVISAR" : SEV_T[s].toUpperCase()}</span><span class="p2-row-n">${esc(nombre)}</span><span class="p2-row-v rojo">${f2(resta)}</span><i class="p2-chev">⌄</i></summary>
+        <div class="p2-mej2">
+          <div class="p2-mej2-l">${media}</div>
+          <div class="p2-mej2-r">
+            <h4>${esc(nombre)}</h4>
+            <p class="p2-mej2-imp"><small>IMPACTO</small> <b class="rojo">${f2(resta)}</b> <small>pts de ${esc(pil)}</small></p>
+            ${que ? `<p>${que}</p>` : ""}<p class="p2-mej2-por">${porque}</p>
+            ${dudosa ? `<p class="hint">Esta medida salió muy lejos de lo normal. Puede ser la foto: confírmala con otra foto de perfil, con la cabeza derecha y sin nada enfrente de la cara.</p>` : ""}
+            <p class="label p2-mej2-h">${x.tipo === "medida" ? "Medidas afectadas" : "Rasgo"} <i>${g.length}</i></p>
+            ${g.map(y => `<button type="button" class="p2-mej2-it" data-ver="${esc(y.pilar)}|${esc(y.id || y.nombre)}"><span>${esc(y.nombre)}</span><b class="${color(y.puntaje)}">${f1(y.puntaje)}</b><i>›</i></button>`).join("")}
+            <p class="label p2-mej2-h">Acciones en tu plan <i>${ps.length}</i></p>
+            ${ps.length ? ps.map(p => `<div class="p2-mej2-acc"><span>${esc(p.titulo)}</span><span class="p2-mej2-tags"><em class="p2-enplan">EN TU PLAN</em><span class="p2-tipo ${p.tipo}">${TIPO_L[p.tipo]}</span></span></div>`).join("") + (S.o.tier === "hard" ? `<button type="button" class="p2-link" data-ir="simular">Simularlo en mi cara →</button>` : "")
+              : `<p class="hint">Todavía no hay un paso de tu plan para esto.</p><button type="button" class="p2-link" data-preguntar="¿Qué puedo hacer con ${esc(nombre.toLowerCase())}?">Pregúntale a Resalta →</button>`}
+          </div>
+        </div></details>`;
     }).join("") : `<p class="hint p2-vacio">Todo este pilar está en buen rango.</p>`}</div>
     ${xs.length > 10 ? `<button type="button" class="p2-mas ambar" data-mas="mej">${S.abiertos.mej ? "Ver menos ⌃" : `Ver ${xs.length - 10} más ⌄`}</button>` : ""}`;
+  fotos();
 }
 
 function potencial() {
@@ -503,6 +525,12 @@ document.addEventListener("toggle", e => {
   const mini = d.querySelector(".p2-det-cv"); if (mini && getComputedStyle(mini).display !== "none") dibujarMedida(mini, m.vista, m);
 }, true);
 addEventListener("resize", () => { if (S && S.medSel && $("#p2Cv")) dibujarMedida($("#p2Cv"), S.medSel.vista, S.medSel); });
+// "Lo que puedes mejorar": opening a problem draws its measurement on the photo, like FaceIQ
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!S || !S.b2 || !d.classList || !d.classList.contains("p2-mej-row") || !d.open || !d.dataset.mid) return;
+  const m = [...(S.b2.frente || []), ...(S.b2.perfil || [])].find(x => x.id === d.dataset.mid); if (!m) return;
+  const cv = d.querySelector(".p2-mej-cv"); if (cv) requestAnimationFrame(() => dibujarMedida(cv, m.vista, m));
+}, true);
 
 // ---------- clicks
 document.addEventListener("click", async e => {
