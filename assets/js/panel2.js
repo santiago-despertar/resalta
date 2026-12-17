@@ -177,7 +177,7 @@ function mejorar() {
 
 function potencial() {
   const k = S.pil.pot, hoy = S.P[k], { meta, max } = potencialDe(k);
-  const top = pasos().filter(p => p.sube != null).sort((a, b) => b.sube - a.sube).slice(0, 3);
+  const top = pasos().filter(p => !p.fuera && p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 3);
   const lista = top.length ? top : pasos().slice(0, 3);
   const X = t => `${Math.max(0, Math.min(10, t)) * 10}%`;
   $("#p2Pot").innerHTML = `<div class="p2-h"><h3><span aria-hidden="true">↗</span> Tu potencial</h3><button type="button" class="btn btn-primary p2-btn-s" data-ir="plan">Ver plan →</button></div>
@@ -190,7 +190,7 @@ function potencial() {
     <div class="p2-rango"><i class="hoy" style="left:${X(hoy ?? 0)}"></i>${meta != null ? `<b style="left:${X(Math.min(hoy ?? 0, meta))};width:calc(${X(Math.abs(meta - (hoy ?? 0)))})"></b><i class="meta" style="left:${X(meta)}"></i>` : ""}${max != null ? `<i class="max" style="left:${X(max)}"></i>` : ""}</div>
     <div class="p2-escala"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div>
     <p class="label p2-sub">Los pasos que más te suben</p>
-    <div class="p2-pasos">${lista.map((p, i) => `<div class="p2-paso"><span class="p2-n">${i + 1}</span><div><b>${esc(p.titulo)}</b><small>${esc(TIPO_L[p.tipo])}</small></div><span class="verde">${p.impacto ? esc(IMPACTO[p.impacto] || "") : ""}</span></div>`).join("")}</div>
+    <div class="p2-pasos">${lista.map((p, i) => `<div class="p2-paso"><span class="p2-n">${i + 1}</span><div><b>${esc(p.titulo)}</b><small>${esc(TIPO_L[p.tipo])}</small></div><span class="verde mono">${p.sube > 0 ? "+" + f2(p.sube) : ""}</span></div>`).join("")}</div>
     <button type="button" class="p2-mas" data-ir="plan">Ver los ${pasos().length} pasos ⌄</button>
     <p class="p2-aviso">⚠ Es información para orientarte, no una recomendación médica. <a href="/terminos">Ver términos</a></p>`;
 }
@@ -215,12 +215,26 @@ function pasos() {
   const r = S.r, out = [];
   (r.plan || []).forEach((f, fi) => (f.pasos || []).forEach((p, i) => out.push({ id: `p${fi}_${i}`, titulo: p.accion, texto: p.porque, fase: f.fase, tipo: tipoDe(p.accion) === "cirugia" ? "no_inv" : tipoDe(p.accion) })));
   if (S.o.tier === "hard") (r.avanzado || []).forEach((a, i) => out.push({ id: `a${i}`, titulo: a.nombre, texto: a.que_hace, considerar: a.considerar, fase: "Procedimiento", tipo: tipoDe(a.nombre) === "basico" ? "min_inv" : tipoDe(a.nombre), proc: true }));
-  // the priorities say which matter most: steps that mention a priority's zone carry its impact
-  const pri = r.prioridades || [];
+  // "Retake the photo" is advice about the photo, not an improvement: it leaves the plan and shows as a notice.
+  const esFoto = t => /\bfoto|fotograf/i.test(t || "");
+  S.avisosFoto = out.filter(p => esFoto(p.titulo)).map(p => p.titulo);
+  for (let i = out.length - 1; i >= 0; i--) if (esFoto(out[i].titulo)) out.splice(i, 1);
+  // Impact in points: each step adds up what the issues it works on take away (the same "te resta" shown in
+  // "Lo que puedes mejorar"), per pillar. A step that works on no measured issue has no number.
+  const issues = [];
+  for (const [k, xs] of Object.entries(S.items)) {
+    const n = xs.length || 1;
+    for (const x of xs) if (x.puntaje < 7) issues.push({ k, medida: x.tipo === "medida", resta: (10 - x.puntaje) / n, zs: zonasDe(`${x.nombre} ${x.tecnico || ""} ${x.defecto || ""} ${x.grupo || ""}`) });
+  }
+  // A measured proportion (lip to S-line, chin projection...) only moves with something that changes shape:
+  // a procedure, or grooming that changes the outline (beard, brows, hair) or body fat. A lip balm does not.
+  const cambiaForma = p => p.tipo !== "basico" || /barba|ceja|cabello|corte|peinad|grasa|peso|postura|mewing|lengua/i.test(`${p.titulo} ${p.texto}`);
   for (const p of out) {
-    const zs = zonasDe(`${p.titulo} ${p.texto}`);
-    const hit = pri.find(q => zonasDe(`${q.titulo} ${q.texto}`).some(z => zs.includes(z)));
-    if (hit) { p.impacto = hit.impacto; p.sube = { alto: 3, medio: 2, bajo: 1 }[hit.impacto] || 0; }
+    const zs = zonasDe(`${p.titulo} ${p.texto}`), por = {}, forma = cambiaForma(p);
+    for (const q of issues) if ((forma || !q.medida) && q.zs.some(z => zs.includes(z))) por[q.k] = (por[q.k] || 0) + q.resta;
+    p.porPilar = por;
+    p.sube = Object.values(por).reduce((a, b) => a + b, 0) / 4; // general = average of the 4 pillars
+    p.impacto = p.sube >= 0.1 ? "alto" : p.sube >= 0.03 ? "medio" : p.sube > 0 ? "bajo" : null;
   }
   // order: basic first, surgery last (Matías's rule), then by impact; the customer's own order wins if saved
   const rango = { basico: 0, no_inv: 1, min_inv: 2, cirugia: 3 };
@@ -322,6 +336,7 @@ function pintarPlan() {
       <p class="p2-pie"><span>≡ ${activos.length} pasos</span>${avance != null ? `<span class="verde">◎ ${avance}% de lo que puedes mejorar</span>` : ""}</p>
     </section>
     <div class="p2-h p2-tl-h"><div><h2 class="p2-t">Tu línea de tiempo</h2><p class="hint">Primero lo sencillo, ${S.o.tier === "hard" ? "la cirugía al final" : "lo que más te sube después"}. Cámbialo a tu gusto.</p></div>${ps.some(p => p.fuera) ? `<button type="button" class="btn btn-primary p2-btn-s" data-agregar="1">+ Agregar pasos</button>` : ""}</div>
+    ${(S.avisosFoto || []).length ? `<p class="hint p2-nota">📷 ${esc(S.avisosFoto[0])}</p>` : ""}
     <p class="p2-drag">⋮ Arrastra un paso para cambiar el orden</p>
     <ol class="p2-tl" id="p2Tl">${activos.map((p, i) => pasoHTML(p, i, basico)).join("")}</ol>
     ${basico ? ventaInline("plan") : ""}
@@ -331,7 +346,7 @@ function pintarPlan() {
 function pasoHTML(p, i, basico) {
   const bloqueado = basico && i >= 2;
   return `<li class="p2-step ${bloqueado ? "borroso" : ""}" draggable="${bloqueado ? "false" : "true"}" data-paso="${esc(p.id)}"><span class="p2-n">${i + 1}</span>
-    <details class="card"${i === 0 && !bloqueado ? "" : ""}><summary><div class="p2-step-t"><b>${esc(p.titulo)}</b><span class="p2-tipo ${p.tipo}">${TIPO[p.tipo]}</span>${p.impacto ? `<span class="p2-imp">${esc(IMPACTO[p.impacto])}</span>` : ""}</div>
+    <details class="card"${i === 0 && !bloqueado ? "" : ""}><summary><div class="p2-step-t"><b>${esc(p.titulo)}</b><span class="p2-tipo ${p.tipo}">${TIPO[p.tipo]}</span>${p.sube > 0 ? `<span class="p2-imp mono" title="${esc(Object.entries(p.porPilar || {}).map(([k, v]) => `${(PIL.find(q => q[0] === k) || [k, k])[1]} +${f2(v)}`).join(" · "))}">+${f2(p.sube)} pts</span>` : ""}</div>
       <p class="hint">${esc(p.proc ? p.texto : p.fase)}</p>${bloqueado ? "" : `<span class="p2-acc"><button type="button" class="p2-x" data-quitar="${esc(p.id)}" aria-label="Quitar este paso">×</button></span>`}<span class="p2-mas-s">Más ⌄</span></summary>
       <div class="p2-step-b">${p.proc ? `<p class="hint"><b>Antes de decidir.</b> ${esc(p.considerar)}</p>` : `<p class="hint">${esc(p.texto)}</p>`}
         ${(() => { const zs = zonasDe(`${p.titulo} ${p.texto}`), corr = Object.values(S.items).flat().filter(x => x.puntaje < 7 && zonasDe(`${x.nombre} ${x.defecto || ""} ${x.grupo || ""}`).some(z => zs.includes(z))).slice(0, 4); return corr.length ? `<p class="label p2-sub">Lo que corrige</p><p class="p2-corr">${corr.map(x => `<span>✓ ${esc(x.defecto || x.nombre)}</span>`).join("")}</p>` : ""; })()}
@@ -403,7 +418,7 @@ async function completarArmonia() {
     const b2 = { v: 1, sexo, frente: f, perfil: pf, resumen: A.resumenArmonia(f, pf), Tr: ex.Tr || null, puntos: fr.puntos.map(q => [r1(q.x), r1(q.y)]), ancho: fr.ancho, alto: fr.alto, pp, despues: true };
     S.o.medidas = { ...S.o.medidas, beta2: b2 }; S.b2 = b2;
     S.sb.from("orders").update({ medidas: S.o.medidas }).eq("id", S.o.id).then(() => {}, () => {}); // kept when the account may write it
-    S.P = puntajes(S.r, b2); S.items = itemsPorPilar(S.r, b2);
+    S.P = puntajes(S.r, b2); S.items = itemsPorPilar(S.r, b2); S._pasos = null;
     pintarResumen(); pintarAnalisis(); pintarPlan();
   } catch (e) { console.warn("armonia panel", e); const l = $("#p2An .p2-espera p"); if (l) l.textContent = "No pudimos medir tu foto con el sistema nuevo. Tus otras secciones siguen igual."; }
 }
