@@ -1903,7 +1903,7 @@
     function sugerencias() {
       const ctx = P2 && P2.contextoChat(), qs = [];
       const p0 = ctx && ctx.problemas.find(p => !/dudosa/.test(p.severidad));
-      if (p0) qs.push(`¿Qué es lo que más me resta?`, `¿Cómo arreglo ${p0.problema.toLowerCase()}?`);
+      if (p0) qs.push(`¿Qué es lo que más me resta?`, `¿Qué hago con "${p0.problema}"?`);
       else qs.push("¿Qué es lo que más me resta?");
       qs.push("¿Qué corte de pelo me queda mejor?");
       const h = ctx && ctx.pasos.filter(p => p.hardmaxxing).sort((a, b) => b.sube - a.sube)[0];
