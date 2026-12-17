@@ -326,11 +326,7 @@ function pintarPlan() {
   const k = S.pil.plan, hoy = S.P[k], pot = potencialDe(k), max = pot.max, meta = hard ? pot.max : pot.meta, ps = pasos().filter(enModo), activos = ps.filter(p => !p.fuera);
   const avance = meta != null && max != null && hoy != null && max > hoy ? Math.round((meta - hoy) / (max - hoy) * 100) : null;
   const rs = (S.b2 && S.b2.resumen) || {};
-  box.innerHTML = `<div class="p2-modo" role="tablist" aria-label="Tipo de plan">
-      <button type="button" role="tab" aria-selected="${!hard}" class="${hard ? "" : "on"}" data-modo="soft"><b>Softmaxxing</b><small>Corte, barba, piel y estilo</small></button>
-      <button type="button" role="tab" aria-selected="${hard}" class="${hard ? "on" : ""}" data-modo="hard"><b>Hardmaxxing</b><small>Rellenos, bótox y cirugías</small></button>
-    </div>
-    <section class="card p2-card">
+  box.innerHTML = `<section class="card p2-card">
       <div class="p2-h"><h3><span aria-hidden="true">↗</span> Tu plan</h3><span class="hint">${activos.length} pasos elegidos</span></div>
       ${tabs("plan", k, [["general", "General"], ...PIL])}
       <div class="p2-hmp">
@@ -344,6 +340,10 @@ function pintarPlan() {
       </div>
       <p class="p2-pie"><span>≡ ${activos.length} pasos</span>${avance != null ? `<span class="verde">◎ ${avance}% de lo que puedes mejorar</span>` : ""}</p>
     </section>
+    <div class="p2-modo" role="tablist" aria-label="Tipo de plan">
+      <button type="button" role="tab" aria-selected="${!hard}" class="${hard ? "" : "on"}" data-modo="soft"><b>Softmaxxing</b><small>Corte, barba, piel y estilo</small></button>
+      <button type="button" role="tab" aria-selected="${hard}" class="${hard ? "on" : ""}" data-modo="hard"><b>Hardmaxxing</b><small>Rellenos, bótox y cirugías</small></button>
+    </div>
     ${hard ? "" : estiloHTML()}
     ${hard && basico ? ventaInline("hard") : `<div class="p2-h p2-tl-h"><div><h2 class="p2-t">${hard ? "Procedimientos para tu cara" : "Tu línea de tiempo"}</h2><p class="hint">${hard ? "De lo menos invasivo a la cirugía. Cada uno dice cuánto te sube y qué corrige." : "Primero lo sencillo, lo que más te sube después. Cámbialo a tu gusto."}</p></div>${ps.some(p => p.fuera) ? `<button type="button" class="btn btn-primary p2-btn-s" data-agregar="1">+ Agregar pasos</button>` : ""}</div>
     ${(S.avisosFoto || []).length && !hard ? `<p class="hint p2-nota">📷 ${esc(S.avisosFoto[0])}</p>` : ""}
