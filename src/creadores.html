@@ -32,7 +32,7 @@
     <div class="cr-sc cr-s2">
       <div class="cr-card">
         <small>Plan Esencial</small>
-        <b class="mono">$1,499 <em>MXN</em></b>
+        <b class="mono">$199 <em>MXN</em></b>
         <span class="cr-pill">Compra con tu link</span>
       </div>
       <p class="cr-cap"><i class="mono">02</i>Tu audiencia entra, se mide la cara y compra su análisis</p>
@@ -106,7 +106,7 @@
 <script>
 (function(){
   var n=document.getElementById("crN"); if(!n) return;
-  var C=window.RESALTA||{}, M=((C.MONEDAS||{}).MXN||{}).n||{soft:1499,hard:2999}, pct=(C.AF_PCT||50)/100;
+  var C=window.RESALTA||{}, M=((C.MONEDAS||{}).MXN||{}).n||{soft:199,hard:499}, pct=(C.AF_PCT||50)/100;
   var f=function(v){return "$"+Math.round(v).toLocaleString("es-MX")+" MXN";};
   var pinta=function(){var k=+n.value;document.getElementById("crNv").textContent=k;
     document.getElementById("crSoft").textContent=f(k*Math.round(M.soft*pct));document.getElementById("crHard").textContent=f(k*Math.round(M.hard*pct));};

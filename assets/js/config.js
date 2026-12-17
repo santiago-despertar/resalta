@@ -26,7 +26,7 @@ window.RESALTA = {
   // Local prices, shown and charged in the visitor's currency. Rounded on purpose, not live exchange rates.
   // The amounts the server charges are in supabase/functions/_precios.ts (keep both in sync). MXN uses the Stripe prices above.
   MONEDAS: {
-    MXN: { soft: "$1,499", hard: "$2,999", was: "$1,500", now: "$999", sub: "$349", n: { soft: 1499, hard: 2999 },
+    MXN: { soft: "$199", hard: "$499", was: "$300", now: "$300", sub: "$349", n: { soft: 199, hard: 499 },
            proc: ["Menos de $10,000 MXN", "$10,000 a $30,000 MXN", "$30,000 a $80,000 MXN", "Más de $80,000 MXN"],
            dia: ["Menos de $500 MXN", "$500 a $2,000 MXN", "$2,000 a $5,000 MXN", "Más de $5,000 MXN"] },
     USD: { soft: "US$79", hard: "US$159", was: "US$80", now: "US$49", sub: "US$19", n: { soft: 79, hard: 159 },
