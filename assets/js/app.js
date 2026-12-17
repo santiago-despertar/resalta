@@ -660,6 +660,10 @@
     function ir(o) {
       const sec = document.querySelector(`.o2[data-o="${o}"]`); if (!sec) return;
       $$(".o2").forEach(s => s.classList.toggle("on", s === sec));
+      $$(".onb2-vid video").forEach(v => { if (sec.contains(v)) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); });
+      const dv = sec.querySelector(".o2-dist video");
+      if (dv && !dv._sync) { dv._sync = 1; const box = dv.parentElement; const tick = () => { box.classList.toggle("lejos", dv.currentTime > 1.25); if (!dv.paused) requestAnimationFrame(tick); }; dv.addEventListener("play", () => requestAnimationFrame(tick)); }
+      const sig = sec.nextElementSibling; if (sig) sig.querySelectorAll(".onb2-vid video").forEach(v => { if (v.preload === "none") { v.preload = "auto"; v.load(); } });
       unaVez("onboarding_paso", o);
       cabecera(sec.dataset.etapa, o, sec.hasAttribute("data-sinbarra"));
       scrollTo({ top: 0, behavior: "smooth" });
@@ -803,7 +807,7 @@
     }
     function chip(listo) {
       const c = $("#o2Chip"); c.classList.toggle("listo", listo);
-      c.querySelector("span").textContent = listo ? "Tu análisis está listo" : "Midiendo tu cara…";
+      c.querySelector("span").textContent = listo ? "Tu análisis está listo" : "Midiendo tu cara";
     }
 
     // Blocks 3 and 4, one question per screen

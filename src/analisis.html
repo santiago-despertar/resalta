@@ -1,6 +1,6 @@
 <main class="app-main onb onb2">
   <div class="onb-bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <img class="onb2-mark" src="/assets/img/mark-white.svg" alt="Resalta">
+  <img class="onb2-mark" src="/assets/img/mark-ink.svg" alt="Resalta">
   <a class="onb2-salir" href="/">Salir</a>
   <div class="wrap">
     <div class="onb2-box">
@@ -32,18 +32,19 @@
       <!-- 2.1 -->
       <section class="o2" data-o="r1" data-etapa="Tus fotos · Regla 1 de 3">
         <h2 class="onb2-h">Nada de selfies.</h2>
-        <p class="onb2-sub">Deforman tu cara y bajan tu calificación.</p>
-        <div class="onb2-ej"><div class="onb2-ej-img" id="o2Dist" style="--k:1"><img src="/assets/img/analysis-face.jpg" alt="Ejemplo de foto a dos metros" loading="lazy"></div></div>
-        <input class="onb2-rango" type="range" min="0" max="10" value="10" id="o2DistR" aria-label="Distancia de la cámara">
-        <div class="onb2-rango-l"><span>De cerca</span><b class="mono" id="o2DistN">10 / 10</b><span>2 metros</span></div>
+        <p class="onb2-sub">La cámara frontal, de cerca, deforma tu cara y baja tu calificación.</p>
+        <div class="o2-cmp">
+          <figure class="no"><picture><source srcset="/assets/img/onb/frente-selfie.webp" type="image/webp"><img src="/assets/img/onb/frente-selfie.jpg" alt="Selfie tomada de cerca: la nariz se ve más grande" width="600" height="750" decoding="async"></picture><figcaption><b>Así no</b><span>Selfie de cerca</span><em>↓ Nariz 30% más ancha</em></figcaption></figure>
+          <figure class="si"><picture><source srcset="/assets/img/onb/frente-si.webp" type="image/webp"><img src="/assets/img/onb/frente-si.jpg" alt="Foto a 2 metros con proporciones reales" width="600" height="750" decoding="async"></picture><figcaption><b>Así sí</b><span>A 2 metros</span><em>↑ Proporciones reales</em></figcaption></figure>
+        </div>
         <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="datos">Atrás</button><button class="btn btn-light" type="button" data-ir="r2">Siguiente <span aria-hidden="true">→</span></button></div>
       </section>
 
       <!-- 2.2 -->
       <section class="o2" data-o="r2" data-etapa="Tus fotos · Regla 2 de 3">
         <h2 class="onb2-h">Cámara trasera, a 2 metros.</h2>
-        <p class="onb2-sub">Mejor si alguien te la toma o apoyas el celular. Usa el zoom 2x.</p>
-        <div class="onb2-ilus"><svg viewBox="0 0 320 180" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="70" cy="72" r="22"/><path d="M32 160c4-34 20-52 38-52s34 18 38 52"/><rect x="236" y="54" width="34" height="62" rx="6"/><circle cx="253" cy="72" r="7"/><path d="M110 84h110" stroke-dasharray="6 6"/></g><text x="165" y="74" fill="currentColor" font-size="14" text-anchor="middle" font-family="JetBrains Mono, monospace">2 m · 2x</text></svg></div>
+        <p class="onb2-sub">Pídele a alguien que te la tome o apoya el celular. Usa el zoom 2x.</p>
+        <div class="onb2-vid o2-dist"><video muted loop playsinline preload="none" poster="/assets/img/onb/distancia.jpg" aria-label="La cara deja de deformarse cuando la cámara se aleja"><source src="/assets/img/onb/distancia.webm" type="video/webm"><source src="/assets/img/onb/distancia.mp4" type="video/mp4"></video><span class="o2-dist-l"><i class="a">Cámara a 30 cm</i><i class="b">Cámara a 2 m · zoom 2x</i></span></div>
         <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="r1">Atrás</button><button class="btn btn-light" type="button" data-ir="r3">Siguiente <span aria-hidden="true">→</span></button></div>
       </section>
 
@@ -51,7 +52,10 @@
       <section class="o2" data-o="r3" data-etapa="Tus fotos · Regla 3 de 3">
         <h2 class="onb2-h">Cámara a la altura de tus ojos.</h2>
         <p class="onb2-sub">Luz de frente, sin lentes ni filtros.</p>
-        <div class="onb2-ilus"><svg viewBox="0 0 320 180" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="90" cy="70" r="22"/><path d="M52 160c4-34 20-52 38-52s34 18 38 52"/><rect x="210" y="48" width="30" height="46" rx="5"/><path d="M118 66h88" stroke-dasharray="6 6"/><circle cx="270" cy="40" r="12"/><path d="M270 18v-6M270 68v-6M248 40h-6M298 40h-6"/></g></svg></div>
+        <div class="o2-cmp">
+          <figure class="no"><picture><source srcset="/assets/img/onb/frente-abajo.webp" type="image/webp"><img src="/assets/img/onb/frente-abajo.jpg" alt="Foto tomada desde abajo con luz de lado" width="600" height="750" decoding="async"></picture><figcaption><b>Así no</b><span>Desde abajo y luz de lado</span><em>↓ Mandíbula y nariz alteradas</em></figcaption></figure>
+          <figure class="si"><picture><source srcset="/assets/img/onb/frente-si.webp" type="image/webp"><img src="/assets/img/onb/frente-si.jpg" alt="Foto a la altura de los ojos con luz de frente" width="600" height="750" decoding="async"></picture><figcaption><b>Así sí</b><span>A la altura de tus ojos</span><em>↑ Luz pareja de frente</em></figcaption></figure>
+        </div>
         <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="r2">Atrás</button><button class="btn btn-light" type="button" data-ir="frente">Estoy listo <span aria-hidden="true">→</span></button></div>
       </section>
 
@@ -70,9 +74,9 @@
       <section class="o2" data-o="perfil-como" data-etapa="Tus fotos">
         <h2 class="onb2-h">Ahora, tu perfil.</h2>
         <p class="onb2-sub">Gira hasta que ya no se vea tu otra ceja. Que se vean tu oreja y tu mandíbula.</p>
-        <div class="onb2-asi">
-          <figure><span class="tag no">✕ Así no</span><img src="/assets/img/analysis-face.jpg" alt="Perfil mal girado: se ve la otra ceja" loading="lazy"></figure>
-          <figure><span class="tag si">✓ Así sí</span><img src="/assets/img/thumbs/perfil.jpg" alt="Perfil bien girado" loading="lazy"></figure>
+        <div class="o2-cmp">
+          <figure class="no"><picture><source srcset="/assets/img/onb/perfil-no.webp" type="image/webp"><img src="/assets/img/onb/perfil-no.jpg" alt="Perfil girado de más: se ve la otra ceja" width="600" height="750" decoding="async"></picture><figcaption><b>Así no</b><span>Se ve tu otra ceja</span><em>↓ No se puede medir el perfil</em></figcaption></figure>
+          <figure class="si"><picture><source srcset="/assets/img/onb/perfil-si.webp" type="image/webp"><img src="/assets/img/onb/perfil-si.jpg" alt="Perfil completo con la oreja y la mandíbula visibles" width="600" height="750" decoding="async"></picture><figcaption><b>Así sí</b><span>Perfil completo</span><em>↑ Oreja y mandíbula visibles</em></figcaption></figure>
         </div>
         <div class="onb2-nav"><button class="btn btn-ghost-w" type="button" data-ir="frente">Atrás</button><button class="btn btn-light" type="button" data-ir="perfil">Entendido <span aria-hidden="true">→</span></button></div>
       </section>
