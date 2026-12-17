@@ -511,7 +511,8 @@ async function completarArmonia() {
     try { const imgP = await carga(pfk); const p = await analizarPerfil(imgP, sexo); if (p && p.puntos) { pf = A.medirPerfilPuntos(p.puntos, p.d, sexo); pp = ppDe(p); } } catch (e) {}
     const b2 = { v: 1, sexo, frente: f, perfil: pf, resumen: A.resumenArmonia(f, pf), Tr: ex.Tr || null, puntos: fr.puntos.map(q => [r1(q.x), r1(q.y)]), ancho: fr.ancho, alto: fr.alto, pp, despues: true };
     S.o.medidas = { ...S.o.medidas, beta2: b2 }; S.b2 = b2;
-    S.sb.from("orders").update({ medidas: S.o.medidas }).eq("id", S.o.id).then(() => {}, () => {}); // kept when the account may write it
+    // kept for next time (and for the list and Resalta GPT): a paid order is saved through the server
+    S.sb.functions.invoke("guardar-armonia", { body: { order_id: S.o.id, beta2: b2 } }).then(() => {}, () => {});
     S.P = puntajes(S.r, b2); S.items = itemsPorPilar(S.r, b2); S._pasos = null;
     pintarResumen(); pintarAnalisis(); pintarPlan();
   } catch (e) { console.warn("armonia panel", e); const l = $("#p2An .p2-espera p"); if (l) l.textContent = "No pudimos medir tu foto con el sistema nuevo. Tus otras secciones siguen igual."; }
