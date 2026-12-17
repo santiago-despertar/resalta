@@ -4,9 +4,9 @@ window.RESALTA = {
   SUPABASE_URL: "https://jxluabbugwdonqchbaxm.supabase.co",        // e.g. https://xxxxxxxx.supabase.co
   SUPABASE_ANON_KEY: "sb_publishable_WPce-iugGd2zyglAsGfnLQ_nR-JUXYI",   // Supabase "anon public" key
   // Shown on the site. The real charge comes from the Stripe prices.
-  PRICES: { soft: "$1,499", hard: "$2,999" },
+  PRICES: { soft: "$199", hard: "$499" },
   // Offer on the thank-you page for people who skipped the upgrade. "now" must match UPGRADE_PRICE_MXN in Supabase.
-  UPSELL: { was: "$1,500", now: "$999" },
+  UPSELL: { was: "$300", now: "$300" },
   // Affiliate commission, % of what the buyer paid. Must match afiliados.comision_pct in Supabase.
   AF_PCT: 50,
   PLAN_NAMES: { soft: "Plan Básico", hard: "Plan Completo" },
@@ -65,7 +65,5 @@ window.RESALTA.nivelPrecio = function (a) {
 
 // Price test (Beta 2): in pesos, half the orders get the fixed prices (NIVELES.MXN.fijo), the other half the levels.
 // Decided by the order id, the same way as variante() in create-checkout and upgrade-order.
-window.RESALTA.varianteDe = function (id) {
-  var s = 0; String(id || "").split("").forEach(function (c) { s += c.charCodeAt(0); });
-  return s % 2 === 0 ? "fijo" : "niveles";
-};
+// Since Dec 17 2026 every order in pesos gets the fixed prices; same as variante() in the two functions.
+window.RESALTA.varianteDe = function () { return "fijo"; };

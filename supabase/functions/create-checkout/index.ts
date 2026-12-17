@@ -31,7 +31,8 @@ const NIVELES: Record<string, Record<string, [number, number, number]>> = {
 };
 // Price test (Beta 2): in pesos, half the orders (decided by the order id, so the browser can't pick it) get the
 // fixed prices Básico $199 / Completo $499 / upgrade $300; the other half keep the levels. Same rule as varianteDe() in config.js.
-const variante = (id: string) => [...String(id)].reduce((s, c) => s + c.charCodeAt(0), 0) % 2 === 0 ? "fijo" : "niveles";
+// Since Dec 17 2026 every order in pesos gets the fixed prices (Matías's decision); the levels stay for other currencies.
+const variante = (_id: string) => "fijo";
 // Stripe amounts are in cents, except CLP, which has none.
 const enStripe = (moneda: string, n: number) => Math.round(n * (moneda === "CLP" ? 1 : 100));
 //   bajo:   18 to 21 years old, or the lowest monthly budget
