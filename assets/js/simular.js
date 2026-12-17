@@ -238,7 +238,10 @@ function numeros() {
   const prev = mezcla; mezcla = 1;
   const ahora = S.medir(p => { const [dx, dy] = campo(p.x, p.y); return { x: p.x + dx, y: p.y + dy }; });
   mezcla = prev;
-  const a0 = armonia(S.antes), a1 = armonia(ahora), dl = a1 - a0, sg = (x) => (x > 0 ? "+" : "") + x.toFixed(1);
+  // Start from the same harmony the report shows (Tu análisis), and move it by what the simulator measures,
+  // so the number here never disagrees with the rest of the panel.
+  const r0 = armonia(S.antes), r1s = armonia(ahora), ref = actuales && actuales.base && actuales.base[modoActual];
+  const a0 = typeof ref === "number" ? ref : r0, a1 = Math.max(0, Math.min(10, a0 + (r1s - r0))), dl = a1 - a0, sg = (x) => (x > 0 ? "+" : "") + x.toFixed(1);
   const cls = Math.abs(dl) < 0.05 ? "" : dl > 0 ? "sube" : "baja";
   const html = `<span class="mono">${a0.toFixed(1)}</span><span class="sim-fl">→</span><b class="mono">${a1.toFixed(1)}</b><em class="sim-d ${cls}">${sg(dl)}</em>`;
   $("#simScore").innerHTML = html; $("#simNow").innerHTML = `<b>Armonía</b><i class="sim-mini">${html}</i>`;
