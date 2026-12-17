@@ -728,8 +728,8 @@
         const x = 80 + v * 200, cm = Math.round(30 + v * 170);
         $("#o2SimCel").setAttribute("transform", `translate(${x} 0)`);
         ["#o2SimF1", "#o2SimF2"].forEach(s => $(s).setAttribute("x1", x - 4.5));
-        const m = $("#o2SimM"); m.setAttribute("x1", 36); m.setAttribute("x2", x);
-        const d = $("#o2SimD"); d.setAttribute("x", (36 + x) / 2); d.textContent = cm < 100 ? cm + " cm" : (cm / 100).toFixed(1).replace(".0", "") + " m";
+        const m = $("#o2SimM"); m.setAttribute("x1", 63); m.setAttribute("x2", x - 7);
+        const d = $("#o2SimD"); d.setAttribute("x", (63 + x - 7) / 2); d.textContent = cm < 100 ? cm + " cm" : (cm / 100).toFixed(1).replace(".0", "") + " m";
         sim.classList.toggle("bien", v > 0.85); sim.classList.toggle("medio", v > 0.4 && v <= 0.85);
         $("#o2SimTag").textContent = v > 0.85 ? "Así sí" : v > 0.4 ? "Casi" : "Así no";
       };
