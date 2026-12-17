@@ -2,15 +2,50 @@
 // measurements with a reference range. Runs in the browser: the photo is not uploaded by this file.
 import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
+// One shared promise: the preload and the first photo must not build two landmarkers at the same time.
 let landmarker = null;
-async function getLandmarker() {
-  if (landmarker) return landmarker;
-  const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-  landmarker = await FaceLandmarker.createFromOptions(fs, {
-    baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task" },
-    runningMode: "IMAGE", numFaces: 2
-  });
+function getLandmarker() {
+  if (!landmarker) {
+    landmarker = (async () => {
+      const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      return FaceLandmarker.createFromOptions(fs, {
+        baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task" },
+        runningMode: "IMAGE", numFaces: 2
+      });
+    })();
+    landmarker.catch(() => { landmarker = null; }); // a failed load (bad connection) is tried again next time
+  }
   return landmarker;
+}
+
+// The face detector inside the landmarker only finds faces that fill a good part of the picture. A photo taken
+// at 2 meters (what the rules ask for) often has a small face, so when the whole picture finds nothing we look
+// again in enlarged pieces of it, then measure on a crop around the face we found. Points come back in pixels
+// of the whole picture.
+function detectarEn(lm, image, x, y, s, lado = 768) {
+  const c = document.createElement("canvas"); c.width = c.height = lado;
+  c.getContext("2d").drawImage(image, x, y, s, s, 0, 0, lado, lado);
+  return (lm.detect(c).faceLandmarks || []).map(f => f.map(p => ({ x: x + p.x * s, y: y + p.y * s })));
+}
+function buscarCaras(lm, image, w, h) {
+  const todo = (lm.detect(image).faceLandmarks || []).map(f => f.map(p => ({ x: p.x * w, y: p.y * h })));
+  if (todo.length) return todo;
+  const m = Math.min(w, h);
+  for (const f of [0.6, 0.42, 0.3]) {
+    const s = Math.round(m * f), paso = Math.round(s / 2);
+    for (let y = 0; y + s <= h + 1; y += paso) for (let x = 0; x + s <= w + 1; x += paso) {
+      const caras = detectarEn(lm, image, Math.min(x, w - s), Math.min(y, h - s), s);
+      if (!caras.length) continue;
+      // crop again, centered on the face with room around it, so the whole face is measured at a good size
+      const xs = caras[0].map(p => p.x), ys = caras[0].map(p => p.y);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const t = Math.min(m, Math.round(2.2 * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))));
+      const x0 = Math.max(0, Math.min(w - t, Math.round(cx - t / 2))), y0 = Math.max(0, Math.min(h - t, Math.round(cy - t / 2)));
+      const fino = detectarEn(lm, image, x0, y0, t);
+      return fino.length ? fino : caras;
+    }
+  }
+  return [];
 }
 
 // Starts loading the model ahead of time so the first measurement is not the one that waits for it.
@@ -381,12 +416,11 @@ function calidad(L, w, h) {
 // image: HTMLImageElement, ImageBitmap or canvas.
 export async function analizar(image, sexo) {
   const lm = await getLandmarker();
-  const res = lm.detect(image);
-  const faces = res.faceLandmarks || [];
+  const w = image.naturalWidth || image.width, h = image.naturalHeight || image.height;
+  const faces = buscarCaras(lm, image, w, h);
   if (!faces.length) throw new Error("sin_cara");
   if (faces.length > 1) throw new Error("varias_caras");
-  const w = image.naturalWidth || image.width, h = image.naturalHeight || image.height;
-  const L = faces[0].map(p => ({ x: p.x * w, y: p.y * h }));
+  const L = faces[0];
   if (L.length < 478) throw new Error("sin_iris");
   const medidas = medir(L, sexo);
   const xs = L.map(p => p.x), ys = L.map(p => p.y);
