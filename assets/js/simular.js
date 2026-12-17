@@ -190,7 +190,7 @@ async function perfil(url, sexo) {
     // skin: the profile outline from the forehead to the neck, closed towards the back of the head
     piel: (mover) => {
       const pts = ["Tr", "G", "N", "Prn", "Sn", "Ls", "Li", "B", "Pog", "Me", "C"].map(k => P[k]).filter(Boolean).map(mover);
-      const atras = -d * 0.55 * Hf, ult = pts[pts.length - 1], pri = pts[0];
+      const atras = -d * 0.4 * Hf, ult = pts[pts.length - 1], pri = pts[0];
       return [...pts, { x: ult.x + atras, y: ult.y }, { x: pri.x + atras, y: pri.y }];
     },
     huecos: () => [],
@@ -294,15 +294,21 @@ function retoques(S, vals) {
   const { vx, vy, k, g, cw, ch } = S.v, mv = mover(S, vals), aV = (p) => [(p.x - vx) * k, (p.y - vy) * k];
   const poli = (pts) => { g.beginPath(); pts.forEach((p, i) => { const [x, y] = aV(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); };
   if (extras.has("piel")) {
-    // a soft copy (made smaller and stretched back, which blurs it in every browser) laid over the skin only
+    // a soft copy (made smaller and stretched back, which blurs it in every browser) laid over the skin only,
+    // through a mask with feathered edges so no outline shows
     const s = 4, chico = document.createElement("canvas"); chico.width = Math.round(cw / s); chico.height = Math.round(ch / s);
     const gc = chico.getContext("2d"); gc.imageSmoothingQuality = "high"; gc.drawImage(S.cv, 0, 0, chico.width, chico.height);
-    g.save(); poli(S.piel(mv)); g.clip();
-    // leave eyes, brows and lips sharp
-    for (const h of S.huecos(mv)) { poli(h); g.rect(cw, 0, -cw, ch); g.clip("evenodd"); }
-    g.imageSmoothingQuality = "high"; g.globalAlpha = 0.5; g.drawImage(chico, 0, 0, cw, ch);
-    g.globalCompositeOperation = "soft-light"; g.globalAlpha = 0.12; g.fillStyle = "#fff4ec"; g.fillRect(0, 0, cw, ch);
-    g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    const capa = document.createElement("canvas"); capa.width = cw; capa.height = ch; const gk = capa.getContext("2d");
+    const borde = Math.max(6, cw / 30), lejos = cw * 3;
+    const forma = (pts) => { gk.beginPath(); pts.forEach((p, i) => { const [x, y] = aV(p); i ? gk.lineTo(x - lejos, y) : gk.moveTo(x - lejos, y); }); gk.closePath(); };
+    // only the shadow of a shape drawn far to the left lands on the canvas: a blurred copy of the shape
+    gk.shadowColor = "#000"; gk.shadowBlur = borde; gk.shadowOffsetX = lejos; gk.fillStyle = "#000";
+    forma(S.piel(mv)); gk.fill();
+    gk.globalCompositeOperation = "destination-out"; gk.shadowBlur = borde / 2;
+    for (const h of S.huecos(mv)) { forma(h); gk.fill(); }
+    gk.shadowColor = "transparent"; gk.globalCompositeOperation = "source-in";
+    gk.imageSmoothingQuality = "high"; gk.drawImage(chico, 0, 0, cw, ch);
+    g.save(); g.globalAlpha = 0.55; g.drawImage(capa, 0, 0); g.restore();
   }
   if (extras.has("ojeras")) {
     for (const o of S.ojeras(mv)) {
