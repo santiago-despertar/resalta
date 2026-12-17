@@ -923,6 +923,12 @@
       clearMsg(m);
       registrar("google_clic", {}); await new Promise(r => setTimeout(r, 200));
       try { sessionStorage.setItem("rs_ob2_pedido", order.id); } catch (e) {}
+      // If this Google already has an account, linking fails and the temporary session is lost on the way back.
+      // Keep its token and the order so the panel can move the analysis to the real account (see reclamarPendiente).
+      try {
+        const { data: s0 } = await sb.auth.getSession();
+        if (s0.session && user && user.is_anonymous) localStorage.setItem("rs_reclamar", JSON.stringify({ token: s0.session.access_token, order_id: order.id, t: Date.now() }));
+      } catch (e) {}
       const { error } = await sb.auth.linkIdentity({ provider: "google", options: { redirectTo: location.origin + "/panel?id=" + encodeURIComponent(order.id) } });
       if (error) msg(m, /already|exists/i.test(error.message || "") ? "Ese Google ya tiene una cuenta. Entra con tu correo y contraseña de abajo, o usa otro." : errES(error));
     }
@@ -1291,11 +1297,34 @@
     const pausa = ms => new Promise(r => setTimeout(r, ms));
     let user, abierto = null, todos = [], prog = null;
     const chatHist = {};
+    // An analysis started without an account, waiting to be moved to the account they signed in to.
+    function pendiente() {
+      try {
+        const p = JSON.parse(localStorage.getItem("rs_reclamar") || "null");
+        if (p && p.token && p.order_id && Date.now() - p.t < 55 * 60e3) return p; // the temporary token lasts an hour
+        localStorage.removeItem("rs_reclamar");
+      } catch (e) {}
+      return null;
+    }
+    async function reclamarPendiente() {
+      const p = pendiente(); if (!p) return;
+      try { await fnCall("reclamar", { token_anonimo: p.token, order_id: p.order_id }); }
+      catch (e) { console.warn("reclamar", e); }
+      try { localStorage.removeItem("rs_reclamar"); } catch (e) {}
+    }
 
     (async () => {
       if (!sb) { $("#orders").innerHTML = '<p class="hint" style="padding:18px 0">Estamos terminando de preparar tu cuenta.</p>'; return; }
+      // Came back from "Continuar con Google" at the end of the analysis, but that Google already has an account:
+      // sign in to that account with Google instead of sending them to the login page.
+      if (pendiente() && /already|registered|exists/i.test(decodeURIComponent(location.hash + location.search))) {
+        const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/panel" } });
+        if (!error) return;
+      }
       user = await getUser();
+      if (!user && /[?&#](code|access_token)=/.test(location.href)) { for (let i = 0; i < 10 && !user; i++) { await pausa(300); user = await getUser(); } }
       if (!user) { await toLogin("/cuenta?modo=entrar&next=/panel"); return; }
+      if (!user.is_anonymous) await reclamarPendiente();
       $("#who").textContent = ((user.user_metadata && user.user_metadata.full_name) || String(user.email || "").split("@")[0]).split(" ")[0];
 
       const { data: orders } = await sb.from("orders").select("id,status,tier,created_at,paid_at,medidas,answers").order("created_at", { ascending: false });
