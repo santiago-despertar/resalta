@@ -251,8 +251,11 @@ function mejorar() {
 
 function potencial() {
   const k = S.pil.pot, hoy = S.P[k], pd = potencialDe(k), hard = modoPlan() === "hard", meta = hard ? pd.max : pd.meta;
-  const top = pasos().filter(p => !p.fuera && p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 3);
-  const lista = top.length ? top : pasos().slice(0, 3);
+  // the same steps as the plan in the chosen mode: no procedures in Softmaxxing, only real procedures in Hardmaxxing
+  const hayProc = pasos().some(p => p.proc);
+  const delModo = pasos().filter(p => !p.fuera && (hard ? (p.tipo === "min_inv" || p.tipo === "cirugia") && (p.proc || !hayProc) : p.tipo === "basico" || p.tipo === "no_inv"));
+  const top = delModo.filter(p => p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 3);
+  const lista = top.length ? top : delModo.slice(0, 3);
   const X = t => `${Math.max(0, Math.min(10, t)) * 10}%`;
   $("#p2Pot").innerHTML = `<div class="p2-h"><h3><span aria-hidden="true">↗</span> Tu potencial</h3><button type="button" class="btn btn-primary p2-btn-s" data-ir="plan">Ver plan →</button></div>
     ${tabs("pot", k, [["general", "General"], ...PIL])}
@@ -264,7 +267,7 @@ function potencial() {
     <div class="p2-escala"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div>
     <p class="label p2-sub">Los pasos que más te suben</p>
     <div class="p2-pasos">${lista.map((p, i) => `<div class="p2-paso"><span class="p2-n">${i + 1}</span><div><b>${esc(p.titulo)}</b><small>${esc(TIPO_L[p.tipo])}</small></div><span class="verde mono">${p.sube > 0 ? "+" + f2(p.sube) : ""}</span></div>`).join("")}</div>
-    <button type="button" class="p2-mas" data-ir="plan">Ver los ${pasos().length} pasos ⌄</button>
+    ${delModo.length ? `<button type="button" class="p2-mas" data-ir="plan">Ver ${delModo.length === 1 ? "el paso" : `los ${delModo.length} ${hard ? "procedimientos" : "pasos"}`} ⌄</button>` : `<p class="hint">${hard ? "Tu reporte no sugiere procedimientos para tu cara." : "Tu plan está en la pestaña Plan."}</p>`}
     <p class="p2-aviso">⚠ Es información para orientarte, no una recomendación médica. <a href="/terminos">Ver términos</a></p>`;
 }
 
