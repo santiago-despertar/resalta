@@ -1912,7 +1912,7 @@
       $$("#chatLog .rg-sigue").forEach(x => x.remove()); // only the newest answer keeps its follow-up questions
       const d = document.createElement("div"); d.className = "chat-m " + quien; poner(d, t, quien, ultima, cuando); $("#chatLog").appendChild(d); bajar(); return d;
     };
-    const modoChat = () => { try { return localStorage.getItem("rs_rg_modo") || "normal"; } catch (e) { return "normal"; } };
+    const modoChat = () => "normal"; // one voice only (Matías, Dec 17 2026)
     const MODOS = { normal: "Normal", fan: "Tu fan", sinfiltro: "Sin filtro", roast: "Roast" };
     const pintarModo = () => { const m = modoChat(); if ($("#rgModoTxt")) $("#rgModoTxt").textContent = MODOS[m] || "Normal"; $$("#rgMenu [data-rg-modo]").forEach(b => b.classList.toggle("on", b.dataset.rgModo === m)); };
     const IDEAS = ["¿Qué corte de pelo me queda mejor?", "¿Me conviene dejarme barba?", "¿Qué hago primero?", "¿Qué tan cerca estoy de mi potencial?", "¿Cuál es mi mejor rasgo?", "¿Qué rutina de piel me conviene?", "¿Qué lentes me favorecen?", "¿Bajar de peso me cambiaría la cara?", "¿Vale la pena un relleno?", "¿Qué colores de ropa me van?"];
