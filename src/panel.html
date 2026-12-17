@@ -250,27 +250,28 @@
           <div class="dash-tab" data-tab="chat">
             <div id="p2ChatVenta" class="p2" hidden></div>
             <div data-solo-completo>
-            <div class="card rg">
-              <div class="rg-top">
-                <div class="rg-brand"><span class="rg-logo" aria-hidden="true">✦</span><div><b>Resalta GPT</b><span class="hint">Conoce tus medidas, tu reporte y tu plan</span></div></div>
-                <div class="rg-ctl">
-                  <select id="rgModo" class="rg-modo" aria-label="Cómo te habla">
-                    <option value="normal">Normal · tu asesor</option>
-                    <option value="fan">Tu fan · te echa porras</option>
-                    <option value="sinfiltro">Sin filtro · cero rodeos</option>
-                    <option value="roast">Roast · brutal pero chistoso</option>
-                  </select>
-                  <button type="button" class="rg-nuevo" id="rgNuevo" aria-label="Nueva conversación">＋ Nueva</button>
+            <div class="rg vacia" id="rg">
+              <div class="rg-bar">
+                <div class="rg-modo-w">
+                  <button type="button" class="rg-pill" id="rgModoBtn" aria-haspopup="true" aria-expanded="false"><span id="rgModoTxt">Normal</span> ⌄</button>
+                  <div class="rg-menu" id="rgMenu" hidden>
+                    <button type="button" data-rg-modo="normal"><b>Normal</b><small>Tu asesor equilibrado</small></button>
+                    <button type="button" data-rg-modo="fan"><b>Tu fan</b><small>Te echa porras, con tus números</small></button>
+                    <button type="button" data-rg-modo="sinfiltro"><b>Sin filtro</b><small>Cero rodeos, pura verdad</small></button>
+                    <button type="button" data-rg-modo="roast"><b>Roast</b><small>Brutal pero chistoso</small></button>
+                  </div>
                 </div>
+                <button type="button" class="rg-pill rg-nuevo" id="rgNuevo" aria-label="Nueva conversación">✎ Nueva</button>
               </div>
-              <div class="rg-vacio" id="rgVacio" hidden><h3 id="rgTitulo">¿Listo para resaltar?</h3><p class="hint">Pregúntame por tu cara, tu plan, cortes, barba, piel o procedimientos. Respondo con tus números.</p></div>
+              <div class="rg-vacio" id="rgVacio"><h3 id="rgTitulo">¿Listo para resaltar?</h3></div>
               <div class="chat-log" id="chatLog" aria-live="polite"></div>
-              <div class="chat-sug" id="chatSug" hidden></div>
+              <div class="rg-mas" id="rgMas" hidden><small>✦ Más ideas</small><div class="rg-mas-l" id="rgMasL"></div></div>
               <form class="chat-form" id="chatForm">
-                <textarea id="chatIn" rows="1" maxlength="1500" placeholder="Pregúntale a Resalta GPT" aria-label="Tu pregunta"></textarea>
-                <button class="btn btn-primary" type="submit" id="chatBtn" aria-label="Enviar">↑</button>
+                <textarea id="chatIn" rows="1" maxlength="1500" placeholder="Pregunta lo que quieras" aria-label="Tu pregunta"></textarea>
+                <button class="rg-enviar" type="submit" id="chatBtn" aria-label="Enviar">↑</button>
               </form>
-              <p class="hint chat-nota">Resalta GPT da orientación sobre estética, no consejo médico.</p>
+              <p class="rg-ver">Resalta GPT · orientación estética, no consejo médico</p>
+              <div class="chat-sug" id="chatSug" hidden></div>
             </div>
             </div>
           </div>

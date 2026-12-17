@@ -1876,14 +1876,15 @@
         n++; const w = document.createElement("div"); w.innerHTML = c.html; const el = w.firstElementChild; d.appendChild(el); c.despues(el);
       }
     };
-    const poner = (d, t, quien, ultima) => {
-      if (!quien.startsWith("re")) { d.textContent = t; return; }
+    const hora = f => new Date(f || Date.now()).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+    const poner = (d, t, quien, ultima, cuando) => {
+      if (!quien.startsWith("re")) { d.innerHTML = `<span class="rg-yo">${esc(t)}</span><small class="rg-hora">${hora(cuando)}</small>`; return; }
       if (quien.includes("pensando")) { d.innerHTML = '<span class="rg-pensando"><i></i><i></i><i></i></span> Pensando'; return; }
       const [t1, sim] = sacarSim(t), [txt, sigue] = sacarSigue(t1);
       pintarTexto(d, txt);
       if (sim) botonSim(d, sim);
       const pie = document.createElement("div"); pie.className = "rg-pie";
-      pie.innerHTML = '<button type="button" data-voto="1" aria-label="Buena respuesta">👍</button><button type="button" data-voto="-1" aria-label="Mala respuesta">👎</button>';
+      pie.innerHTML = `<small class="rg-hora">${hora(cuando)}</small><button type="button" data-voto="1" aria-label="Buena respuesta">👍</button><button type="button" data-voto="-1" aria-label="Mala respuesta">👎</button>`;
       pie.onclick = e => { const v = e.target.closest("[data-voto]"); if (!v) return; registrar("chat_voto", { paso: "resalta_gpt", score: +v.dataset.voto }); pie.innerHTML = '<span class="hint">Gracias, nos ayuda a mejorarlo.</span>'; };
       d.appendChild(pie);
       if (ultima && sigue.length) {
@@ -1892,12 +1893,16 @@
         d.appendChild(s2);
       }
     };
-    const bajar = () => { const l = $("#chatLog"); l.scrollTop = 1e6; };
-    const burbuja = (t, quien, ultima) => {
+    // the conversation scrolls with the page (the box stays at the bottom): bring the newest message into view
+    const bajar = () => { const u = $("#chatLog").lastElementChild; if (u && $("#rg") && !$("#rg").classList.contains("vacia") && $("#rg").offsetParent) u.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
+    const burbuja = (t, quien, ultima, cuando) => {
       $$("#chatLog .rg-sigue").forEach(x => x.remove()); // only the newest answer keeps its follow-up questions
-      const d = document.createElement("div"); d.className = "chat-m " + quien; poner(d, t, quien, ultima); $("#chatLog").appendChild(d); bajar(); return d;
+      const d = document.createElement("div"); d.className = "chat-m " + quien; poner(d, t, quien, ultima, cuando); $("#chatLog").appendChild(d); bajar(); return d;
     };
     const modoChat = () => { try { return localStorage.getItem("rs_rg_modo") || "normal"; } catch (e) { return "normal"; } };
+    const MODOS = { normal: "Normal", fan: "Tu fan", sinfiltro: "Sin filtro", roast: "Roast" };
+    const pintarModo = () => { const m = modoChat(); if ($("#rgModoTxt")) $("#rgModoTxt").textContent = MODOS[m] || "Normal"; $$("#rgMenu [data-rg-modo]").forEach(b => b.classList.toggle("on", b.dataset.rgModo === m)); };
+    const IDEAS = ["¿Qué corte de pelo me queda mejor?", "¿Me conviene dejarme barba?", "¿Qué hago primero?", "¿Qué tan cerca estoy de mi potencial?", "¿Cuál es mi mejor rasgo?", "¿Qué rutina de piel me conviene?", "¿Qué lentes me favorecen?", "¿Bajar de peso me cambiaría la cara?", "¿Vale la pena un relleno?", "¿Qué colores de ropa me van?"];
     // the first screen: a title and questions built from their own results
     const TITULOS = ["¿Listo para resaltar?", "Pregúntame lo que quieras", "Vamos por tu potencial", "¿Qué quieres mejorar primero?"];
     function sugerencias() {
@@ -1912,8 +1917,12 @@
       return [...new Set(qs)].slice(0, 5);
     }
     function vacio(si) {
-      $("#rgVacio").hidden = !si; $("#chatSug").hidden = !si;
-      if (!si) return;
+      $("#rg").classList.toggle("vacia", !!si); $("#rgVacio").hidden = !si; $("#chatSug").hidden = !si; $("#rgMas").hidden = !!si;
+      if (!si) {
+        // more ideas under the conversation, like FaceIQ: a row of questions that slides sideways
+        const l = $("#rgMasL"); if (!l.childElementCount) [...new Set([...sugerencias(), ...IDEAS])].forEach(q => { const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = () => preguntar(q); l.appendChild(b); });
+        return;
+      }
       $("#rgTitulo").textContent = TITULOS[Math.floor(Math.random() * TITULOS.length)];
       const box = $("#chatSug"); box.innerHTML = "";
       sugerencias().forEach(q => { const b = document.createElement("button"); b.type = "button"; b.className = "sim-pre"; b.textContent = q; b.onclick = () => preguntar(q); box.appendChild(b); });
@@ -1930,7 +1939,7 @@
       if (chatDe === abierto) return;
       const id = chatDe = abierto; $("#chatLog").innerHTML = "";
       $("#chatForm").hidden = false;
-      if ($("#rgModo")) $("#rgModo").value = modoChat();
+      pintarModo();
       if (!chatIncluido(abiertaO)) {
         vacio(false); $("#chatForm").hidden = true;
         const U = C.UPSELL || {};
@@ -1949,7 +1958,7 @@
       const mensajes = await histChat(id);
       if (chatDe !== id) return;
       ld.remove(); $("#chatForm").classList.remove("cargando");
-      (mensajes || []).forEach((m, i, all) => burbuja(m.texto, m.rol === "user" ? "yo" : "re", i === all.length - 1));
+      (mensajes || []).forEach((m, i, all) => burbuja(m.texto, m.rol === "user" ? "yo" : "re", i === all.length - 1, m.creado));
       vacio(!(mensajes || []).length);
       if (!mensajes) chatDe = null; // failed to load: try again next time the tab opens
     }
@@ -1972,7 +1981,14 @@
       $("#chatForm").addEventListener("submit", ev => { ev.preventDefault(); preguntar($("#chatIn").value); });
       $("#chatIn").addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey && innerWidth > 900) { ev.preventDefault(); preguntar($("#chatIn").value); } });
       $("#chatIn").addEventListener("input", () => { const t = $("#chatIn"); t.style.height = ""; t.style.height = Math.min(140, t.scrollHeight) + "px"; });
-      if ($("#rgModo")) $("#rgModo").addEventListener("change", e => { try { localStorage.setItem("rs_rg_modo", e.target.value); } catch (er) {} });
+      if ($("#rgModoBtn")) {
+        const menu = $("#rgMenu"), abrirM = si => { menu.hidden = !si; $("#rgModoBtn").setAttribute("aria-expanded", String(si)); };
+        $("#rgModoBtn").addEventListener("click", e => { e.stopPropagation(); abrirM(menu.hidden); });
+        menu.addEventListener("click", e => { const b = e.target.closest("[data-rg-modo]"); if (!b) return; try { localStorage.setItem("rs_rg_modo", b.dataset.rgModo); } catch (er) {} pintarModo(); abrirM(false); });
+        document.addEventListener("click", e => { if (!menu.hidden && !e.target.closest(".rg-modo-w")) abrirM(false); });
+        document.addEventListener("keydown", e => { if (e.key === "Escape") abrirM(false); });
+        pintarModo();
+      }
       if ($("#rgNuevo")) $("#rgNuevo").addEventListener("click", async () => {
         if (chatOcupado || !abierto || !$("#chatLog .chat-m")) return;
         if (!(await confirmar({ titulo: "¿Empezar una conversación nueva?", texto: "Se borra esta conversación. Resalta GPT sigue conociendo tus medidas y tu plan.", boton: "Sí, empezar de nuevo" }))) return;

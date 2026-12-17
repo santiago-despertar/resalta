@@ -3449,53 +3449,71 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 .o2-cam-home{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#fff}
 @media (prefers-reduced-motion:reduce){.o2-cam-vf img,.o2-cam-vf .foco,.o2-cam-zoom span,.o2-cam-bot .disp::after{animation:none}}
 
-/* Resalta GPT */
-.rg{display:flex;flex-direction:column;gap:14px;padding:18px 20px 14px}
-.rg-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.rg-brand{display:flex;align-items:center;gap:10px}
-.rg-brand b{display:block;font-size:17px;letter-spacing:-.01em}
-.rg-brand .hint{font-size:13px}
-.rg-logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--ink);color:#fff;font-size:16px}
-.rg-ctl{display:flex;gap:8px;align-items:center}
-.rg-modo{height:36px;border:1px solid var(--line);border-radius:999px;padding:0 30px 0 14px;font:inherit;font-size:13.5px;background:#fff;color:inherit;cursor:pointer}
-.rg-nuevo{height:36px;border:1px solid var(--line);border-radius:999px;padding:0 14px;font:inherit;font-size:13.5px;background:#fff;color:inherit;cursor:pointer}
-.rg-nuevo:hover,.rg-modo:hover{border-color:var(--ink-muted)}
-.rg-vacio{text-align:center;padding:34px 10px 6px}
+/* Resalta GPT: a full chat page like FaceIQ's FaceGPT. Empty: big title, the box in the middle, questions
+   under it. With messages: a centered column, the box at the bottom and a sliding row of more ideas above it. */
+.rg{display:flex;flex-direction:column;min-height:72vh;max-width:760px;margin:0 auto;padding:4px 0 10px;position:relative}
+.rg-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.rg-pill{height:30px;border:0;border-radius:999px;padding:0 12px;background:var(--mist);font:inherit;font-size:13px;color:inherit;cursor:pointer}
+.rg-pill:hover{background:#e3e7eb}
+.rg-modo-w{position:relative}
+.rg-menu{position:absolute;top:36px;left:0;z-index:30;width:250px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(20,25,30,.12);padding:6px}
+.rg-menu[hidden]{display:none}
+.rg-menu button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:transparent;border-radius:10px;padding:9px 10px;font:inherit;color:inherit;cursor:pointer;text-align:left;position:relative}
+.rg-menu button:hover{background:var(--mist)}
+.rg-menu button b{font-size:14px;font-weight:500}.rg-menu button small{font-size:12px;opacity:.6}
+.rg-menu button.on::after{content:"✓";position:absolute;right:12px;top:12px}
+.rg-vacio{text-align:center}
 .rg-vacio[hidden]{display:none}
-.rg-vacio h3{margin:0 0 8px;font-size:30px;font-weight:300;letter-spacing:-.02em}
-.rg-vacio .hint{max-width:460px;margin:0 auto}
-.rg .chat-sug{justify-content:center}
-.rg .chat-log{max-height:62vh;gap:14px}
-.rg .chat-m{white-space:normal;max-width:92%}
-.rg .chat-m.re{background:transparent;padding:4px 0 0 40px;position:relative;max-width:100%}
-.rg .chat-m.re::before{content:"✦";position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--ink);color:#fff;font-size:13px}
-.rg .chat-m.yo{border-radius:18px;border-bottom-right-radius:5px;padding:10px 15px}
-.rg-txt p{margin:0 0 8px}.rg-txt p:last-child{margin-bottom:0}
+.rg-vacio h3{margin:0 0 22px;font-size:34px;font-weight:400;letter-spacing:-.02em}
+.rg.vacia{justify-content:center}
+.rg.vacia .chat-log{display:none}
+.rg .chat-form{display:flex;align-items:center;gap:8px;background:var(--mist);border-radius:22px;padding:8px 8px 8px 16px}
+.rg .chat-form textarea{flex:1;border:0;background:transparent;min-height:40px;max-height:140px;resize:none;font:inherit;font-size:15px;padding:10px 0;outline:none}
+.rg-enviar{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:var(--ink);color:#fff;font-size:17px;cursor:pointer}
+.rg-enviar:disabled{opacity:.35}
+.rg-ver{text-align:center;font-size:11.5px;opacity:.5;margin:8px 0 0}
+.rg .chat-sug{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:22px}
+.rg .chat-sug[hidden]{display:none}
+.rg .chat-sug button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;color:inherit;cursor:pointer}
+.rg .chat-sug button:hover{border-color:var(--ink)}
+.rg .chat-log{flex:1;display:flex;flex-direction:column;gap:18px;max-height:none;overflow:visible;padding:10px 0 18px}
+.rg .chat-m{white-space:normal;max-width:100%;padding:0;background:transparent;font-size:15px;line-height:1.6}
+.rg .chat-m.yo{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:4px;background:transparent;color:inherit}
+.rg-yo{background:#5f6b75;color:#fff;border-radius:20px;padding:10px 16px;max-width:520px}
+.rg-hora{font-size:11px;opacity:.5}
+.rg .chat-m.re{align-self:stretch;padding-left:42px;position:relative;color:var(--ink)}
+.rg .chat-m.re::before{content:"✦";position:absolute;left:0;top:0;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;border:1.5px solid var(--ink);color:var(--ink);font-size:13px;background:#fff}
+.rg-txt p{margin:0 0 10px}.rg-txt p:last-child{margin-bottom:0}
 .rg-txt ul{margin:4px 0 10px;padding-left:20px}.rg-txt li{margin:3px 0}
 .rg-h{display:block;margin:10px 0 4px;font-size:15.5px}
 .rg-pensando{display:inline-flex;gap:4px;margin-right:6px;vertical-align:middle}
 .rg-pensando i{width:6px;height:6px;border-radius:50%;background:var(--ink-muted);animation:rgP 1.2s infinite ease-in-out}
 .rg-pensando i:nth-child(2){animation-delay:.15s}.rg-pensando i:nth-child(3){animation-delay:.3s}
 @keyframes rgP{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
-.rg-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin:10px 0;padding:10px 14px 10px 10px;border:1px solid var(--line);border-left:3px solid var(--line);border-radius:16px;background:#fff}
-.rg-prob.severo{border-left-color:#c0564b}.rg-prob.moderado{border-left-color:#d38c5a}.rg-prob.leve{border-left-color:#c9cfd6}
-.rg-cv{width:56px;height:56px;border-radius:12px;object-fit:cover;background:#e7eaee center/cover no-repeat;display:block}
+.rg-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin:10px 0;padding:10px 14px 10px 10px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:14px;background:#fff}
+.rg-prob.severo{border-left-color:#d9534f}.rg-prob.moderado{border-left-color:#e2955c}.rg-prob.leve{border-left-color:#c9cfd6}
+.rg-cv{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#e7eaee center/cover no-repeat;display:block}
 .rg-card-t{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
-.rg-card-t b{font-size:15px}
-.rg-paso{grid-template-columns:auto 1fr auto auto;padding-left:14px;border-left-color:var(--ink)}
-.rg-paso b{font-size:15px}
-.rg-sube{font-size:13px;color:#2f7a52;background:#eaf5ee;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.rg-card-t b{font-size:15px;font-weight:500}
+.rg-card-t small{font-size:12px;background:#f3f4f5;border-radius:6px;padding:2px 7px}
+.rg-paso{grid-template-columns:auto 1fr auto auto;padding-left:14px;border-left-color:#6d7882}
+.rg-paso b{font-size:15px;font-weight:500}
+.rg-sube{font-size:12.5px;color:#2f7a52;background:#eaf5ee;padding:4px 9px;border-radius:8px;white-space:nowrap}
 .rg-plan{white-space:nowrap}
-.rg-pie{display:flex;gap:6px;margin-top:6px}
-.rg-pie button{border:0;background:transparent;cursor:pointer;opacity:.45;font-size:14px;padding:2px 4px}
+.rg-pie{display:flex;align-items:center;gap:6px;margin-top:6px}
+.rg-pie button{border:0;background:transparent;cursor:pointer;opacity:.4;font-size:13px;padding:2px 3px;filter:grayscale(1)}
 .rg-pie button:hover{opacity:1}
-.rg-sigue{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:12px}
-.rg-sigue button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-size:14.5px;font-weight:500;color:inherit;cursor:pointer;text-align:left}
+.rg-sigue{display:flex;flex-direction:column;align-items:flex-end;gap:10px;margin-top:22px}
+.rg-sigue button{border:1px solid #cfd5db;background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-size:15px;font-weight:500;color:inherit;cursor:pointer}
 .rg-sigue button:hover{border-color:var(--ink)}
-.rg .chat-form{background:var(--mist);border-radius:22px;padding:8px}
-.rg .chat-form textarea{border:0;background:transparent;min-height:42px}
-.rg .chat-form .btn{width:42px;height:42px;padding:0;border-radius:50%;font-size:18px}
-@media (max-width:620px){.rg{padding:14px 12px}.rg-vacio h3{font-size:24px}.rg-paso{grid-template-columns:1fr auto}.rg-paso .p2-tipo{grid-column:1/-1;justify-self:start}.rg-card{grid-template-columns:auto 1fr}.rg-card .p2-link,.rg-plan{grid-column:1/-1}}
+.rg-mas{position:sticky;bottom:72px;background:var(--paper,#fff);padding:8px 0 6px;border-top:1px solid var(--line)}
+.rg-mas[hidden]{display:none}
+.rg-mas small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.55;margin-bottom:6px}
+.rg-mas-l{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 30px),transparent)}
+.rg-mas-l::-webkit-scrollbar{display:none}
+.rg-mas-l button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;color:inherit;cursor:pointer;white-space:nowrap}
+.rg:not(.vacia) .chat-form{position:sticky;bottom:14px;box-shadow:0 -12px 24px var(--paper,#fff)}
+@media (max-width:620px){.rg{min-height:68vh}.rg-vacio h3{font-size:26px}.rg .chat-m.re{padding-left:0;padding-top:34px}.rg-paso{grid-template-columns:1fr auto}.rg-paso .p2-tipo{grid-column:1/-1;justify-self:start}.rg-card{grid-template-columns:auto 1fr}.rg-card .p2-link,.rg-plan{grid-column:1/-1}.rg-mas{bottom:66px}}
 /* precise outlines: smooth curves, hairline at any size, soft glow */
 .o2-gh .gl{fill:none;stroke:#fff;stroke-opacity:.92;stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;filter:drop-shadow(0 0 3px rgba(255,255,255,.45));animation:o2Traza 2.6s .2s var(--o-ease) both}
 @keyframes o2Traza{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
