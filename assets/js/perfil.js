@@ -232,9 +232,15 @@ export async function analizarPerfil(image, sexo) {
   };
   // First pass on the whole photo only to find the head, second pass on a close crop so the edge is finer.
   const p1 = mascara(image);
-  let bx0 = p1.mw, bx1 = 0, by0 = p1.mh, by1 = 0, n1 = 0;
-  for (let y = 0; y < p1.mh; y++) for (let x = 0; x < p1.mw; x++) if (p1.cat[y * p1.mw + x] === 3) { n1++; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
-  if (n1 < p1.mw * p1.mh * 0.01) throw new Error("sin_cara");
+  // A photo taken at 2 meters (what the rules ask for) has a small head, so even a little face skin is enough here.
+  // The box uses the 2nd to 98th percentile of the skin pixels, so a few stray pixels elsewhere don't stretch it.
+  const pxs = [], pys = [];
+  for (let y = 0; y < p1.mh; y++) for (let x = 0; x < p1.mw; x++) if (p1.cat[y * p1.mw + x] === 3) { pxs.push(x); pys.push(y); }
+  const n1 = pxs.length;
+  if (n1 < Math.max(40, p1.mw * p1.mh * 0.0005)) throw new Error("sin_cara");
+  pxs.sort((u, v) => u - v); pys.sort((u, v) => u - v);
+  const pc = (arr, q) => arr[Math.min(arr.length - 1, Math.max(0, Math.round(q * (arr.length - 1))))];
+  const bx0 = pc(pxs, 0.02), bx1 = pc(pxs, 0.98), by0 = pc(pys, 0.02), by1 = pc(pys, 0.98);
   const k1x = W / p1.mw, k1y = Hh / p1.mh, hs = (by1 - by0) * k1y;
   let cy0 = Math.max(0, by0 * k1y - 0.35 * hs), cy1 = Math.min(Hh, by1 * k1y + 0.8 * hs);
   let lado0 = cy1 - cy0, ccx = ((bx0 + bx1) / 2) * k1x;
