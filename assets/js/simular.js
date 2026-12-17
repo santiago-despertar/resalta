@@ -1,79 +1,106 @@
-// Simulator: warps a photo with sliders and measures the result again, front or profile.
-// The same displacement that moves the pixels moves the landmarks, so the numbers follow what you see.
+// Simulator: the front and the profile photo side by side, warped live by the same movements, and measured again,
+// so the harmony of each view follows what you see. Movements are grouped by part of the face (like FaceIQ);
+// treatments are ready-made combinations of movements whose values are searched for this face.
 import { analizar, medir, resumen } from "/assets/js/medidas.js?v=21";
-import { analizarPerfil, medirPuntos, ZONAS_PERFIL } from "/assets/js/perfil.js?v=24";
+import { analizarPerfil, medirPuntos } from "/assets/js/perfil.js?v=24";
 
 const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const armonia = (ms) => 10 * Math.pow(ms.reduce((s, m) => s + m.puntaje, 0) / ms.length / 100, 2.2);
+const armonia = (ms) => ms.length ? 10 * Math.pow(ms.reduce((s, m) => s + m.puntaje, 0) / ms.length / 100, 2.2) : 0;
 const cargar = (url) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => no(new Error("sin_foto")); i.src = url; });
-const zonasPerfil = (ms) => ZONAS_PERFIL.map(([id, nombre]) => { const xs = ms.filter(m => m.zona === id); return xs.length ? { id, nombre, puntaje: Math.round(xs.reduce((s, m) => s + m.puntaje, 0) / xs.length) } : null; }).filter(Boolean);
+const sg = (x, d = 1) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
 
-// ---------- front
-const CTL_FRENTE = [
-  ["menton_largo", "Largo del mentón", "Mentón y mandíbula", 6, "Más corto", "Más largo"],
-  ["menton_ancho", "Ancho del mentón", "Mentón y mandíbula", 5, "Más angosto", "Más ancho"],
-  ["mandibula", "Ancho de la mandíbula", "Mentón y mandíbula", 6, "Más angosta", "Más ancha"],
-  ["pomulos", "Ancho de pómulos", "Mentón y mandíbula", 5, "Más angostos", "Más anchos"],
-  ["nariz_ancho", "Ancho de la nariz", "Nariz", 4, "Más angosta", "Más ancha"],
-  ["nariz_punta", "Punta de la nariz", "Nariz", 4, "Más arriba", "Más abajo"],
-  ["labios", "Grosor de labios", "Boca", 3, "Más delgados", "Más gruesos"],
-  ["boca_ancho", "Ancho de la boca", "Boca", 4, "Más angosta", "Más ancha"],
-  ["boca_altura", "Espacio nariz-labio", "Boca", 4, "Más corto", "Más largo"],
-  ["cejas_altura", "Altura de las cejas", "Ojos y cejas", 4, "Más bajas", "Más altas"],
-  ["cejas_cola", "Cola de la ceja", "Ojos y cejas", 4, "Más baja", "Más alta"],
-  ["ojos", "Inclinación de los ojos", "Ojos y cejas", 3, "Más caídos", "Más rasgados"],
+// ---------- what can be moved, by part of the face
+const ZONAS = [
+  ["frente", "Frente y cejas"], ["ojos", "Ojos"], ["nariz", "Nariz"], ["mejillas", "Pómulos y mejillas"], ["maxilar", "Maxilar superior"],
+  ["mandibula", "Mandíbula"], ["menton", "Mentón"], ["labios", "Labios y boca"], ["cuello", "Cuello"], ["orejas", "Orejas"],
 ];
-// each preset says which controls it may touch and in which direction; the values are searched per face
-const PRE_FRENTE = [
-  ["Mejor versión", { mandibula: [-2, 0.5], menton_largo: [-2, 2], menton_ancho: [-1.5, 0.5], pomulos: [-1, 1], nariz_ancho: [-3, 1], nariz_punta: [-2, 1], labios: [-1, 2.5], boca_ancho: [-2, 2], boca_altura: [-2, 1.5], cejas_altura: [-1.5, 2.5], cejas_cola: [-1.5, 2.5] }],
-  ["Mandíbula marcada", { mandibula: [0, 4], menton_largo: [-1.5, 2], menton_ancho: [-1, 2] }],
-  ["Relleno de mandíbula", { mandibula: [0, 4] }],
-  ["Botox de maseteros", { mandibula: [-4, 0] }],
-  ["Implante de mentón", { menton_largo: [0, 3], menton_ancho: [0, 2] }],
-  ["Reducción de mentón", { menton_largo: [-3, 0], menton_ancho: [-2, 0] }],
-  ["Pómulos (relleno o implante)", { pomulos: [0, 3] }],
-  ["Rinoplastia: alas más angostas", { nariz_ancho: [-3, 0] }],
-  ["Rinoplastia: punta más arriba", { nariz_punta: [-2.5, 0] }],
-  ["Rinoplastia completa", { nariz_ancho: [-3, 0], nariz_punta: [-2, 1] }],
-  ["Relleno de labios", { labios: [0, 2.5] }],
-  ["Lip lift", { boca_altura: [-2.5, 0] }],
-  ["Labios completos", { labios: [0, 2.5], boca_altura: [-1.5, 0] }],
-  ["Levantar cejas", { cejas_altura: [0, 2.5], cejas_cola: [0, 2.5] }],
-  ["Botox en cola de ceja", { cejas_cola: [0, 2.5] }],
-  ["Cantoplastia (ojos rasgados)", { ojos: [0, 2.5] }],
+// id, name, zone, [min, max], [low end, high end], unit, and how much it moves each warp of the front (f) and profile (p)
+const MOV = [
+  { id: "cejas_altura", n: "Altura de las cejas", z: "frente", r: [-4, 4], e: ["Más bajas", "Más altas"], f: { cejas_altura: 1 } },
+  { id: "cejas_cola", n: "Cola de la ceja", z: "frente", r: [-4, 4], e: ["Más baja", "Más alta"], f: { cejas_cola: 1 } },
+  { id: "ceja_osea", n: "Hueso de la ceja", z: "frente", r: [-4, 4], e: ["Más suave", "Más marcado"], p: { ceja: 1 } },
+  { id: "sienes", n: "Ancho de sienes", z: "frente", r: [-3, 3], e: ["Más angostas", "Más llenas"], f: { sienes: 1 } },
+  { id: "ojos_incl", n: "Inclinación de los ojos", z: "ojos", r: [-3, 3], e: ["Más caídos", "Más rasgados"], f: { ojos: 1 } },
+  { id: "ojos_sep", n: "Separación de los ojos", z: "ojos", r: [-3, 3], e: ["Más juntos", "Más separados"], f: { ojos_sep: 1 } },
+  { id: "nariz_ancho", n: "Ancho de las alas", z: "nariz", r: [-4, 4], e: ["Más angosta", "Más ancha"], f: { nariz_ancho: 1 } },
+  { id: "nariz_puente", n: "Ancho del puente", z: "nariz", r: [-3, 3], e: ["Más angosto", "Más ancho"], f: { nariz_puente: 1 } },
+  { id: "nariz_rot", n: "Rotación de la punta", z: "nariz", r: [-4, 4], e: ["Más caída", "Más arriba"], f: { nariz_punta: -1 }, p: { nariz_rot: 1 } },
+  { id: "nariz_proy", n: "Proyección de la punta", z: "nariz", r: [-4, 4], e: ["Menos", "Más"], p: { nariz_proy: 1 } },
+  { id: "nariz_dorso", n: "Giba del dorso", z: "nariz", r: [-4, 3], e: ["Más recto", "Más giba"], p: { nariz_dorso: 1 } },
+  { id: "pomulos", n: "Ancho de pómulos", z: "mejillas", r: [-4, 4], e: ["Más angostos", "Más anchos"], f: { pomulos: 1 } },
+  { id: "mejillas", n: "Volumen de mejillas", z: "mejillas", r: [-4, 3], e: ["Menos", "Más"], f: { mejillas: 1 } },
+  { id: "max_avance", n: "Avance del maxilar", z: "maxilar", r: [-3, 6], e: ["Atrás", "Adelante"], p: { maxilar: 1 } },
+  { id: "max_vert", n: "Impactación o descenso", z: "maxilar", r: [-4, 4], e: ["Sube, cara más corta", "Baja, cara más larga"], f: { cara_baja: 1 }, p: { cara_baja: 1 } },
+  { id: "mand_avance", n: "Avance mandibular", z: "mandibula", r: [-3, 8], e: ["Atrás", "Adelante"], p: { mand_avance: 1 } },
+  { id: "rotacion", n: "Rotación del plano oclusal", z: "mandibula", r: [-6, 6], u: "°", e: ["Horaria", "Antihoraria"], f: { menton_largo: -0.25 }, p: { mand_avance: 0.55, menton_vert: -0.25 } },
+  { id: "mandibula", n: "Ancho de la mandíbula", z: "mandibula", r: [-5, 5], e: ["Más angosta", "Más ancha"], f: { mandibula: 1 } },
+  { id: "menton_proy", n: "Avance del mentón", z: "menton", r: [-4, 8], e: ["Atrás", "Adelante"], p: { menton_proy: 1 } },
+  { id: "menton_vert", n: "Largo del mentón", z: "menton", r: [-5, 5], e: ["Más corto", "Más largo"], f: { menton_largo: 1 }, p: { menton_vert: 1 } },
+  { id: "menton_ancho", n: "Ancho del mentón", z: "menton", r: [-4, 4], e: ["Más angosto", "Más ancho"], f: { menton_ancho: 1 } },
+  { id: "labios", n: "Volumen de labios", z: "labios", r: [-2, 4], e: ["Más delgados", "Más gruesos"], f: { labios: 1 }, p: { labios_proy: 0.4 } },
+  { id: "labios_proy", n: "Proyección de labios", z: "labios", r: [-4, 4], e: ["Más atrás", "Más adelante"], p: { labios_proy: 1 } },
+  { id: "lip_lift", n: "Espacio nariz-labio", z: "labios", r: [-4, 3], e: ["Más corto (lip lift)", "Más largo"], f: { boca_altura: 1 }, p: { boca_altura: 1 } },
+  { id: "boca_ancho", n: "Ancho de la boca", z: "labios", r: [-4, 4], e: ["Más angosta", "Más ancha"], f: { boca_ancho: 1 } },
+  { id: "comisuras", n: "Comisuras", z: "labios", r: [-3, 3], e: ["Más caídas", "Más arriba"], f: { comisuras: 1 } },
+  { id: "cuello", n: "Línea bajo el mentón", z: "cuello", r: [-4, 8], e: ["Más suelta", "Más definida"], p: { cuello: 1 } },
+  { id: "orejas", n: "Orejas", z: "orejas", r: [-6, 3], e: ["Más pegadas", "Más salidas"], f: { orejas: 1 } },
+];
+const MOVP = Object.fromEntries(MOV.map(m => [m.id, m]));
+
+// changes without surgery, switched on and off; the first two move the face, the others retouch the photo
+const EXTRAS = [
+  { id: "magro", n: "Menos grasa en la cara", d: "Mandíbula, mejillas y cuello más marcados, como al bajar de peso.", f: { mejillas: -1.6, mandibula: -0.6, menton_ancho: -0.4 }, p: { cuello: 3.5, mand_avance: 0.3 } },
+  { id: "orejas", n: "Orejas corregidas", d: "Orejas más pegadas a la cabeza.", f: { orejas: -4 } },
+  { id: "piel", n: "Piel más limpia", d: "Menos marcas, poros y rojez, como con una buena rutina." },
+  { id: "ojeras", n: "Ojeras corregidas", d: "Menos sombra y color bajo los ojos." },
+  { id: "dientes", n: "Sonrisa más blanca", d: "Dientes más claros, si se ven en la foto." },
 ];
 
-// How each control is described to the image model: what it changes, and what minus / plus mean.
-const EN = {
-  menton_largo: ["Chin vertical length", "shorter chin", "longer chin"],
-  menton_ancho: ["Chin width", "narrower chin", "wider, squarer chin"],
-  mandibula: ["Jaw width at the jaw angles", "narrower jaw", "wider, more angular jaw"],
-  pomulos: ["Cheekbone width", "narrower cheekbones", "wider, more prominent cheekbones"],
-  nariz_ancho: ["Nostril (alar) width", "narrower nose base", "wider nose base"],
-  nariz_punta: ["Nose tip height", "nose tip lifted", "nose tip lowered"],
-  labios: ["Lip fullness", "thinner lips", "fuller lips"],
-  boca_ancho: ["Mouth width", "narrower mouth", "wider mouth"],
-  boca_altura: ["Distance from nose base to upper lip", "shorter upper lip", "longer upper lip"],
-  cejas_altura: ["Eyebrow height", "lower eyebrows", "higher eyebrows"],
-  cejas_cola: ["Height of the outer end of the eyebrows", "lower brow tails", "lifted brow tails"],
-  ojos: ["Canthal tilt (outer eye corners)", "outer corners lower", "outer corners lifted"],
-  menton_proy: ["Chin projection forward", "chin further back", "chin projected further forward"],
-  menton_vert: ["Chin vertical length", "shorter chin", "longer chin"],
-  cuello: ["Definition of the line under the chin (jaw-neck angle)", "softer jaw-neck line", "sharper, more defined jaw-neck line"],
-  nariz_proy: ["Nose tip projection", "less projected nose tip", "more projected nose tip"],
-  nariz_rot: ["Nose tip rotation", "nose tip rotated down", "nose tip rotated up"],
-  nariz_dorso: ["Nasal bridge (dorsal hump)", "straighter bridge, hump reduced", "bigger dorsal hump"],
-  labios_proy: ["Lip projection", "lips further back", "lips further forward"],
-  ceja: ["Brow ridge prominence", "softer brow ridge", "more prominent brow ridge"],
-};
-export function cambiosIA() {
-  return Object.entries(valores).filter(([, v]) => v).map(([k, v]) => {
-    const e = EN[k] || [k, "less", "more"];
-    return { que: e[0], mm: v, menos: e[1], mas: e[2] };
-  });
-}
+// treatments: which movements each one uses and in what range; the values are searched for this face
+// [name, kind, zone, ranges, extras switched on, words that find it from the plan]
+const TRAT = [
+  ["Lifting de cejas", "cir", "frente", { cejas_altura: [0, 3], cejas_cola: [0, 3] }, null, /lifting de ceja|levantar.*ceja|brow lift/i],
+  ["Contorno de frente", "cir", "frente", { ceja_osea: [-4, 0] }, null, /contorno de frente|feminiza/i],
+  ["Implantes supraorbitarios", "cir", "frente", { ceja_osea: [0, 4] }, null, /supraorbit|reborde superior/i],
+  ["Bótox para levantar cejas", "min", "frente", { cejas_cola: [0, 2.5] }, null, /b[oó]tox.*ceja|ceja.*b[oó]tox/i],
+  ["Relleno de sienes", "min", "frente", { sienes: [0, 3] }, null, /sien/i],
+  ["Cantoplastia", "cir", "ojos", { ojos_incl: [0, 3] }, null, /canto/i],
+  ["Osteotomía de caja orbitaria", "cir", "ojos", { ojos_sep: [-3, 3] }, null, /caja orbitaria|orbital box/i],
+  ["Relleno de ojeras", "min", "ojos", {}, ["ojeras"], /ojera/i],
+  ["Rinoplastia", "cir", "nariz", { nariz_ancho: [-3, 0], nariz_puente: [-2, 0], nariz_rot: [-1, 3], nariz_proy: [-3, 2], nariz_dorso: [-4, 0] }, null, /rinoplast|nariz/i],
+  ["Rinomodelación", "min", "nariz", { nariz_dorso: [-2, 0], nariz_rot: [0, 2] }, null, /rinomodel|rinoplastia sin cirug/i],
+  ["Implantes de pómulo", "cir", "mejillas", { pomulos: [0, 4] }, null, /implante.*p[oó]mulo|malar/i],
+  ["Reducción de pómulos", "cir", "mejillas", { pomulos: [-4, 0] }, null, /reducci[oó]n de p[oó]mulo|cigom/i],
+  ["Bichectomía", "cir", "mejillas", { mejillas: [-4, 0] }, null, /bichect/i],
+  ["Relleno de pómulos", "min", "mejillas", { pomulos: [0, 3], mejillas: [0, 1.5] }, null, /relleno.*p[oó]mulo|p[oó]mulo.*relleno/i],
+  ["Le Fort I", "cir", "maxilar", { max_avance: [0, 6], max_vert: [-4, 2] }, null, /le ?fort|maxilar/i],
+  ["Expansión maxilar (SARPE)", "cir", "maxilar", { boca_ancho: [0, 3] }, null, /sarpe|expansi[oó]n/i],
+  ["Doble mandíbula (Bimax)", "cir", "maxilar", { max_avance: [0, 6], max_vert: [-4, 2], mand_avance: [0, 8], rotacion: [-6, 6] }, null, /bimax|doble mand|ortogn/i],
+  ["Trimax (Bimax + genioplastia)", "cir", "maxilar", { max_avance: [0, 6], max_vert: [-4, 2], mand_avance: [0, 8], rotacion: [-6, 6], menton_proy: [0, 6], menton_vert: [-3, 3] }, null, /trimax/i],
+  ["Avance mandibular (BSSO)", "cir", "mandibula", { mand_avance: [0, 8], rotacion: [-4, 4] }, null, /bsso|avance mandibular/i],
+  ["Implantes de mandíbula", "cir", "mandibula", { mandibula: [0, 5] }, null, /implante.*mand[ií]bula|[aá]ngulo mandibular/i],
+  ["Reducción mandibular (V-line)", "cir", "mandibula", { mandibula: [-5, 0], menton_ancho: [-3, 0] }, null, /v-?line|reducci[oó]n mandibular/i],
+  ["Relleno de mandíbula", "min", "mandibula", { mandibula: [0, 3] }, null, /relleno.*mand[ií]bula/i],
+  ["Bótox de maseteros", "min", "mandibula", { mandibula: [-4, 0] }, null, /masetero/i],
+  ["Genioplastia", "cir", "menton", { menton_proy: [0, 8], menton_vert: [-3, 3], menton_ancho: [-2, 2] }, null, /genioplast|mentoplast/i],
+  ["Implante de mentón", "cir", "menton", { menton_proy: [0, 6], menton_ancho: [0, 2] }, null, /implante.*ment[oó]n/i],
+  ["Reducción de mentón", "cir", "menton", { menton_proy: [-3, 0], menton_vert: [-4, 0] }, null, /reducci[oó]n de ment[oó]n/i],
+  ["Relleno de mentón", "min", "menton", { menton_proy: [0, 4], menton_vert: [0, 2] }, null, /relleno.*ment[oó]n/i],
+  ["Relleno de labios", "min", "labios", { labios: [0, 3], labios_proy: [0, 2] }, null, /relleno.*labio|labio.*relleno/i],
+  ["Lip lift", "cir", "labios", { lip_lift: [-4, 0] }, null, /lip lift|lifting de labio/i],
+  ["Comisuroplastia", "cir", "labios", { comisuras: [0, 3] }, null, /comisur/i],
+  ["Lipo de papada", "cir", "cuello", { cuello: [0, 7] }, null, /papada|submentoniana|lipo/i],
+  ["Lifting de cuello", "cir", "cuello", { cuello: [0, 6] }, null, /lifting (de )?cuello|lifting facial|facelift/i],
+  ["Enzimas o Kybella", "min", "cuello", { cuello: [0, 4] }, null, /kybella|enzima|desoxic/i],
+  ["Hilos tensores", "min", "cuello", { cuello: [0, 2], cejas_cola: [0, 1.5] }, null, /hilo/i],
+  ["Otoplastia", "cir", "orejas", { orejas: [-6, 0] }, null, /otoplast|oreja/i],
+];
+const TIPO = { cir: "Cirugía", min: "Sin cirugía" };
 
+// ---------- front photo: its warp anchors (landmarks that move, direction, reach)
+const OVALO = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
 async function frente(url, sexo) {
   const img = await cargar(url);
   const base = await analizar(img, sexo);
@@ -86,55 +113,43 @@ async function frente(url, sexo) {
   const fuera = (p) => { const s = Math.sign((p.x - c.x) * u[0] + (p.y - c.y) * u[1]) || 1; return [s * u[0], s * u[1]]; };
   const abajo = v, arriba = [-v[0], -v[1]];
   const A = (i, dir, r, k = 1) => ({ p: L[i], dir: [dir[0] * k, dir[1] * k], r: r * ipd });
+  const Ap = (p, dir, r, k = 1) => ({ p, dir: [dir[0] * k, dir[1] * k], r: r * ipd });
+  const oreja = (i) => { const f = fuera(L[i]); return { x: L[i].x + f[0] * 0.22 * ipd, y: L[i].y + f[1] * 0.22 * ipd }; };
   return {
-    img, ancho: base.ancho, alto: base.alto, caja: base.caja, alto_marco: 1.75, mm: ipd / 63,
-    controles: CTL_FRENTE, presets: PRE_FRENTE,
+    vista: "frente", img, ancho: base.ancho, alto: base.alto, caja: base.caja, alto_marco: 1.75, mm: ipd / 63, L,
     anclas: {
       menton_largo: [A(152, abajo, .42), A(148, abajo, .3), A(377, abajo, .3)],
       menton_ancho: [148, 377, 176, 400].map(i => A(i, fuera(L[i]), .26)),
       mandibula: [172, 397, 136, 365, 58, 288].map(i => A(i, fuera(L[i]), .42)),
       pomulos: [234, 454, 116, 345].map(i => A(i, fuera(L[i]), .42)),
+      mejillas: [205, 425, 50, 280, 187, 411].map(i => A(i, fuera(L[i]), .26)),
+      sienes: [127, 356, 162, 389].map(i => A(i, fuera(L[i]), .3)),
       nariz_ancho: [129, 358, 64, 294].map(i => A(i, fuera(L[i]), .16)),
+      nariz_puente: [122, 351, 188, 412].map(i => A(i, fuera(L[i]), .1)),
       nariz_punta: [A(1, abajo, .2), A(2, abajo, .16)],
       labios: [A(0, arriba, .16), A(37, arriba, .12), A(267, arriba, .12), A(17, abajo, .16), A(84, abajo, .12), A(314, abajo, .12)],
       boca_ancho: [61, 291].map(i => A(i, fuera(L[i]), .17)),
       boca_altura: [0, 13, 14, 17, 61, 291].map(i => A(i, abajo, .24)),
+      comisuras: [61, 291].map(i => A(i, arriba, .09)),
       cejas_altura: [105, 334, 70, 300, 107, 336, 66, 296].map(i => A(i, arriba, .18)),
       cejas_cola: [70, 300, 63, 293].map(i => A(i, arriba, .15)),
       ojos: [A(33, arriba, .12), A(263, arriba, .12), A(133, abajo, .1, .35), A(362, abajo, .1, .35)],
+      ojos_sep: [...[33, 133, 159, 145, 263, 362, 386, 374].map(i => A(i, fuera(L[i]), .14)), ...[105, 334].map(i => A(i, fuera(L[i]), .16, .7))],
+      cara_baja: [A(0, abajo, .2, .35), A(13, abajo, .2, .45), A(14, abajo, .2, .55), A(17, abajo, .22, .7), A(152, abajo, .4), A(148, abajo, .3), A(377, abajo, .3)],
+      orejas: [234, 454, 127, 356].map(i => Ap(oreja(i), fuera(L[i]), .2)),
     },
     antes: base.medidas,
     medir: (mover) => medir(L.map(mover), sexo),
     zonas: (ms) => resumen(ms).zonas,
+    // skin to retouch: the face oval; eyes and lips are left sharp
+    piel: (mover) => OVALO.map(i => mover(L[i])),
+    huecos: (mover) => [[33, 160, 158, 133, 153, 144], [263, 387, 385, 362, 380, 373], [61, 37, 0, 267, 291, 314, 17, 84], [70, 63, 105, 66, 107], [300, 293, 334, 296, 336]].map(ix => ix.map(i => mover(L[i]))),
+    ojeras: (mover) => [[145, 0.08], [374, 0.08]].map(([i, k]) => { const p = mover(L[i]); return { x: p.x + abajo[0] * k * ipd, y: p.y + abajo[1] * k * ipd, rx: 0.2 * ipd, ry: 0.09 * ipd }; }),
+    boca: (mover) => [78, 81, 13, 311, 308, 402, 14, 178].map(i => mover(L[i])),
   };
 }
 
-// ---------- profile
-const CTL_PERFIL = [
-  ["menton_proy", "Proyección del mentón", "Mentón y cuello", 8, "Más atrás", "Más adelante"],
-  ["menton_vert", "Largo del mentón", "Mentón y cuello", 6, "Más corto", "Más largo"],
-  ["cuello", "Línea bajo el mentón", "Mentón y cuello", 8, "Más suelta", "Más definida"],
-  ["nariz_proy", "Proyección de la punta", "Nariz", 5, "Menos", "Más"],
-  ["nariz_rot", "Rotación de la punta", "Nariz", 5, "Más caída", "Más arriba"],
-  ["nariz_dorso", "Dorso de la nariz", "Nariz", 4, "Más recto", "Más giba"],
-  ["labios_proy", "Proyección de labios", "Labios y frente", 4, "Más atrás", "Más adelante"],
-  ["ceja", "Arco de la ceja", "Labios y frente", 4, "Menos marcado", "Más marcado"],
-];
-const PRE_PERFIL = [
-  ["Mejor versión", { menton_proy: [-3, 6], menton_vert: [-2, 3], cuello: [0, 7], nariz_dorso: [-3, 0], nariz_proy: [-3, 2], nariz_rot: [-1, 3], labios_proy: [-3, 3], ceja: [-2, 3] }],
-  ["Implante de mentón", { menton_proy: [0, 6] }],
-  ["Genioplastia de avance", { menton_proy: [0, 6], menton_vert: [0, 3] }],
-  ["Reducción de mentón", { menton_proy: [-4, 0], menton_vert: [-2, 0] }],
-  ["Lipo de papada", { cuello: [0, 7] }],
-  ["Rinoplastia: quitar giba", { nariz_dorso: [-3, 0] }],
-  ["Rinoplastia: rotar la punta", { nariz_rot: [0, 3] }],
-  ["Rinoplastia: menos proyección", { nariz_proy: [-3, 0] }],
-  ["Rinoplastia completa", { nariz_dorso: [-3, 0], nariz_proy: [-3, 2], nariz_rot: [-1, 3] }],
-  ["Relleno de labios de perfil", { labios_proy: [0, 3] }],
-  ["Retraer labios", { labios_proy: [-3, 0] }],
-  ["Arco de ceja más marcado", { ceja: [0, 3] }],
-  ["Suavizar arco de ceja", { ceja: [-3, 0] }],
-];
+// ---------- profile photo: the silhouette points and their anchors
 async function perfil(url, sexo) {
   const img = await cargar(url);
   const base = await analizarPerfil(img, sexo);
@@ -142,40 +157,60 @@ async function perfil(url, sexo) {
   const mm = Hf / (sexo === "mujer" ? 115 : sexo === "hombre" ? 125 : 120);
   const fw = [d, 0], dn = [0, 1], up = [0, -1];
   const norm = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
-  const A = (p, dir, r, k = 1) => ({ p, dir: [dir[0] * k, dir[1] * k], r: r * Hf });
+  const A = (p, dir, r, k = 1) => p ? { p, dir: [dir[0] * k, dir[1] * k], r: r * Hf } : null;
   const mitad = (a, b, t = .5) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
   const dorso = mitad(P.N, P.Prn, .55);
-  // the dorsum moves at a right angle to the line of the nose
   const t = norm(P.Prn.x - P.N.x, P.Prn.y - P.N.y); let nOut = [t[1], -t[0]]; if (Math.sign(nOut[0]) !== d) nOut = [-t[1], t[0]];
   const levanta = norm(-d * .5, -1), sub = mitad(P.Me, P.C);
+  const lista = (...xs) => xs.filter(Boolean);
   return {
-    img, ancho: base.ancho, alto: base.alto, caja: base.caja, alto_marco: 1.2, mm,
-    controles: CTL_PERFIL, presets: PRE_PERFIL,
+    vista: "perfil", img, ancho: base.ancho, alto: base.alto, caja: base.caja, alto_marco: 1.2, mm, P, d, Hf,
     anclas: {
-      menton_proy: [A(P.Pog, fw, .11), A(P.Me, fw, .08, .8), A(P.B, fw, .07, .35)],
-      menton_vert: [A(P.Me, dn, .1), A(P.Pog, dn, .08, .6)],
-      cuello: [A(sub, levanta, .1), A(P.C, levanta, .08, .7)],
-      nariz_proy: [A(P.Prn, fw, .07), A(P.Cm, fw, .05, .6)],
-      nariz_rot: [A(P.Prn, up, .07), A(P.Cm, up, .05, .8)],
-      nariz_dorso: [A(dorso, nOut, .07)],
-      labios_proy: [A(P.Ls, fw, .06), A(P.Li, fw, .06)],
-      ceja: [A(P.G, fw, .08)],
+      menton_proy: lista(A(P.Pog, fw, .11), A(P.Me, fw, .08, .8), A(P.B, fw, .07, .35)),
+      menton_vert: lista(A(P.Me, dn, .1), A(P.Pog, dn, .08, .6)),
+      cuello: lista(A(sub, levanta, .1), A(P.C, levanta, .08, .7)),
+      nariz_proy: lista(A(P.Prn, fw, .07), A(P.Cm, fw, .05, .6)),
+      nariz_rot: lista(A(P.Prn, up, .07), A(P.Cm, up, .05, .8)),
+      nariz_dorso: lista(A(dorso, nOut, .07)),
+      labios_proy: lista(A(P.Ls, fw, .06), A(P.Li, fw, .06)),
+      ceja: lista(A(P.G, fw, .08)),
+      maxilar: lista(A(P.Sn, fw, .06, .7), A(P.Ls, fw, .07), A(P.Cm, fw, .05, .4), A(P.Sto, fw, .06, .8)),
+      cara_baja: lista(A(P.Ls, dn, .06, .4), A(P.Sto, dn, .06, .6), A(P.Li, dn, .07, .7), A(P.B, dn, .08, .85), A(P.Pog, dn, .1), A(P.Me, dn, .1)),
+      mand_avance: lista(A(P.Li, fw, .06, .6), A(P.B, fw, .08, .9), A(P.Pog, fw, .1), A(P.Me, fw, .1), A(P.C, fw, .08, .45)),
+      boca_altura: lista(A(P.Ls, dn, .05), A(P.Sto, dn, .05, .6), A(P.Li, dn, .05, .4)),
     },
     antes: base.medidas,
     medir: (mover) => { const Q = {}; for (const k in P) Q[k] = P[k] ? mover(P[k]) : P[k]; return medirPuntos(Q, d, sexo); },
-    zonas: zonasPerfil,
+    // skin: the profile outline from the forehead to the neck, closed towards the back of the head
+    piel: (mover) => {
+      const pts = ["Tr", "G", "N", "Prn", "Sn", "Ls", "Li", "B", "Pog", "Me", "C"].map(k => P[k]).filter(Boolean).map(mover);
+      const atras = -d * 0.55 * Hf, ult = pts[pts.length - 1], pri = pts[0];
+      return [...pts, { x: ult.x + atras, y: ult.y }, { x: pri.x + atras, y: pri.y }];
+    },
+    huecos: () => [],
+    ojeras: () => [],
+    boca: () => [],
   };
 }
 
-// ---------- shared warp and UI
-let S = null, raf = false;
-const valores = {};
-let mezcla = 1;
+// ---------- state: one session per view, movement values, switched-on extras
+const V = { frente: null, perfil: null };
+const mov = {};          // movement id -> value
+const extras = new Set(); // extra ids switched on
+let antesVista = false;   // hold "Antes" to see the original
+const activos = new Set(); // treatment indexes switched on
 
-function campo(x, y) {
+// the value of each warp anchor of a view, from the movements and the extras
+function valoresDe(S) {
+  const out = {}, lado = S.vista === "frente" ? "f" : "p";
+  for (const m of MOV) { const x = mov[m.id]; if (!x || !m[lado]) continue; for (const k in m[lado]) out[k] = (out[k] || 0) + x * m[lado][k]; }
+  for (const e of EXTRAS) { if (!extras.has(e.id) || !e[lado]) continue; for (const k in e[lado]) out[k] = (out[k] || 0) + e[lado][k]; }
+  return out;
+}
+function campo(S, vals, x, y) {
   let dx = 0, dy = 0;
-  for (const k in S.anclas) {
-    const a = (valores[k] || 0) * mezcla; if (!a) continue;
+  for (const k in vals) {
+    const a = vals[k]; if (!a || !S.anclas[k]) continue;
     let sx = 0, sy = 0, sw = 0;
     for (const an of S.anclas[k]) {
       const d2 = ((x - an.p.x) ** 2 + (y - an.p.y) ** 2) / (an.r * an.r); if (d2 > 9) continue;
@@ -186,18 +221,19 @@ function campo(x, y) {
   }
   return [dx, dy];
 }
+const mover = (S, vals) => (p) => { const [dx, dy] = campo(S, vals, p.x, p.y); return { x: p.x + dx, y: p.y + dy }; };
 
-function marco() {
+// ---------- drawing
+function marco(S, cv) {
   const W = S.ancho, H = S.alto, b = S.caja, fw = b.x1 - b.x0, fh = b.y1 - b.y0;
   let vh = Math.min(H, fh * S.alto_marco), vw = vh * 0.8;
   if (vw > W) { vw = W; vh = Math.min(H, vw / 0.8); }
   if (vw < fw * 1.15) { vw = Math.min(W, fw * 1.15); vh = Math.min(H, vw / 0.8); }
   const vx = Math.max(0, Math.min(W - vw, (b.x0 + b.x1) / 2 - vw / 2)), vy = Math.max(0, Math.min(H - vh, (b.y0 + b.y1) / 2 - fh * 0.04 - vh / 2));
-  const cv = $("#simCanvas"), cw = 600, ch = Math.round(cw * vh / vw);
-  cv.width = cw; cv.height = ch; $("#simStage").style.aspectRatio = cw + " / " + ch;
-  S.v = { vx, vy, vw, vh, cw, ch, k: cw / vw, g: cv.getContext("2d") };
+  const cw = 720, ch = Math.round(cw * vh / vw);
+  cv.width = cw; cv.height = ch; cv.parentElement.style.aspectRatio = cw + " / " + ch;
+  S.cv = cv; S.v = { vx, vy, vw, vh, cw, ch, k: cw / vw, g: cv.getContext("2d") };
 }
-
 function tri(g, img, W, H, s0, s1, s2, d0, d1, d2) {
   const den = s0[0] * (s1[1] - s2[1]) + s1[0] * (s2[1] - s0[1]) + s2[0] * (s0[1] - s1[1]); if (!den) return;
   const f = (q0, q1, q2) => [
@@ -215,203 +251,338 @@ function tri(g, img, W, H, s0, s1, s2, d0, d1, d2) {
   g.drawImage(img, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
   g.restore();
 }
-
-function pintar() {
+function pintar(S, original = false) {
+  if (!S || !S.v) return;
   const { vx, vy, vw, vh, cw, ch, k, g } = S.v;
-  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = "none"; g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
   g.drawImage(S.img, vx, vy, vw, vh, 0, 0, cw, ch);
-  if (!mezcla || !Object.values(valores).some(Boolean)) return;
-  const NX = 34, NY = Math.round(NX * vh / vw), gx = vw / NX, gy = vh / NY, Sx = [], D = [];
-  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
-    const x = vx + i * gx, y = vy + j * gy, [dx, dy] = campo(x, y);
-    Sx.push([x, y]); D.push([(x + dx - vx) * k, (y + dy - vy) * k, dx || dy]);
+  if (original) return;
+  const vals = valoresDe(S);
+  if (Object.values(vals).some(Boolean)) {
+    const NX = 36, NY = Math.round(NX * vh / vw), gx = vw / NX, gy = vh / NY, Sx = [], D = [];
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+      const x = vx + i * gx, y = vy + j * gy, [dx, dy] = campo(S, vals, x, y);
+      Sx.push([x, y]); D.push([(x + dx - vx) * k, (y + dy - vy) * k, dx || dy]);
+    }
+    const n = NX + 1;
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      const a = j * n + i, b = a + 1, c = a + n, d = c + 1;
+      if (!(D[a][2] || D[b][2] || D[c][2] || D[d][2])) continue; // untouched cells keep the original pixels
+      tri(g, S.img, S.ancho, S.alto, Sx[a], Sx[b], Sx[c], D[a], D[b], D[c]); tri(g, S.img, S.ancho, S.alto, Sx[b], Sx[d], Sx[c], D[b], D[d], D[c]);
+    }
   }
-  const n = NX + 1;
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-    const a = j * n + i, b = a + 1, c = a + n, d = c + 1;
-    if (!(D[a][2] || D[b][2] || D[c][2] || D[d][2])) continue; // untouched cells keep the original pixels
-    tri(g, S.img, S.ancho, S.alto, Sx[a], Sx[b], Sx[c], D[a], D[b], D[c]); tri(g, S.img, S.ancho, S.alto, Sx[b], Sx[d], Sx[c], D[b], D[d], D[c]);
+  retoques(S, vals);
+}
+// retouching on top of the warped photo: smoother skin, lighter under-eyes, whiter teeth (no pixel reads, so the
+// picture can still be exported)
+function retoques(S, vals) {
+  const { vx, vy, k, g, cw, ch } = S.v, mv = mover(S, vals), aV = (p) => [(p.x - vx) * k, (p.y - vy) * k];
+  const poli = (pts) => { g.beginPath(); pts.forEach((p, i) => { const [x, y] = aV(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); };
+  if (extras.has("piel")) {
+    // a soft copy (made smaller and stretched back, which blurs it in every browser) laid over the skin only
+    const s = 4, chico = document.createElement("canvas"); chico.width = Math.round(cw / s); chico.height = Math.round(ch / s);
+    const gc = chico.getContext("2d"); gc.imageSmoothingQuality = "high"; gc.drawImage(S.cv, 0, 0, chico.width, chico.height);
+    g.save(); poli(S.piel(mv)); g.clip();
+    // leave eyes, brows and lips sharp
+    for (const h of S.huecos(mv)) { poli(h); g.rect(cw, 0, -cw, ch); g.clip("evenodd"); }
+    g.imageSmoothingQuality = "high"; g.globalAlpha = 0.5; g.drawImage(chico, 0, 0, cw, ch);
+    g.globalCompositeOperation = "soft-light"; g.globalAlpha = 0.12; g.fillStyle = "#fff4ec"; g.fillRect(0, 0, cw, ch);
+    g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+  }
+  if (extras.has("ojeras")) {
+    for (const o of S.ojeras(mv)) {
+      const [x, y] = aV(o), rx = o.rx * k, ry = o.ry * k;
+      g.save(); g.translate(x, y); g.scale(1, ry / rx);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, "rgba(255,236,220,0.30)"); gr.addColorStop(1, "rgba(255,236,220,0)");
+      g.globalCompositeOperation = "soft-light"; g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill();
+      g.globalCompositeOperation = "screen"; g.globalAlpha = 0.35; g.fill(); g.restore();
+    }
+    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+  }
+  if (extras.has("dientes")) {
+    const b = S.boca(mv); if (b.length) {
+      g.save(); poli(b); g.clip(); g.globalCompositeOperation = "screen"; g.fillStyle = "rgba(255,255,250,0.22)"; g.fillRect(0, 0, cw, ch); g.restore();
+      g.globalCompositeOperation = "source-over";
+    }
   }
 }
 
+// ---------- numbers: harmony of each view, anchored to the report's numbers
+let base = null; // { frente, perfil, armonia, nF, nP }
+function puntaje(S, vals) { return armonia(S.medir(mover(S, vals))); }
+function calcular() {
+  const out = {};
+  for (const k of ["frente", "perfil"]) {
+    const S = V[k]; if (!S) continue;
+    S.r0 ??= armonia(S.antes);
+    const ahora = S.medir(mover(S, valoresDe(S)));
+    out[k] = { ahora, d: armonia(ahora) - S.r0 };
+  }
+  return out;
+}
 function numeros() {
-  const prev = mezcla; mezcla = 1;
-  const ahora = S.medir(p => { const [dx, dy] = campo(p.x, p.y); return { x: p.x + dx, y: p.y + dy }; });
-  mezcla = prev;
-  // Start from the same harmony the report shows (Tu análisis), and move it by what the simulator measures,
-  // so the number here never disagrees with the rest of the panel.
-  const r0 = armonia(S.antes), r1s = armonia(ahora), ref = actuales && actuales.base && actuales.base[modoActual];
-  const a0 = typeof ref === "number" ? ref : r0, a1 = Math.max(0, Math.min(10, a0 + (r1s - r0))), dl = a1 - a0, sg = (x) => (x > 0 ? "+" : "") + x.toFixed(1);
-  const cls = Math.abs(dl) < 0.05 ? "" : dl > 0 ? "sube" : "baja";
-  const html = `<span class="mono">${a0.toFixed(1)}</span><span class="sim-fl">→</span><b class="mono">${a1.toFixed(1)}</b><em class="sim-d ${cls}">${sg(dl)}</em>`;
-  $("#simScore").innerHTML = html; $("#simNow").innerHTML = `<b>Armonía</b><i class="sim-mini">${html}</i>`;
-  const porId = Object.fromEntries(S.antes.map(m => [m.id, m]));
-  const cambios = ahora.filter(m => porId[m.id]).map(m => ({ m, o: porId[m.id], d: (m.puntaje - porId[m.id].puntaje) / 10 }))
-    .filter(x => Math.abs(x.d) >= 0.2).sort((p, q) => Math.abs(q.d) - Math.abs(p.d)).slice(0, 8);
-  $("#simDelta").innerHTML = cambios.length ? cambios.map(x => `<div class="sim-row"><span>${esc(x.m.nombre)}<small class="mono">${x.o.valor}${x.o.unidad || ""} → ${x.m.valor}${x.m.unidad || ""}</small></span><em class="sim-d ${x.d > 0 ? "sube" : "baja"}">${sg(x.d)}</em><b class="mono">${(x.m.puntaje / 10).toFixed(1)}</b></div>`).join("")
-    : '<p class="hint" style="padding:8px 0">Mueve un control para ver qué medidas cambian.</p>';
-  $("#simZonas").innerHTML = S.zonas(ahora).map(z => `<div class="visor-zone"><span>${esc(z.nombre)}</span><i><b style="width:${z.puntaje}%"></b></i><em class="mono">${(z.puntaje / 10).toFixed(1)}</em></div>`).join("");
+  const r = calcular(), b = base || {};
+  const f0 = typeof b.frente === "number" ? b.frente : V.frente ? V.frente.r0 : null;
+  const p0 = typeof b.perfil === "number" ? b.perfil : V.perfil ? V.perfil.r0 : null;
+  const cl = (x) => Math.max(0, Math.min(10, x));
+  const f1 = r.frente && f0 != null ? cl(f0 + r.frente.d) : null, p1 = r.perfil && p0 != null ? cl(p0 + r.perfil.d) : null;
+  const nF = b.medidas_frente || (V.frente ? V.frente.antes.length : 0), nP = b.medidas_perfil || (V.perfil ? V.perfil.antes.length : 0);
+  const dF = r.frente ? f1 - f0 : 0, dP = r.perfil ? p1 - p0 : 0;
+  const g0 = typeof b.armonia === "number" ? b.armonia : f0 != null && p0 != null ? (f0 * nF + p0 * nP) / ((nF + nP) || 1) : f0;
+  const dG = (dF * (r.frente ? nF : 0) + dP * (r.perfil ? nP : 0)) / (((r.frente ? nF : 0) + (r.perfil ? nP : 0)) || 1);
+  const g1 = g0 != null ? cl(g0 + dG) : null;
+  const caja = (t, a, z) => a == null ? `<div class="sm-sc"><small>${t}</small><b class="mono">–</b></div>`
+    : `<div class="sm-sc"><small>${t}</small><span class="mono">${a.toFixed(1)}</span><i>→</i><b class="mono">${z.toFixed(1)}</b><em class="sm-d ${Math.abs(z - a) < 0.05 ? "" : z > a ? "sube" : "baja"}">${sg(z - a)}</em></div>`;
+  $("#smScores").innerHTML = caja("Armonía", g0, g1) + caja("Frente", f0, f1) + caja("Perfil", V.perfil ? p0 : null, p1);
+  $("#smFrenteN").innerHTML = f1 != null ? `<b class="mono">${f1.toFixed(1)}</b><em class="sm-d ${dF > 0.04 ? "sube" : dF < -0.04 ? "baja" : ""}">${sg(dF)}</em>` : "";
+  $("#smPerfilN").innerHTML = p1 != null ? `<b class="mono">${p1.toFixed(1)}</b><em class="sm-d ${dP > 0.04 ? "sube" : dP < -0.04 ? "baja" : ""}">${sg(dP)}</em>` : "";
+  // the measures that moved most, front and profile together
+  const cambios = [];
+  for (const k of ["frente", "perfil"]) {
+    const S = V[k]; if (!S || !r[k]) continue;
+    const porId = Object.fromEntries(S.antes.map(m => [m.id, m]));
+    for (const m of r[k].ahora) { const o = porId[m.id]; if (!o) continue; const d = (m.puntaje - o.puntaje) / 10; if (Math.abs(d) >= 0.2) cambios.push({ k, m, o, d }); }
+  }
+  cambios.sort((p, q) => Math.abs(q.d) - Math.abs(p.d));
+  $("#smDelta").innerHTML = cambios.length ? cambios.slice(0, 10).map(x => `<div class="sm-row"><span>${esc(x.m.nombre)}<small><i>${x.k === "frente" ? "Frente" : "Perfil"}</i> <span class="mono">${x.o.valor}${x.o.unidad || ""} → ${x.m.valor}${x.m.unidad || ""}</span></small></span><em class="sm-d ${x.d > 0 ? "sube" : "baja"}">${sg(x.d)}</em><b class="mono">${(x.m.puntaje / 10).toFixed(1)}</b></div>`).join("")
+    : '<p class="hint">Mueve un control o elige un tratamiento para ver qué medidas cambian.</p>';
+  return { dG };
 }
-// best values for one preset on this face: coordinate search over half-millimetre steps
-function evaluar(vals) {
-  const guard = { ...valores }, prev = mezcla;
-  for (const k in valores) delete valores[k]; Object.assign(valores, vals); mezcla = 1;
-  const r = armonia(S.medir(p => { const [dx, dy] = campo(p.x, p.y); return { x: p.x + dx, y: p.y + dy }; }));
-  for (const k in valores) delete valores[k]; Object.assign(valores, guard); mezcla = prev;
-  return r;
+
+let raf = false;
+const refrescar = () => { if (raf) return; raf = true; requestAnimationFrame(() => { raf = false; pintar(V.frente, antesVista); pintar(V.perfil, antesVista); numeros(); pintarActivos(); }); };
+
+// ---------- searching values: the best amounts of a treatment's movements for this face
+function gananciaDe(vals) {
+  // combined harmony change for a set of movement values, weighted like the overall harmony
+  const guard = { ...mov }; for (const k in mov) delete mov[k]; Object.assign(mov, vals);
+  let num = 0, den = 0;
+  for (const k of ["frente", "perfil"]) {
+    const S = V[k]; if (!S) continue; S.r0 ??= armonia(S.antes);
+    const lado = k === "frente" ? "f" : "p";
+    if (!Object.keys(vals).some(id => vals[id] && MOVP[id] && MOVP[id][lado])) continue;
+    const n = S.antes.length; num += (puntaje(S, valoresDe(S)) - S.r0) * n; den += n;
+  }
+  for (const k in mov) delete mov[k]; Object.assign(mov, guard);
+  const nTot = (V.frente ? V.frente.antes.length : 0) + (V.perfil ? V.perfil.antes.length : 0);
+  return den ? num / (nTot || den) : 0;
 }
-// Each millimetre of change costs a little, so it keeps only the changes that really help:
-// otherwise the score tends to push everything (especially width) to the end of its range.
-const COSTO_MM = 0.035;
+// each millimetre costs a little, so it keeps only what really helps instead of pushing everything to the end
+const COSTO_MM = 0.02;
 function optimizar(rangos) {
   const v = {}; for (const k in rangos) v[k] = 0;
   const total = (x) => Object.values(x).reduce((t, n) => t + Math.abs(n), 0);
-  const base = evaluar(v);
-  let mejor = base;
+  let mejor = 0;
   for (let pasada = 0; pasada < 3; pasada++) {
     let cambio = false;
     for (const k in rangos) {
-      const [lo, hi] = rangos[k];
-      for (let x = lo; x <= hi + 1e-9; x += 0.5) {
+      const [lo, hi] = rangos[k], paso = (hi - lo) > 10 ? 1 : 0.5;
+      for (let x = lo; x <= hi + 1e-9; x += paso) {
         if (x === v[k]) continue;
         const prueba = { ...v, [k]: x };
-        const r = evaluar(prueba) - COSTO_MM * total(prueba);
-        if (r > mejor + 0.005) { mejor = r; v[k] = x; cambio = true; }
+        const r = gananciaDe(prueba) - COSTO_MM * total(prueba);
+        if (r > mejor + 0.003) { mejor = r; v[k] = x; cambio = true; }
       }
     }
     if (!cambio) break;
   }
-  return { v, gana: evaluar(v) - base };
+  return { v, gana: gananciaDe(v) };
 }
-const refrescar = () => { if (raf) return; raf = true; requestAnimationFrame(() => { raf = false; pintar(); numeros(); }); };
-
-function controles() {
-  const grupos = [...new Set(S.controles.map(x => x[2]))];
-  $("#simPre").innerHTML = S.presets.map(([n], i) => `<button type="button" class="rep-tag sim-pre" data-i="${i}">${esc(n)}</button>`).join("");
-  $("#simCtl").innerHTML = grupos.map(gr => `<div class="card sim-g"><p class="label">${gr}</p>${S.controles.filter(x => x[2] === gr).map(([k, n, , max, izq, der]) =>
-    `<label class="sim-c"><span class="sim-c-t"><span>${n}</span><em class="mono" data-v="${k}">0 mm</em></span><input type="range" min="${-max}" max="${max}" step="0.5" value="0" data-k="${k}" aria-label="${n}"><span class="sim-c-e"><small>${izq}</small><small>${der}</small></span></label>`).join("")}</div>`).join("");
-  const poner = (k, v) => { valores[k] = v; const i = $(`#simCtl input[data-k="${k}"]`); if (i) i.value = v; const e = $(`#simCtl [data-v="${k}"]`); if (e) e.textContent = (v > 0 ? "+" : "") + v + " mm"; };
-  $("#simCtl").querySelectorAll("input").forEach(inp => inp.addEventListener("input", () => { poner(inp.dataset.k, +inp.value); refrescar(); }));
-  const nota = $("#simPreNota");
-  const decir = (t) => { nota.textContent = t || ""; nota.hidden = !t; };
-  decir("");
-  S.optimos ||= {};
-  // Treatments can be combined and switched off again. "Mejor versión" already covers everything, so it goes alone.
-  const activos = new Set();
-  const esMejor = (i) => /^Mejor/.test(S.presets[i][0]);
-  const aplicar = () => {
-    S.controles.forEach(([k]) => poner(k, 0));
-    $("#simPre").querySelectorAll("button").forEach(x => x.classList.toggle("active", activos.has(+x.dataset.i)));
-    S.esMejor = false;
-    if (!activos.size) { decir(""); refrescar(); return; }
-    const ids = [...activos].sort((p, q) => p - q), nombres = ids.map(i => S.presets[i][0]);
-    // the controls of all chosen treatments, each one in the widest range any of them allows
-    const rangos = {};
-    ids.forEach(i => { const r = S.presets[i][1]; for (const k in r) { const [lo, hi] = r[k]; rangos[k] = rangos[k] ? [Math.min(rangos[k][0], lo), Math.max(rangos[k][1], hi)] : [lo, hi]; } });
-    const o = S.optimos[ids.join(",")] ||= optimizar(rangos);
-    const uno = ids.length === 1, mejor = uno && esMejor(ids[0]);
-    if (o.gana < 0.05 && mejor) { decir("Tu cara ya está muy bien proporcionada: no encontramos cambios que suban tu armonía."); refrescar(); return; }
-    if (o.gana < 0.05) {
-      // the treatment would not raise the score here, but the customer still wants to see it: a moderate amount
-      for (const k in rangos) { const [lo, hi] = rangos[k]; poner(k, Math.round((Math.abs(hi) >= Math.abs(lo) ? hi : lo) * 0.6 * 2) / 2); }
-      decir(uno ? `En tu cara, ${nombres[0].toLowerCase()} no subiría tu armonía, pero así se vería. Puedes ajustarlo a mano.` : "En tu cara estos tratamientos no subirían tu armonía, pero así se verían. Puedes ajustarlo a mano.");
-    } else {
-      for (const k in o.v) poner(k, o.v[k]);
-      decir(uno ? "Valores calculados para tu cara. Puedes ajustarlos a mano. Toca otro tratamiento para sumarlo o este mismo para quitarlo." : `Combinando ${nombres.join(", ").toLowerCase()}. Toca uno para quitarlo.`);
-    }
-    S.esMejor = mejor;
-    refrescar();
-  };
-  $("#simPre").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-    const i = +b.dataset.i;
-    if (activos.has(i)) activos.delete(i);
-    else { if (esMejor(i)) activos.clear(); else [...activos].forEach(x => { if (esMejor(x)) activos.delete(x); }); activos.add(i); }
-    aplicar();
-  }));
-  $("#simReset").onclick = () => { activos.clear(); aplicar(); };
+const optimos = {};
+function optimoDe(i) {
+  const llave = i + "|" + (V.frente ? 1 : 0) + (V.perfil ? 1 : 0);
+  return optimos[llave] ||= optimizar(Object.fromEntries(Object.entries(TRAT[i][3]).filter(([id]) => { const m = MOVP[id]; return (m.f && V.frente) || (m.p && V.perfil); })));
 }
 
-// ---------- realistic render: the same changes, applied to the photo by the image model
-let modoActual = "frente";
-async function realista() {
-  const box = $("#simIA"), b = $("#simIABtn"), m = $("#simIAMsg");
-  if (!actuales || !actuales.ia) return;
-  const cambios = cambiosIA();
-  const magro = !!($("#simMagro") || {}).checked;
-  const extras = [...document.querySelectorAll("#simBox [data-extra]")].filter(x => x.checked).map(x => x.dataset.extra);
-  if (!cambios.length && !magro && !extras.length) { m.textContent = "Mueve al menos un control, elige un tratamiento de ejemplo o marca menos grasa en la cara."; m.className = "msg show info"; return; }
-  m.className = "msg"; b.disabled = true; b.textContent = "Generando…";
-  box.hidden = false; box.classList.add("cargando");
-  $("#simIAAntes").src = modoActual === "perfil" ? actuales.urlPerfil : actuales.url;
-  $("#simIADesp").removeAttribute("src");
-  $("#simIALista").innerHTML = cambios.map(c => `<li>${esc((S.controles.find(x => EN[x[0]] && EN[x[0]][0] === c.que) || [, c.que])[1])} <span class="mono">${c.mm > 0 ? "+" : ""}${c.mm} mm</span></li>`).join("") + (magro ? '<li>Menos grasa en la cara</li>' : "") + extras.map(x => `<li>${x === "piel" ? "Piel más limpia" : "Ojeras corregidas"}</li>`).join("");
-  const etiquetas = [...$("#simIALista").querySelectorAll("li")].map(li => li.textContent);
-  try {
-    const r = await actuales.ia({ tipo: "sim", order_id: actuales.id, vista: modoActual, foto: actuales.fotoPerfil, cambios, magro, extras, etiquetas, mejor: !!S.esMejor });
-    $("#simIADesp").src = r.imagen;
-    box.classList.remove("cargando");
-    galeria();
-    setTimeout(() => box.scrollIntoView({ behavior: "smooth", block: "nearest" }), 80);
-  } catch (e) {
-    box.hidden = true;
-    m.textContent = e.message === "limite" ? "Llegaste al límite de imágenes de hoy. Mañana puedes generar más." : "No pudimos generar la imagen ahorita. Inténtalo de nuevo en un momento.";
-    m.className = "msg show err";
+// ---------- the controls
+let orden = "zona", abierta = null, busca = "";
+function pintarTratamientos() {
+  const box = $("#smTrat"); if (!box) return;
+  const q = busca.trim().toLowerCase();
+  const items = TRAT.map((t, i) => ({ t, i, g: (optimos[i + "|" + (V.frente ? 1 : 0) + (V.perfil ? 1 : 0)] || {}).gana })).filter(x => !q || x.t[0].toLowerCase().includes(q) || (ZONAS.find(z => z[0] === x.t[2]) || [, ""])[1].toLowerCase().includes(q));
+  const tarjeta = ({ t, i, g }) => `<button type="button" class="sm-t${activos.has(i) ? " on" : ""}" data-t="${i}"><span class="sm-t-n">${esc(t[0])}</span><span class="sm-t-k ${t[1]}">${TIPO[t[1]]}</span><span class="sm-t-g mono">${g == null ? "…" : g >= 0.05 ? "↗ +" + g.toFixed(2) : "≈ 0"}</span></button>`;
+  if (orden === "mejora") {
+    const xs = [...items].sort((a, b) => (b.g ?? -1) - (a.g ?? -1));
+    box.innerHTML = `<div class="sm-t-l">${xs.map(tarjeta).join("")}</div>`;
+  } else {
+    box.innerHTML = ZONAS.map(([z, n]) => { const xs = items.filter(x => x.t[2] === z); return xs.length ? `<div class="sm-t-z"><p class="sm-t-zt">${esc(n)}</p><div class="sm-t-l">${xs.map(tarjeta).join("")}</div></div>` : ""; }).join("") || '<p class="hint">No encontramos ese tratamiento.</p>';
   }
-  b.disabled = false; b.textContent = "Ver resultado realista";
+}
+// gains of every treatment, worked out a few at a time so the page never freezes
+let calculando = false;
+function calcularGanancias() {
+  if (calculando) return; calculando = true;
+  const pend = TRAT.map((_, i) => i);
+  const uno = () => {
+    const i = pend.shift(); if (i == null) { calculando = false; return; }
+    try { optimoDe(i); } catch (e) {}
+    pintarTratamientos();
+    setTimeout(uno, 0);
+  };
+  setTimeout(uno, 60);
+}
+const extrasTrat = new Set(); // extras switched on by a treatment (not by hand)
+function aplicarTratamientos() {
+  for (const k in mov) delete mov[k];
+  extrasTrat.forEach(e => extras.delete(e)); extrasTrat.clear();
+  const nota = $("#smNota");
+  if (!activos.size) { nota.hidden = true; pintarZonas(); pintarExtras(); refrescar(); pintarTratamientos(); return; }
+  const ids = [...activos].sort((a, b) => a - b), nombres = ids.map(i => TRAT[i][0]);
+  // the chosen treatments together: each movement in the widest range any of them allows, searched as one
+  const rangos = {};
+  ids.forEach(i => { const r = TRAT[i][3]; for (const k in r) { const [lo, hi] = r[k]; rangos[k] = rangos[k] ? [Math.min(rangos[k][0], lo), Math.max(rangos[k][1], hi)] : [lo, hi]; } (TRAT[i][4] || []).forEach(e => { if (!extras.has(e)) { extras.add(e); extrasTrat.add(e); } }); });
+  const util = Object.fromEntries(Object.entries(rangos).filter(([id]) => { const m = MOVP[id]; return (m.f && V.frente) || (m.p && V.perfil); }));
+  const o = ids.length === 1 ? optimoDe(ids[0]) : optimizar(util);
+  if (o.gana < 0.05 && Object.keys(util).length) {
+    // it would not raise the score on this face, but they still want to see it: a moderate amount
+    for (const k in util) { const [lo, hi] = util[k]; mov[k] = Math.round((Math.abs(hi) >= Math.abs(lo) ? hi : lo) * 0.6 * 2) / 2; }
+    nota.textContent = ids.length === 1 ? `En tu cara, ${nombres[0].toLowerCase()} casi no sube tu armonía, pero así se vería. Ajusta los milímetros abajo.` : "En tu cara esta combinación casi no sube tu armonía, pero así se vería. Ajusta los milímetros abajo.";
+  } else {
+    Object.assign(mov, o.v);
+    nota.textContent = ids.length === 1 ? `Calculado para tu cara: ${nombres[0]}. Ajusta los milímetros de cada avance abajo, o suma otro tratamiento.` : `Combinando ${nombres.join(", ")}. Toca uno para quitarlo.`;
+  }
+  nota.hidden = false;
+  // open the zone of the newest treatment so its movements (for example the 4 of a double jaw) are in view
+  abierta = TRAT[ids[ids.length - 1]][2];
+  pintarZonas(); pintarExtras(); refrescar(); pintarTratamientos();
+}
+function pintarZonas() {
+  const box = $("#smZonas"); if (!box) return;
+  const disp = (m) => (m.f && V.frente) || (m.p && V.perfil);
+  box.innerHTML = ZONAS.map(([z, n]) => {
+    const ms = MOV.filter(m => m.z === z && disp(m)); if (!ms.length) return "";
+    const n1 = ms.filter(m => mov[m.id]).length;
+    return `<details class="sm-z"${abierta === z ? " open" : ""} data-z="${z}"><summary><b>${esc(n)}</b>${n1 ? `<span class="sm-z-n">${n1}</span>` : ""}<i aria-hidden="true">⌄</i></summary><div class="sm-z-b">${ms.map(m => {
+      const x = mov[m.id] || 0, u = m.u || " mm";
+      return `<label class="sm-c${x ? " on" : ""}"><span class="sm-c-t"><span>${esc(m.n)}</span><em class="mono" data-mv="${m.id}">${x ? sg(x, 1).replace(".0", "") : "0"}${u.trim() === "°" ? "°" : " mm"}</em></span>
+        <input type="range" min="${m.r[0]}" max="${m.r[1]}" step="0.5" value="${x}" data-m="${m.id}" aria-label="${esc(m.n)}"><span class="sm-c-e"><small>${esc(m.e[0])}</small><button type="button" class="sm-c-0" data-cero="${m.id}"${x ? "" : " hidden"}>Quitar</button><small>${esc(m.e[1])}</small></span></label>`;
+    }).join("")}</div></details>`;
+  }).join("");
+}
+function pintarExtras() {
+  const box = $("#smExtras"); if (!box) return;
+  box.innerHTML = EXTRAS.filter(e => !(e.f && !V.frente && !e.p)).map(e => `<button type="button" class="sm-x${extras.has(e.id) ? " on" : ""}" data-x="${e.id}" aria-pressed="${extras.has(e.id)}"><b>${esc(e.n)}</b><small>${esc(e.d)}</small></button>`).join("");
+}
+function pintarActivos() {
+  const box = $("#smActivos"); if (!box) return;
+  const xs = MOV.filter(m => mov[m.id]);
+  const ex = EXTRAS.filter(e => extras.has(e.id));
+  box.hidden = !xs.length && !ex.length;
+  box.innerHTML = xs.map(m => `<span class="sm-a"><b>${esc(m.n)}</b><small>${esc((ZONAS.find(z => z[0] === m.z) || [, ""])[1])}</small><em class="mono">${sg(mov[m.id], 1).replace(".0", "")}${m.u === "°" ? "°" : " mm"}</em><button type="button" data-cero="${m.id}" aria-label="Quitar ${esc(m.n)}">×</button></span>`).join("")
+    + ex.map(e => `<span class="sm-a"><b>${esc(e.n)}</b><button type="button" data-x="${e.id}" aria-label="Quitar ${esc(e.n)}">×</button></span>`).join("");
 }
 
-// saved simulations, newest first
-async function galeria() {
-  const g = $("#simGal"); if (!g || !actuales || !actuales.ia) return;
+// ---------- export: before and after, front and profile, with the numbers, as one picture
+async function exportar() {
+  const b = $("#smExport"); const t = b.textContent; b.disabled = true; b.textContent = "Preparando…";
   try {
-    const { sims } = await actuales.ia({ tipo: "sims", order_id: actuales.id });
-    if (!sims || !sims.length) { g.hidden = true; return; }
-    g.hidden = false;
-    g.querySelector(".sim-gal-l").innerHTML = sims.map(x => `<a class="sim-gal-i" href="${esc(x.url)}" target="_blank" rel="noopener"><img src="${esc(x.url)}" alt="Simulación guardada" loading="lazy"><span>${esc((x.cambios || []).join(" · "))}</span><time>${new Date(x.fecha).toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · ${x.vista === "perfil" ? "Perfil" : "Frente"}</time></a>`).join("");
-  } catch (e) { g.hidden = true; }
+    const vistas = ["frente", "perfil"].filter(k => V[k]);
+    const cw = 520, pad = 36, head = 120, pie = 150, gap = 18;
+    const altos = vistas.map(k => Math.round(cw * V[k].v.ch / V[k].v.cw)), ch = Math.max(...altos);
+    const W = pad * 2 + vistas.length * 2 * cw + (vistas.length * 2 - 1) * gap, H = head + ch + 46 + pie;
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    g.fillStyle = "#F4F2EE"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#1E2328"; g.font = "600 34px Inter, Helvetica, Arial, sans-serif"; g.fillText("resalta", pad, 64);
+    g.font = "400 22px Inter, Helvetica, Arial, sans-serif"; g.fillStyle = "#5B6470"; g.fillText("Simulación · antes y después", pad, 98);
+    let x = pad;
+    for (const k of vistas) {
+      const S = V[k];
+      pintar(S, true); const antes = document.createElement("canvas"); antes.width = S.v.cw; antes.height = S.v.ch; antes.getContext("2d").drawImage(S.cv, 0, 0);
+      pintar(S, false);
+      for (const [img, rot] of [[antes, "Antes"], [S.cv, "Después"]]) {
+        const h = Math.round(cw * img.height / img.width);
+        g.save(); g.beginPath(); if (g.roundRect) g.roundRect(x, head, cw, h, 18); else g.rect(x, head, cw, h); g.clip(); g.drawImage(img, x, head, cw, h); g.restore();
+        g.fillStyle = "#1E2328"; g.font = "500 20px Inter, Helvetica, Arial, sans-serif"; g.fillText(`${rot} · ${k === "frente" ? "Frente" : "Perfil"}`, x, head + h + 32);
+        x += cw + gap;
+      }
+    }
+    // the numbers and what was changed
+    const sc = [...document.querySelectorAll("#smScores .sm-sc")].map(e => e.innerText.replace(/\s+/g, " ").trim());
+    g.fillStyle = "#1E2328"; g.font = "500 24px Inter, Helvetica, Arial, sans-serif"; g.fillText(sc.join("     "), pad, head + ch + 92);
+    const cambios = [...TRAT.filter((_, i) => activos.has(i)).map(t => t[0]), ...MOV.filter(m => mov[m.id]).map(m => `${m.n} ${sg(mov[m.id], 1).replace(".0", "")}${m.u === "°" ? "°" : " mm"}`), ...EXTRAS.filter(e => extras.has(e.id)).map(e => e.n)];
+    g.fillStyle = "#5B6470"; g.font = "400 18px Inter, Helvetica, Arial, sans-serif";
+    let linea = "", y = head + ch + 126;
+    for (const p of cambios) { const prueba = linea ? linea + "  ·  " + p : p; if (g.measureText(prueba).width > W - pad * 2) { g.fillText(linea, pad, y); y += 26; linea = p; } else linea = prueba; }
+    if (linea) g.fillText(linea, pad, y);
+    g.font = "400 15px Inter, Helvetica, Arial, sans-serif"; g.fillStyle = "#8A929B"; g.fillText("Simulación ilustrativa, no una promesa de resultado · resalta.co", pad, H - 18);
+    const blob = await new Promise((ok, no) => c.toBlob(x => x ? ok(x) : no(new Error("sin_imagen")), "image/png"));
+    const archivo = new File([blob], "resalta-simulacion.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [archivo] }) && matchMedia("(pointer: coarse)").matches) {
+      try { await navigator.share({ files: [archivo], title: "Mi simulación de Resalta" }); } catch (e) { /* closed the share sheet */ }
+    } else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "resalta-simulacion.png"; document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    }
+  } catch (e) {
+    const m = $("#smMsg"); if (m) { m.textContent = "No pudimos exportar la imagen. Inténtalo de nuevo."; m.className = "msg show err"; }
+  }
+  b.disabled = false; b.textContent = t;
 }
 
+// ---------- start
+let listo = false, actuales = null;
 const sesiones = {};
-async function usar(modo, datos) {
-  for (const k in valores) delete valores[k];
-  const llave = modo + "|" + (modo === "perfil" ? datos.urlPerfil : datos.url).split("?")[0];
-  modoActual = modo;
-  S = await (sesiones[llave] ||= (modo === "perfil" ? perfil(datos.urlPerfil, datos.sexo) : frente(datos.url, datos.sexo)).catch(e => { delete sesiones[llave]; throw e; }));
-  $("#simScoreL").textContent = modo === "perfil" ? "Armonía de perfil" : "Armonía de frente";
-  marco(); controles(); pintar(); numeros();
+async function cargarVista(k, url, sexo) {
+  const llave = k + "|" + String(url).split("?")[0];
+  return sesiones[llave] ||= (k === "perfil" ? perfil(url, sexo) : frente(url, sexo)).catch(e => { delete sesiones[llave]; throw e; });
 }
-
-const $$vistas = () => document.querySelectorAll("#simVistas button");
-let actuales = null, listo = false;
 export async function iniciar(datos) {
-  actuales = datos;
-  $$vistas().forEach(x => x.classList.toggle("active", x.dataset.v === "frente"));
-  await usar("frente", datos);
-  $("#simVistas").hidden = !datos.urlPerfil;
-  if (listo) return;
-  listo = true;
-  const bIA = $("#simIABtn"); if (bIA) bIA.addEventListener("click", () => realista());
-  galeria();
-  const orig = $("#simOrig"), ver = (si) => { mezcla = si ? 0 : 1; pintar(); orig.classList.toggle("on", si); };
-  orig.addEventListener("pointerdown", (ev) => { ev.preventDefault(); ver(true); });
-  ["pointerup", "pointerleave", "pointercancel"].forEach(e => orig.addEventListener(e, () => ver(false)));
-  orig.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); ver(true); } });
-  orig.addEventListener("keyup", () => ver(false));
-  const vistas = $("#simVistas");
-  vistas.querySelectorAll("button").forEach(b => b.addEventListener("click", async () => {
-    if (b.classList.contains("active")) return;
-    vistas.querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
-    $("#simMsg").className = "msg"; $("#simBox").classList.add("sim-cargando");
-    try { await usar(b.dataset.v, actuales); }
-    catch (e) { const m = $("#simMsg"); m.textContent = "No pudimos leer tu foto de perfil para simular. Prueba con la otra vista."; m.className = "msg show err"; }
-    $("#simBox").classList.remove("sim-cargando");
-  }));
+  actuales = datos; base = datos.base || null;
+  for (const k in mov) delete mov[k]; extras.clear(); extrasTrat.clear(); activos.clear(); abierta = null;
+  for (const k in optimos) delete optimos[k];
+  V.frente = await cargarVista("frente", datos.url, datos.sexo);
+  V.perfil = null;
+  if (datos.urlPerfil) { try { V.perfil = await cargarVista("perfil", datos.urlPerfil, datos.sexo); } catch (e) { V.perfil = null; } }
+  marco(V.frente, $("#smCvF"));
+  $("#smColP").hidden = !V.perfil;
+  if (V.perfil) marco(V.perfil, $("#smCvP"));
+  $("#smSinPerfil").hidden = !!V.perfil;
+  pintarExtras(); pintarZonas(); pintarTratamientos(); refrescar();
+  if (!listo) { listo = true; eventos(); }
+  calcularGanancias();
+  pendiente();
 }
+// a plan step's "Verlo en mi cara" leaves the treatment's name here
+function pendiente() {
+  const p = window.rsSimPedido; if (!p || !V.frente) return; window.rsSimPedido = null;
+  const i = TRAT.findIndex(t => t[5].test(p)); if (i < 0) return;
+  activos.clear(); activos.add(i); aplicarTratamientos();
+  const el = $(`#smTrat [data-t="${i}"]`); if (el) el.scrollIntoView({ block: "nearest" });
+}
+export function pedir(texto) { window.rsSimPedido = texto; if (listo) pendiente(); }
 
-// the three checkboxes only apply in the realistic result, so say so and point at that button
-document.addEventListener("change", ev => {
-  const x = ev.target; if (!x.matches || !x.matches("#simMagro, #simBox [data-extra]")) return;
-  const alguno = [...document.querySelectorAll("#simMagro, #simBox [data-extra]")].some(i => i.checked);
-  const n = document.getElementById("simExtN"); if (n) n.hidden = !alguno;
-  const b = document.getElementById("simIABtn"); if (b) b.classList.toggle("pulso", alguno);
-});
+function eventos() {
+  const raiz = $("#simBox");
+  raiz.addEventListener("input", e => {
+    const r = e.target.closest("input[data-m]"); if (!r) return;
+    mov[r.dataset.m] = +r.value;
+    const em = raiz.querySelector(`[data-mv="${r.dataset.m}"]`), m = MOVP[r.dataset.m];
+    if (em) em.textContent = `${+r.value ? sg(+r.value, 1).replace(".0", "") : "0"}${m.u === "°" ? "°" : " mm"}`;
+    r.closest(".sm-c").classList.toggle("on", !!+r.value);
+    const q = r.closest(".sm-c").querySelector("[data-cero]"); if (q) q.hidden = !+r.value;
+    const z = r.closest(".sm-z"); if (z) { const n1 = MOV.filter(x => x.z === z.dataset.z && mov[x.id]).length; let b = z.querySelector(".sm-z-n"); if (!b && n1) { b = document.createElement("span"); b.className = "sm-z-n"; z.querySelector("summary b").after(b); } if (b) { b.textContent = n1; b.hidden = !n1; } }
+    refrescar();
+  });
+  raiz.addEventListener("click", e => {
+    const t = e.target.closest("[data-t]");
+    if (t) { const i = +t.dataset.t; if (activos.has(i)) activos.delete(i); else activos.add(i); aplicarTratamientos(); return; }
+    const c = e.target.closest("[data-cero]");
+    if (c) { e.preventDefault(); delete mov[c.dataset.cero]; pintarZonas(); refrescar(); return; }
+    const x = e.target.closest("[data-x]");
+    if (x) { const id = x.dataset.x; extrasTrat.delete(id); if (extras.has(id)) extras.delete(id); else extras.add(id); pintarExtras(); refrescar(); return; }
+    const o = e.target.closest("[data-orden]");
+    if (o) { orden = o.dataset.orden; $$("#simBox [data-orden]").forEach(b => b.classList.toggle("on", b === o)); pintarTratamientos(); return; }
+    if (e.target.closest("#smReset")) { for (const k in mov) delete mov[k]; extras.clear(); extrasTrat.clear(); activos.clear(); $("#smNota").hidden = true; pintarZonas(); pintarExtras(); pintarTratamientos(); refrescar(); return; }
+    if (e.target.closest("#smExport")) { exportar(); return; }
+  });
+  raiz.addEventListener("toggle", e => { const d = e.target; if (d.classList && d.classList.contains("sm-z") && d.open) abierta = d.dataset.z; }, true);
+  const bq = $("#smBusca"); if (bq) bq.addEventListener("input", () => { busca = bq.value; pintarTratamientos(); });
+  // hold to see the original photos
+  const ver = (si) => { antesVista = si; $$("#simBox .sm-antes").forEach(b => b.classList.toggle("on", si)); pintar(V.frente, si); pintar(V.perfil, si); };
+  $$("#simBox .sm-antes").forEach(b => {
+    b.addEventListener("pointerdown", ev => { ev.preventDefault(); ver(true); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(n => b.addEventListener(n, () => { if (antesVista) ver(false); }));
+    b.addEventListener("keydown", ev => { if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); ver(true); } });
+    b.addEventListener("keyup", () => ver(false));
+  });
+}

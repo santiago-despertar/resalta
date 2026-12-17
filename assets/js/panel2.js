@@ -444,7 +444,7 @@ function pasoHTML(p, i, basico) {
       <p class="hint">${esc(p.proc ? p.texto : p.fase)}</p>${bloqueado ? "" : `<span class="p2-acc"><button type="button" class="p2-x" data-quitar="${esc(p.id)}" aria-label="Quitar este paso">×</button></span>`}<span class="p2-mas-s">Más ⌄</span></summary>
       <div class="p2-step-b">${p.proc ? `<p class="hint"><b>Antes de decidir.</b> ${esc(p.considerar)}</p>` : `<p class="hint">${esc(p.texto)}</p>`}
         ${(() => { const zs = zonasDe(`${p.titulo} ${p.texto}`), corr = Object.values(S.items).flat().filter(x => x.puntaje < 7 && zonasDe(`${x.nombre} ${x.defecto || ""} ${x.grupo || ""}`).some(z => zs.includes(z))).slice(0, 4); return corr.length ? `<p class="label p2-sub">Lo que corrige</p><p class="p2-corr">${corr.map(x => `<span>✓ ${esc(x.defecto || x.nombre)}</span>`).join("")}</p>` : ""; })()}
-        <div class="p2-step-a">${S.o.tier === "hard" ? `<button type="button" class="btn btn-primary p2-btn-s" data-ir="simular">◐ Verlo en mi cara</button>` : ""}<button type="button" class="btn btn-ghost p2-btn-s" data-preguntar="Cuéntame más sobre este paso de mi plan: ${esc(p.titulo)}">✦ Pregúntale a Resalta GPT</button></div>
+        <div class="p2-step-a">${S.o.tier === "hard" ? `<button type="button" class="btn btn-primary p2-btn-s" data-ir="simular" data-sim="${esc(p.titulo)}">◐ Verlo en mi cara</button>` : ""}<button type="button" class="btn btn-ghost p2-btn-s" data-preguntar="Cuéntame más sobre este paso de mi plan: ${esc(p.titulo)}">✦ Pregúntale a Resalta GPT</button></div>
       </div></details></li>`;
 }
 function arrastre() {
@@ -566,7 +566,12 @@ document.addEventListener("click", async e => {
   if (t.closest("#p2VerTar")) { const c = $("#protoCard"); if (c) { $("#p2Modal .p2-modal-c").innerHTML = ""; $("#p2Modal .p2-modal-c").appendChild(c); c.hidden = false; $("#p2Modal").hidden = false; } return; }
   if (t.closest("[data-cerrar-modal]") || t.id === "p2Modal") { $("#p2Modal").hidden = true; return; }
   const up = t.closest("[data-upgrade]"); if (up) { S.upgrade(up); return; }
-  const ir = t.closest("[data-ir]"); if (ir && t.closest("#p2Res,#p2An,#p2Plan")) { S.irA(ir.dataset.ir); return; }
+  const ir = t.closest("[data-ir]");
+  if (ir && t.closest("#p2Res,#p2An,#p2Plan")) {
+    // "Verlo en mi cara" opens the simulator with that treatment already applied
+    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=34").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
+    S.irA(ir.dataset.ir); return;
+  }
 });
 function agregar() {
   const fuera = S._pasos.filter(p => p.fuera);

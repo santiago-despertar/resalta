@@ -176,48 +176,40 @@
           <div class="dash-tab" data-tab="simular">
             <div id="p2SimVenta" class="p2" hidden></div>
             <div data-solo-completo>
-            <h3 class="rep-h rep-h0">Simular cambios</h3>
-            <p class="hint rep-sub">Mueve los controles para ver cómo cambiaría tu cara, de frente y de perfil, y qué pasa con tus medidas. Es una simulación ilustrativa, no una promesa de resultado.</p>
+            <div class="sm-h"><div><h3 class="rep-h rep-h0">Simular</h3><p class="hint">Elige un tratamiento o mueve cada zona en milímetros. Ves tu cara de frente y de perfil al mismo tiempo, y cuánto sube tu armonía en cada una.</p></div></div>
             <div class="card rep-wait" id="simWait"><div class="rep-spin" aria-hidden="true"></div><div><b>Preparando tu simulador</b><p class="hint">Tarda unos segundos la primera vez.</p></div></div>
             <div class="msg" id="simMsg"></div>
-            <div class="tabs rep-vistas" id="simVistas" hidden><button type="button" data-v="frente" class="active">Frente</button><button type="button" data-v="perfil">Perfil</button></div>
-            <div class="visor" id="simBox" hidden>
-              <div class="visor-face">
-                <div class="visor-stage" id="simStage"><canvas id="simCanvas" class="sim-canvas" role="img" aria-label="Tu foto con los cambios simulados"></canvas>
-                  <button type="button" class="sim-orig" id="simOrig">Mantén presionado para ver el original</button></div>
-                <div class="visor-now" id="simNow" aria-live="polite"></div>
-                <p class="hint sim-aviso">Esta foto muestra un cambio aproximado, al instante. Para ver cómo te verías de verdad, pícale a <b>Ver resultado realista</b>.</p>
-              </div>
-              <div class="visor-side">
-                <div class="card visor-score">
-                  <div><p class="label" id="simScoreL">Armonía de frente</p><p class="sim-score" id="simScore"></p></div>
-                  <div class="visor-zones" id="simZonas"></div>
+            <div class="sm" id="simBox" hidden>
+              <div class="sm-vis">
+                <div class="sm-scores" id="smScores" aria-live="polite"></div>
+                <div class="sm-fotos">
+                  <figure class="sm-col"><div class="sm-stage"><canvas id="smCvF" role="img" aria-label="Tu foto de frente con los cambios"></canvas><button type="button" class="sm-antes">Mantén para ver antes</button></div><figcaption><span>Frente</span><span id="smFrenteN"></span></figcaption></figure>
+                  <figure class="sm-col" id="smColP"><div class="sm-stage"><canvas id="smCvP" role="img" aria-label="Tu foto de perfil con los cambios"></canvas><button type="button" class="sm-antes">Mantén para ver antes</button></div><figcaption><span>Perfil</span><span id="smPerfilN"></span></figcaption></figure>
                 </div>
-                <p class="label sim-pre-l">Tratamientos de ejemplo <span class="hint" style="text-transform:none;letter-spacing:0;font-weight:400">(puedes combinar varios)</span></p>
-                <div class="sim-pres" id="simPre"></div>
-                <p class="hint sim-pre-nota" id="simPreNota" hidden></p>
-                <div id="simCtl"></div>
-                <label class="sim-magro"><input type="checkbox" id="simMagro"> <span><b>Con menos grasa en la cara</b><small>Cómo te verías si bajas de peso: mandíbula, pómulos y cuello más marcados.</small></span></label>
-                <label class="sim-magro"><input type="checkbox" data-extra="piel"> <span><b>Piel más limpia</b><small>Menos manchas, marcas y rojez, como con una buena rutina.</small></span></label>
-                <label class="sim-magro"><input type="checkbox" data-extra="ojeras"> <span><b>Ojeras corregidas</b><small>Menos color y hundimiento bajo los ojos.</small></span></label>
-                <p class="hint sim-ext-n" id="simExtN" hidden>Estos tres cambios no se ven en la vista rápida. Toca <b>Ver resultado realista</b> para verlos aplicados a tu foto.</p>
-                <p class="hint sim-acc-nota">El resultado realista lo genera la IA sobre tu foto con los cambios que elegiste. Tarda unos segundos.</p>
-                <div class="sim-acc"><button type="button" class="btn btn-primary" id="simIABtn">Ver resultado realista</button><button type="button" class="btn btn-ghost" id="simReset">Reiniciar</button></div>
-                <p class="hint sim-acc-n">Aplica estos mismos cambios a tu foto con IA para verlo como se vería de verdad.</p>
-                <div class="msg" id="simIAMsg"></div>
-                <div class="card"><p class="label">Lo que cambia en tus medidas</p><div id="simDelta"></div></div>
+                <p class="hint" id="smSinPerfil" hidden>No pudimos leer tu foto de perfil, así que solo simulamos el frente. Con una foto de perfil nueva verías los dos.</p>
+                <div class="sm-activos" id="smActivos" hidden></div>
+                <div class="sm-acc"><button type="button" class="btn btn-primary" id="smExport">⤓ Exportar foto</button><button type="button" class="btn btn-ghost" id="smReset">Reiniciar</button></div>
+                <div class="msg" id="smMsg"></div>
+                <details class="card sm-med"><summary><b>Lo que cambia en tus medidas</b><i aria-hidden="true">⌄</i></summary><div id="smDelta"></div></details>
+              </div>
+              <div class="sm-ctl">
+                <section class="sm-sec">
+                  <div class="sm-sec-h"><h4>Tratamientos</h4><div class="sm-orden"><button type="button" data-orden="zona" class="on">Por zona</button><button type="button" data-orden="mejora">Lo que más te sube</button></div></div>
+                  <input type="search" class="sm-busca" id="smBusca" placeholder="Busca un tratamiento, por ejemplo rinoplastia" aria-label="Buscar tratamiento">
+                  <p class="hint sm-nota" id="smNota" hidden></p>
+                  <div id="smTrat"></div>
+                </section>
+                <section class="sm-sec">
+                  <div class="sm-sec-h"><h4>Ajustes por zona</h4><span class="hint">en milímetros</span></div>
+                  <div id="smZonas"></div>
+                </section>
+                <section class="sm-sec">
+                  <div class="sm-sec-h"><h4>Sin cirugía</h4></div>
+                  <div class="sm-extras" id="smExtras"></div>
+                </section>
+                <p class="hint sm-aviso">Es una simulación ilustrativa sobre tu foto, no una promesa de resultado. Cualquier procedimiento lo decide un médico certificado contigo.</p>
               </div>
             </div>
-            <div class="card sim-ia" id="simIA" hidden>
-              <p class="label">Resultado realista</p>
-              <div class="sim-ia-g">
-                <figure><img id="simIAAntes" alt="Tu foto original"><figcaption>Antes</figcaption></figure>
-                <figure class="sim-ia-d"><img id="simIADesp" alt="Tu foto con los cambios aplicados"><div class="sim-ia-load"><div class="rep-spin" aria-hidden="true"></div><span>Generando tu imagen, tarda unos 20 segundos</span></div><figcaption>Después</figcaption></figure>
-              </div>
-              <ul class="sim-ia-l" id="simIALista"></ul>
-              <p class="hint">Imagen generada con IA a partir de tu foto. Sirve para darte una idea, no es una promesa de resultado.</p>
-            </div>
-            <div class="card sim-gal" id="simGal" hidden><p class="label">Tus simulaciones guardadas</p><div class="sim-gal-l"></div></div>
             </div>
           </div>
 
