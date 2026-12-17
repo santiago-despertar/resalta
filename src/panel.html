@@ -11,7 +11,7 @@
       <button type="button" class="btn btn-primary" id="cuerpoIr">Llenar mis datos</button>
     </div>
     <div class="card" id="ordersCard">
-      <p class="label" style="margin-bottom:6px">Tus análisis</p>
+      <div class="orders-h"><p class="label">Tus análisis</p><button type="button" class="orders-tg" id="ordersTg" hidden></button></div>
       <div id="orders"><p class="hint" style="padding:18px 0">Cargando…</p></div>
     </div>
 
@@ -262,12 +262,13 @@
                   </div>
                 </div>
                 <div class="rg-der">
-                  <div class="rg-modo-w">
-                    <button type="button" class="rg-pill" id="rgHistBtn" aria-haspopup="true" aria-expanded="false">🕘 Historial</button>
-                    <div class="rg-menu rg-hist" id="rgHist" hidden></div>
-                  </div>
+                  <button type="button" class="rg-pill" id="rgHistBtn">🕘 Historial</button>
                   <button type="button" class="rg-pill rg-nuevo" id="rgNuevo" aria-label="Nueva conversación">✎ Nuevo chat</button>
                 </div>
+              </div>
+              <div class="rg-historia" id="rgHistoria" hidden>
+                <div class="rg-historia-h"><button type="button" class="rg-pill" id="rgVolver">← Volver al chat</button><h3>Tus conversaciones</h3></div>
+                <div class="rg-historia-l" id="rgHistoriaL"></div>
               </div>
               <div class="rg-vacio" id="rgVacio"><h3 id="rgTitulo">¿Listo para resaltar?</h3></div>
               <div class="chat-log" id="chatLog" aria-live="polite"></div>

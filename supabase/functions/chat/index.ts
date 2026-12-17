@@ -106,6 +106,7 @@ Deno.serve(async (req) => {
       for (const x of data ?? []) {
         const c = m.get(x.conv) ?? { conv: x.conv, titulo: "", ultimo: x.creado, mensajes: 0 };
         if (!c.titulo && x.rol === "user") c.titulo = String(x.texto).slice(0, 70);
+        if (x.rol === "assistant") c.ultima = String(x.texto).slice(0, 400);
         c.ultimo = x.creado; c.mensajes++; m.set(x.conv, c);
       }
       return json({ conversaciones: [...m.values()].sort((a, b) => String(b.ultimo).localeCompare(String(a.ultimo))) });

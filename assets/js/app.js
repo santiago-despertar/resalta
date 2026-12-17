@@ -1516,6 +1516,8 @@
           });
         }, () => {});
       } catch (e) {}
+      // the list folds to the analysis that is open, with a toggle for the others
+      plegarLista();
       const pagado = (qid0 => (qid0 && orders.find(o => o.id === qid0 && (o.status === "pagado" || o.status === "listo"))))(new URLSearchParams(location.search).get("id"))
         || orders.find(o => o.status === "pagado" || o.status === "listo");
       // Beta 2: an unpaid analysis from the new onboarding opens as a preview (the one in ?id=, or the newest)
@@ -1640,6 +1642,16 @@
     const completo = (r, o) => r && r.resumen && r.v === 2 && !(o.tier === "hard" && r.tier !== "hard");
 
     let abiertaO = null;
+    function plegarLista() {
+      const box = $("#orders"), tg = $("#ordersTg"), rows = $$("#orders .order");
+      if (!box || !tg) return;
+      if (rows.length < 2) { tg.hidden = true; box.classList.remove("plegada"); return; }
+      if (!box.querySelector(".order.actual")) rows[0].classList.add("actual");
+      let abiertaL = false; try { abiertaL = localStorage.getItem("rs_lista_abierta") === "1"; } catch (e) {}
+      box.classList.toggle("plegada", !abiertaL);
+      tg.hidden = false; tg.textContent = abiertaL ? "Ocultar ⌃" : `Ver todos (${rows.length}) ⌄`;
+      tg.onclick = () => { try { localStorage.setItem("rs_lista_abierta", abiertaL ? "0" : "1"); } catch (e) {} plegarLista(); };
+    }
     async function abrir(o, scroll) {
       abierto = o.id; abiertaO = o;
       histChat(o.id); // start loading the chat history now, so "Preguntar" opens with it ready
@@ -1647,6 +1659,7 @@
       $("#repPlan").textContent = (C.PLAN_NAMES || {})[o.tier] || "Tu reporte";
       const bd = $("#p2Badge"); if (bd) { bd.textContent = (C.PLAN_NAMES || {})[o.tier] || ""; bd.hidden = !bd.textContent; }
       if ($("#ordersCard")) { $("#ordersCard").hidden = todos.length < 2; const l = $("#ordersCard .label"); if (l) l.textContent = "Tus análisis"; }
+      $$("#orders .order").forEach(r => r.classList.toggle("actual", r.dataset.order === o.id)); plegarLista();
       $("#repDate").textContent = fecha(o.paid_at || o.created_at);
       clearMsg($("#repMsg"));
       if (scroll) $("#reportArea").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1947,20 +1960,26 @@
       vacio(!mensajes.length);
       return r;
     }
+    // Historial: a page of their conversations inside Resalta GPT; tapping one opens it
+    const limpio = t => String(t || "").split("\n").filter(l => !/^\s*(\[\[|SIGUE:|SIM\s*\{)/.test(l)).join(" ").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+    function verHistoria(si) {
+      $("#rg").classList.toggle("en-historia", si); $("#rgHistoria").hidden = !si;
+      if (si) { pintarHistorial(); $("#rg").scrollIntoView({ block: "start", behavior: "smooth" }); }
+    }
     async function pintarHistorial() {
-      const box = $("#rgHist"); box.innerHTML = '<p class="hint" style="padding:10px">Cargando…</p>';
+      const box = $("#rgHistoriaL"); box.innerHTML = '<p class="hint">Cargando tus conversaciones…</p>';
       let lista = [];
       try { lista = (await fnCall("chat", { order_id: abierto, accion: "conversaciones" })).conversaciones || []; } catch (e) {}
-      if (!lista.length) { box.innerHTML = '<p class="hint" style="padding:10px">Todavía no tienes conversaciones.</p>'; return; }
-      const f = d => new Date(d).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
-      box.innerHTML = lista.map(c => `<div class="rg-hist-i${c.conv === chatConv ? " on" : ""}"><button type="button" data-conv="${esc(c.conv)}"><b>${esc(c.titulo || "Conversación")}</b><small>${f(c.ultimo)} · ${Math.ceil(c.mensajes / 2)} ${Math.ceil(c.mensajes / 2) === 1 ? "pregunta" : "preguntas"}</small></button><button type="button" class="rg-hist-x" data-borrar-conv="${esc(c.conv)}" aria-label="Borrar esta conversación">×</button></div>`).join("");
+      if (!lista.length) { box.innerHTML = '<p class="hint">Todavía no tienes conversaciones. Empieza una con Nuevo chat.</p>'; return; }
+      const f = d => new Date(d).toLocaleDateString("es-MX", { day: "numeric", month: "long" }) + " · " + new Date(d).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+      box.innerHTML = lista.map(c => { const n = Math.ceil(c.mensajes / 2); return `<div class="rg-conv${c.conv === chatConv ? " on" : ""}"><button type="button" class="rg-conv-b" data-conv="${esc(c.conv)}"><b>${esc(c.titulo || "Conversación")}</b>${c.ultima ? `<span>${esc(limpio(c.ultima).slice(0, 140))}</span>` : ""}<small>${f(c.ultimo)} · ${n} ${n === 1 ? "pregunta" : "preguntas"}</small></button><button type="button" class="rg-conv-x" data-borrar-conv="${esc(c.conv)}" aria-label="Borrar esta conversación" title="Borrar">×</button></div>`; }).join("");
     }
     // The chat is part of the Plan Completo. Esencial orders paid before it moved there keep it.
     const CHAT_DESDE = new Date("2026-11-17T06:00:00Z");
     const chatIncluido = o => !o || o.tier !== "soft" || (o.paid_at && new Date(o.paid_at) < CHAT_DESDE);
     async function abrirChat() {
       if (chatDe === abierto) return;
-      const id = chatDe = abierto; $("#chatLog").innerHTML = "";
+      const id = chatDe = abierto; $("#chatLog").innerHTML = ""; verHistoria(false);
       $("#chatForm").hidden = false;
       pintarModo();
       if (!chatIncluido(abiertaO)) {
@@ -2010,16 +2029,14 @@
       // a new chat keeps the others in Historial (like FaceGPT); it starts empty and gets its id with the first answer
       if ($("#rgNuevo")) $("#rgNuevo").addEventListener("click", () => {
         if (chatOcupado || !abierto) return;
-        chatConv = null; $("#chatLog").innerHTML = ""; vacio(true); $("#chatIn").focus();
+        verHistoria(false); chatConv = null; $("#chatLog").innerHTML = ""; vacio(true); $("#chatIn").focus();
       });
       if ($("#rgHistBtn")) {
-        const h = $("#rgHist"), abrirH = si => { h.hidden = !si; $("#rgHistBtn").setAttribute("aria-expanded", String(si)); if (si) pintarHistorial(); };
-        $("#rgHistBtn").addEventListener("click", e => { e.stopPropagation(); abrirH(h.hidden); });
-        document.addEventListener("click", e => { if (!h.hidden && !e.target.closest("#rgHist,#rgHistBtn")) abrirH(false); });
-        h.addEventListener("click", async e => {
+        $("#rgHistBtn").addEventListener("click", () => verHistoria(!$("#rg").classList.contains("en-historia")));
+        $("#rgVolver").addEventListener("click", () => verHistoria(false));
+        $("#rgHistoriaL").addEventListener("click", async e => {
           const x = e.target.closest("[data-borrar-conv]");
           if (x) {
-            e.stopPropagation();
             if (!(await confirmar({ titulo: "¿Borrar esta conversación?", texto: "Se borra solo esta conversación. Las demás se quedan.", boton: "Sí, borrar" }))) return;
             const cv = x.dataset.borrarConv;
             try { await fnCall("chat", { order_id: abierto, accion: "borrar", conv: cv }); } catch (er) {}
@@ -2028,7 +2045,7 @@
             pintarHistorial(); return;
           }
           const b = e.target.closest("[data-conv]"); if (!b || chatOcupado) return;
-          abrirH(false); await cargarConv(abierto, b.dataset.conv);
+          verHistoria(false); await cargarConv(abierto, b.dataset.conv);
         });
       }
     }

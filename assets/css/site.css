@@ -3552,3 +3552,26 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 .rg-menu .rg-hist-i button[data-conv]{width:auto;flex:1}
 .rg-menu .rg-hist-x{width:30px;flex:none;align-items:center;justify-content:center;font-size:16px}
 .rg-menu .rg-hist-i small{white-space:nowrap}
+
+/* analyses list folded to the open one */
+.orders-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.orders-h .label{margin:0}
+.orders-tg{border:0;background:var(--mist);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;color:inherit;cursor:pointer}
+.orders-tg[hidden]{display:none}
+#orders.plegada .order:not(.actual){display:none}
+#orders.plegada .order.actual{border-bottom:0}
+/* Resalta GPT: Historial page */
+.rg-historia[hidden]{display:none}
+.rg.en-historia .rg-vacio,.rg.en-historia .chat-log,.rg.en-historia .rg-mas,.rg.en-historia .chat-form,.rg.en-historia .rg-ver,.rg.en-historia .chat-sug{display:none !important}
+.rg.en-historia{justify-content:flex-start}
+.rg-historia-h{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin:6px 0 14px}
+.rg-historia-h h3{margin:0;font-size:28px;font-weight:400;letter-spacing:-.02em}
+.rg-historia-l{display:flex;flex-direction:column;gap:8px}
+.rg-conv{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:16px;background:#fff;transition:border-color .15s}
+.rg-conv:hover,.rg-conv.on{border-color:var(--ink)}
+.rg-conv-b{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;border:0;background:transparent;padding:14px 16px;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.rg-conv-b b{font-size:15.5px;font-weight:500}
+.rg-conv-b span{font-size:14px;opacity:.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rg-conv-b small{font-size:12px;opacity:.5}
+.rg-conv-x{flex:none;width:44px;border:0;background:transparent;font-size:18px;opacity:.35;cursor:pointer}
+.rg-conv-x:hover{opacity:1}
