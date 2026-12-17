@@ -3575,3 +3575,15 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 .rg-conv-b small{font-size:12px;opacity:.5}
 .rg-conv-x{flex:none;width:44px;border:0;background:transparent;font-size:18px;opacity:.35;cursor:pointer}
 .rg-conv-x:hover{opacity:1}
+
+/* Resalta GPT: more ideas slide sideways */
+.rg-mas-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.rg-mas-h small{margin:0 !important}
+.rg-mas-h span{display:flex;gap:6px}
+.rg-mas-h button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:16px;line-height:1;cursor:pointer;color:inherit}
+.rg-mas-h button:hover{border-color:var(--ink)}
+.rg-mas-l{cursor:grab;user-select:none}
+.rg-mas-l:active{cursor:grabbing}
+.rg-pista{display:flex;gap:8px;width:max-content}
+.rg-pista button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;color:inherit;cursor:pointer;white-space:nowrap}
+.rg-pista button:hover{border-color:var(--ink)}

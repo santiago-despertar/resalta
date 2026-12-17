@@ -1915,7 +1915,22 @@
     const modoChat = () => "normal"; // one voice only (Matías, Dec 17 2026)
     const MODOS = { normal: "Normal", fan: "Tu fan", sinfiltro: "Sin filtro", roast: "Roast" };
     const pintarModo = () => { const m = modoChat(); if ($("#rgModoTxt")) $("#rgModoTxt").textContent = MODOS[m] || "Normal"; $$("#rgMenu [data-rg-modo]").forEach(b => b.classList.toggle("on", b.dataset.rgModo === m)); };
-    const IDEAS = ["¿Qué corte de pelo me queda mejor?", "¿Me conviene dejarme barba?", "¿Qué hago primero?", "¿Qué tan cerca estoy de mi potencial?", "¿Cuál es mi mejor rasgo?", "¿Qué rutina de piel me conviene?", "¿Qué lentes me favorecen?", "¿Bajar de peso me cambiaría la cara?", "¿Vale la pena un relleno?", "¿Qué colores de ropa me van?"];
+    const IDEAS = ["¿Qué corte de pelo me queda mejor?", "¿Me conviene dejarme barba?", "¿Qué hago primero?", "¿Qué tan cerca estoy de mi potencial?", "¿Cuál es mi mejor rasgo?",
+      "¿Qué rutina de piel me conviene?", "¿Qué lentes me favorecen?", "¿Bajar de peso me cambiaría la cara?", "¿Vale la pena un relleno?", "¿Qué colores de ropa me van?",
+      "¿Qué significa mi puntaje de armonía?", "¿Cómo tomo una mejor foto de perfil?", "¿Qué puedo mejorar en 30 días?", "¿Qué me haría ver más maduro?", "¿Cómo defino mi mandíbula sin cirugía?",
+      "¿Sirve el mewing para mi cara?", "¿Qué forma de cejas me queda?", "¿Cómo quito las ojeras?", "¿Qué peinado me hace ver más atractivo?", "¿Me convienen los lentes de contacto?",
+      "¿Cuánto me subiría una rinoplastia?", "¿Qué procedimiento me sube más?", "¿Cuánto cuesta lo que más me conviene?", "¿Qué postura mejora mi perfil?", "¿Qué hábitos me hacen ver más joven?",
+      "¿Cómo me veo de perfil comparado con de frente?", "¿Mi cara es más masculina o suave?", "¿Qué estilo de ropa va con mi cara?", "¿Cada cuánto me corto el pelo?", "¿Qué protector solar uso?"];
+    // questions from their own results: their problems and the steps of their plan, mixed with the general ones
+    function ideas() {
+      const ctx = P2 && P2.contextoChat(), qs = [...sugerencias()];
+      if (ctx) {
+        ctx.problemas.filter(p => !/dudosa/.test(p.severidad)).slice(0, 6).forEach(p => qs.push(`¿Por qué tengo "${p.problema.toLowerCase()}"?`));
+        ctx.pasos.filter(p => p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 5).forEach(p => qs.push(`¿Cómo hago "${p.paso.replace(/\.$/, "").slice(0, 60)}"?`));
+      }
+      const mezcla = [...IDEAS].sort(() => Math.random() - 0.5);
+      return [...new Set([...qs, ...mezcla])];
+    }
     // the first screen: a title and questions built from their own results
     const TITULOS = ["¿Listo para resaltar?", "Pregúntame lo que quieras", "Vamos por tu potencial", "¿Qué quieres mejorar primero?"];
     function sugerencias() {
@@ -1929,11 +1944,38 @@
       qs.push("¿Qué tan cerca estoy de mi potencial?", "¿Me conviene dejarme barba?");
       return [...new Set(qs)].slice(0, 5);
     }
+    function deslizarIdeas(l) {
+      let pausa = false, ultimo = 0, x0 = null, s0 = 0;
+      const vuelta = () => l.scrollWidth / 2;
+      const paso = t => {
+        if (!l.isConnected) return;
+        if (!pausa && !document.hidden && l.offsetParent && ultimo) { l.scrollLeft += (t - ultimo) * 0.03; if (l.scrollLeft >= vuelta()) l.scrollLeft -= vuelta(); }
+        ultimo = t; requestAnimationFrame(paso);
+      };
+      requestAnimationFrame(paso);
+      l.addEventListener("mouseenter", () => { pausa = true; });
+      l.addEventListener("mouseleave", () => { pausa = false; x0 = null; });
+      l.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { l.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+      l.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; x0 = e.clientX; s0 = l.scrollLeft; l._arrastro = false; });
+      addEventListener("pointermove", e => { if (x0 == null) return; const dx = e.clientX - x0; if (Math.abs(dx) > 4) l._arrastro = true; l.scrollLeft = s0 - dx; });
+      addEventListener("pointerup", () => { x0 = null; setTimeout(() => { l._arrastro = false; }, 0); });
+      l.addEventListener("touchstart", () => { pausa = true; }, { passive: true });
+      l.addEventListener("touchend", () => { setTimeout(() => { pausa = false; }, 2500); }, { passive: true });
+      const caja = l.parentElement;
+      caja.querySelectorAll("[data-ideas]").forEach(b => b.onclick = () => l.scrollBy({ left: +b.dataset.ideas * l.clientWidth * 0.7, behavior: "smooth" }));
+    }
     function vacio(si) {
       $("#rg").classList.toggle("vacia", !!si); $("#rgVacio").hidden = !si; $("#chatSug").hidden = !si; $("#rgMas").hidden = !!si;
       if (!si) {
         // more ideas under the conversation, like FaceIQ: a row of questions that slides sideways
-        const l = $("#rgMasL"); if (!l.childElementCount) [...new Set([...sugerencias(), ...IDEAS])].forEach(q => { const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = () => preguntar(q); l.appendChild(b); });
+        const l = $("#rgMasL");
+        if (!l.childElementCount) {
+          // the row slides by itself (like FaceGPT), stops under the cursor, and can be moved with the arrows,
+          // the wheel, a drag or a swipe; the list is doubled so it loops without a jump
+          const qs = ideas(), pista = document.createElement("div"); pista.className = "rg-pista";
+          [...qs, ...qs].forEach((q, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = q; if (i >= qs.length) b.setAttribute("aria-hidden", "true"); b.onclick = () => { if (!l._arrastro) preguntar(q); }; pista.appendChild(b); });
+          l.appendChild(pista); deslizarIdeas(l);
+        }
         return;
       }
       $("#rgTitulo").textContent = TITULOS[Math.floor(Math.random() * TITULOS.length)];
