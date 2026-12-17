@@ -3149,3 +3149,7 @@ details[open]>summary .p2-chev{transform:rotate(180deg)}
 .p2-sw{display:inline-flex;align-items:center;gap:7px;font-size:13.5px}
 .p2-sw i{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.08);display:block}
 @media (max-width:560px){.p2-modo button b{font-size:15px}.p2-modo button small{font-size:11px}}
+/* gradient pages: a fine grain hides the 8-bit banding of the moving blobs and the big shadows */
+body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;pointer-events:none;opacity:.07;mix-blend-mode:soft-light;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.onb .panel{box-shadow:0 40px 120px -40px rgba(20,26,32,.22)}
+.onb2-box{box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 50px 120px -50px rgba(10,14,18,.4)}
