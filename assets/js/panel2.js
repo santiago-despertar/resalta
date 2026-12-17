@@ -72,7 +72,13 @@ const potencialDe = k => {
     const ids = ["piel", "ojos", "cejas", "nariz", "cabello", "labios", "sonrisa"], xs = (pot.grupos || []).filter(x => ids.includes(x.id)).map(x => x.valor);
     if (xs.length) { const v = Math.max(S.P.rasgos ?? 0, xs.reduce((s, x) => s + x, 0) / xs.length); return { meta: +v.toFixed(1), max: +v.toFixed(1) }; }
   }
-  return { meta: null, max: null };
+  // no potential in the report for this pillar (harmony is measured, not judged by the AI): add up what the plan's
+  // steps for that pillar take back, the light ones for Softmaxxing and all of them with procedures
+  const hoy = S.P[k]; if (hoy == null) return { meta: null, max: null };
+  const ps = pasos(), suma = f => ps.filter(f).reduce((t, p) => t + ((p.porPilar || {})[k] || 0), 0);
+  // kept modest: nobody reaches a perfect 10, and grooming moves bone proportions only a little
+  const tope = (v, lim) => +Math.max(hoy, Math.min(9.6, hoy + Math.min(lim, v))).toFixed(1);
+  return { meta: tope(suma(p => p.tipo === "basico" || p.tipo === "no_inv"), 0.8), max: tope(suma(() => true), 1.5) };
 };
 
 // ---------- small pieces
@@ -603,7 +609,7 @@ document.addEventListener("click", async e => {
   const ir = t.closest("[data-ir]");
   if (ir && t.closest("#p2Res,#p2An,#p2Plan")) {
     // "Verlo en mi cara" opens the simulator with that treatment already applied
-    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=41").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
+    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=42").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
     S.irA(ir.dataset.ir); return;
   }
 });

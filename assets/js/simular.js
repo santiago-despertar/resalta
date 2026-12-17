@@ -460,8 +460,13 @@ function aplicarTratamientos() {
   const rangos = {};
   ids.forEach(i => { const r = TRAT[i][3]; for (const k in r) { const [lo, hi] = r[k]; rangos[k] = rangos[k] ? [Math.min(rangos[k][0], lo), Math.max(rangos[k][1], hi)] : [lo, hi]; } (TRAT[i][4] || []).forEach(e => { if (!extras.has(e)) { extras.add(e); extrasTrat.add(e); } }); });
   const util = Object.fromEntries(Object.entries(rangos).filter(([id]) => { const m = MOVP[id]; return (m.f && V.frente) || (m.p && V.perfil); }));
-  const o = ids.length === 1 ? optimoDe(ids[0]) : optimizar(util);
-  if (o.gana < 0.05 && Object.keys(util).length) {
+  const soloPerfil = !Object.keys(util).length && Object.keys(rangos).length && !V.perfil;
+  const o = Object.keys(util).length ? (ids.length === 1 ? optimoDe(ids[0]) : optimizar(util)) : { v: {}, gana: 0 };
+  if (soloPerfil) {
+    nota.textContent = `${nombres.join(", ")} se nota de perfil, y no pudimos leer tu foto de perfil. Con una foto de perfil nueva lo verías aquí.`;
+  } else if (!Object.keys(util).length) {
+    nota.textContent = `${nombres.join(", ")}: lo aplicamos como retoque sobre tu foto. No cambia las proporciones, así que tu armonía no se mueve.`;
+  } else if (o.gana < 0.05) {
     // it would not raise the score on this face, but they still want to see it: a moderate amount
     for (const k in util) { const [lo, hi] = util[k]; mov[k] = Math.round((Math.abs(hi) >= Math.abs(lo) ? hi : lo) * 0.6 * 2) / 2; }
     nota.textContent = ids.length === 1 ? `En tu cara, ${nombres[0].toLowerCase()} casi no sube tu armonía, pero así se vería. Ajusta los milímetros abajo.` : "En tu cara esta combinación casi no sube tu armonía, pero así se vería. Ajusta los milímetros abajo.";
