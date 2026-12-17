@@ -3496,3 +3496,28 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 .rg .chat-form textarea{border:0;background:transparent;min-height:42px}
 .rg .chat-form .btn{width:42px;height:42px;padding:0;border-radius:50%;font-size:18px}
 @media (max-width:620px){.rg{padding:14px 12px}.rg-vacio h3{font-size:24px}.rg-paso{grid-template-columns:1fr auto}.rg-paso .p2-tipo{grid-column:1/-1;justify-self:start}.rg-card{grid-template-columns:auto 1fr}.rg-card .p2-link,.rg-plan{grid-column:1/-1}}
+/* precise outlines: smooth curves, hairline at any size, soft glow */
+.o2-gh .gl{fill:none;stroke:#fff;stroke-opacity:.92;stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;filter:drop-shadow(0 0 3px rgba(255,255,255,.45));animation:o2Traza 2.6s .2s var(--o-ease) both}
+@keyframes o2Traza{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.o2-gh .gl2{stroke:#5BE59A;stroke-width:1.2;stroke-opacity:.9;vector-effect:non-scaling-stroke;stroke-dasharray:none;filter:drop-shadow(0 0 3px rgba(91,229,154,.6))}
+.o2-ov-perfil{stroke-width:1.6;vector-effect:non-scaling-stroke}
+.o2-ov-ojo{stroke-width:1.4;vector-effect:non-scaling-stroke}
+.onb2-drop-in{bottom:14px}
+.o2-up{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 11px;border-radius:999px;font-size:13px;font-weight:500;color:#fff;background:rgba(18,24,30,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.18);transition:background .2s,transform .25s var(--o-ease)}
+.o2-up svg{width:16px;height:16px;padding:0;border:0;background:none;border-radius:0}
+.onb2-drop:hover .o2-up{background:rgba(18,24,30,.6);transform:translateY(-1px)}
+.onb2-drop:hover .onb2-drop-in svg{transform:none}
+.o2-gh .c{width:20px;height:20px;border-width:2px;border-color:rgba(255,255,255,.9)}
+.o2-gh::after{display:none}
+.o2-ph-w.izq{margin-right:30%}
+.o2-ph-w img.o2-ph{width:100%;height:100%;object-fit:contain}
+.o2-ph-w .o2-call{position:absolute}
+.o2-cmp .o2-pic{display:block;position:relative;border-radius:16px;overflow:hidden;aspect-ratio:4/5;max-height:34vh;width:100%}
+.o2-cmp .o2-pic picture{position:absolute;inset:0;max-height:none;border-radius:0;aspect-ratio:auto}
+@media (max-width:560px){.o2-cmp .o2-pic{max-height:30vh;border-radius:13px}}
+@media (max-height:700px){.o2-cmp .o2-pic{max-height:26vh}}
+.o2-gh .gl{stroke-dasharray:none;animation:o2Apar 1s .2s var(--o-ease) both}
+@keyframes o2Apar{from{opacity:0}to{opacity:1}}
+.o2-ov-perfil{stroke-dasharray:none;animation:o2Apar2 4.5s .5s var(--o-ease) infinite}
+@keyframes o2Apar2{0%{opacity:0}20%,80%{opacity:1}100%{opacity:0}}
+.o2-gh img,.o2-gh svg{top:-9%;bottom:auto;height:100%}
