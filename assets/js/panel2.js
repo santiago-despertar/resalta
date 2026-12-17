@@ -385,61 +385,92 @@ function pintarPlan() {
   const box = $("#p2Plan"); if (!box) return;
   const basico = S.o.tier !== "hard";
   if (basico && !aceptoAviso()) { box.innerHTML = avisoPlan(); return; }
-  // Softmaxxing (haircut, beard, skin, style, non-invasive care) or Hardmaxxing (fillers, botox and surgery)
-  const modo = modoPlan(), hard = modo === "hard", enModo = p => hard === (p.tipo === "min_inv" || p.tipo === "cirugia");
-  const k = S.pil.plan, hoy = S.P[k], pot = potencialDe(k), max = pot.max, meta = hard ? pot.max : pot.meta, ps = pasos().filter(enModo), activos = ps.filter(p => !p.fuera);
-  const avance = meta != null && max != null && hoy != null && max > hoy ? Math.round((meta - hoy) / (max - hoy) * 100) : null;
-  const rs = (S.b2 && S.b2.resumen) || {};
-  box.innerHTML = `<section class="card p2-card">
-      <div class="p2-h"><h3><span aria-hidden="true">↗</span> Tu plan</h3><span class="hint">${activos.length} pasos elegidos</span></div>
-      ${tabs("plan", k, [["general", "General"], ...PIL])}
-      <div class="p2-hmp">
-        <div><small>HOY</small><b class="p2-num md ${color(hoy)}">${f1(hoy)}</b><small class="hint">${esc(topTxt(hoy, k).split(" · ")[0])}</small></div><span class="p2-flecha" aria-hidden="true">→</span>
-        <div><small>⚡ TU POTENCIAL</small><b class="p2-num md verde">${f1(meta)}</b>${meta != null && hoy != null && meta > hoy ? `<span class="p2-delta">+${(meta - hoy).toFixed(1)}</span>` : ""}<small class="hint">${hard ? "Con procedimientos" : "Sin procedimientos"}</small></div>
+  // Softmaxxing (haircut, beard, skin, style, care without needles) or Hardmaxxing (fillers, botox and surgery)
+  const hard = modoPlan() === "hard", enModo = p => hard === (p.tipo === "min_inv" || p.tipo === "cirugia");
+  const k = S.pil.plan, hoy = S.P[k], pot = potencialDe(k), meta = hard ? pot.max : pot.meta;
+  const ps = pasos().filter(enModo), activos = ps.filter(p => !p.fuera), H = hechos();
+  const est = estilo();
+  // progress: what they marked done in this mode (style tips and steps in Softmaxxing, procedures in Hardmaxxing)
+  const ids = hard ? activos.map(p => p.id) : [...est.flatMap(c => c.items.map(x => x.id)), ...activos.map(p => p.id)];
+  const listos = ids.filter(id => H.has(id)).length;
+  const X = t => `${Math.max(0, Math.min(10, t ?? 0)) * 10}%`;
+  const top = activos.filter(p => p.sube > 0 && !H.has(p.id)).sort((a, b) => b.sube - a.sube).slice(0, 3);
+  const resumen = `<section class="card p2-card p3-res">
+      <div class="p2-h"><h3><span aria-hidden="true">↗</span> Tu plan</h3>${tabs("plan", k, [["general", "General"], ...PIL])}</div>
+      <div class="p3-res-b">
+        <div class="p2-hmp p3-hmp">
+          <div><small>HOY</small><b class="p2-num md ${color(hoy)}">${f1(hoy)}</b><small class="hint">${esc(topTxt(hoy, k).split(" · ")[0])}</small></div><span class="p2-flecha" aria-hidden="true">→</span>
+          <div><small>⚡ TU POTENCIAL</small><b class="p2-num md verde">${f1(meta)}</b>${meta != null && hoy != null && meta > hoy ? `<span class="p2-delta">+${(meta - hoy).toFixed(1)}</span>` : ""}<small class="hint">${hard ? "Con procedimientos" : "Sin procedimientos"}</small></div>
+        </div>
+        <div class="p3-rango"><div class="p2-rango"><i class="hoy" style="left:${X(hoy)}"></i>${meta != null ? `<b style="left:${X(Math.min(hoy ?? 0, meta))};width:calc(${X(Math.abs(meta - (hoy ?? 0)))})"></b><i class="meta" style="left:${X(meta)}"></i>` : ""}</div><div class="p2-escala"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div></div>
       </div>
-      <div class="p2-gen">
-        <div class="p2-gen-l"><div class="p2-fotos">${["frente", "perfil"].map(v => `<figure class="p2-foto"><div class="p2-img" data-foto="${v}"></div><figcaption><span><b>${v.toUpperCase()}</b></span>${(k === "armonia" || k === "general") && rs[v] != null ? `<span class="mono">${f1(rs[v])}</span>` : ""}</figcaption></figure>`).join("")}</div></div>
-        <div class="p2-gen-r">${curvaSVG(k, [{ v: meta, t: `TU POTENCIAL · ${f1(meta)} · ${topTxt(meta, k).split(" · ")[0]}`, c: "pot" }, { v: hoy, t: `HOY · ${f1(hoy)} · ${topTxt(hoy, k).split(" · ")[0]}`, c: "tu" }], [hoy, meta])}</div>
-      </div>
-      <p class="p2-pie"><span>≡ ${activos.length} pasos</span></p>
+      ${ids.length && !(hard && basico) ? `<div class="p3-prog"><span><b>${listos}</b> de ${ids.length} ${hard ? "procedimientos revisados" : "hechos"}</span><div class="p3-barra"><i style="width:${Math.round(listos / ids.length * 100)}%"></i></div></div>` : ""}
     </section>
     <div class="p2-modo" role="tablist" aria-label="Tipo de plan">
       <button type="button" role="tab" aria-selected="${!hard}" class="${hard ? "" : "on"}" data-modo="soft"><b>Softmaxxing</b><small>Corte, barba, piel y estilo</small></button>
       <button type="button" role="tab" aria-selected="${hard}" class="${hard ? "on" : ""}" data-modo="hard"><b>Hardmaxxing</b><small>Rellenos, bótox y cirugías</small></button>
-    </div>
-    ${hard ? "" : estiloHTML()}
-    ${hard && basico ? ventaInline("hard") : `<div class="p2-h p2-tl-h"><div><h2 class="p2-t">${hard ? "Procedimientos para tu cara" : "Tu línea de tiempo"}</h2><p class="hint">${hard ? "De lo menos invasivo a la cirugía. Cada uno dice cuánto te sube y qué corrige." : "Primero lo sencillo, lo que más te sube después. Cámbialo a tu gusto."}</p></div>${ps.some(p => p.fuera) ? `<button type="button" class="btn btn-primary p2-btn-s" data-agregar="1">+ Agregar pasos</button>` : ""}</div>
-    ${(S.avisosFoto || []).length && !hard ? `<p class="hint p2-nota">📷 ${esc(S.avisosFoto[0])}</p>` : ""}
-    ${activos.length ? `<p class="p2-drag">⋮ Arrastra un paso para cambiar el orden</p>
-    <ol class="p2-tl" id="p2Tl">${activos.map((p, i) => pasoHTML(p, i, basico)).join("")}</ol>` : `<p class="hint p2-nota">${hard ? "Tu reporte no sugiere procedimientos para tu cara. Lo que más te conviene está en Softmaxxing." : "Todos los pasos de este tipo están fuera de tu plan. Usa Agregar pasos para regresarlos."}</p>`}
-    ${basico && !hard ? ventaInline("plan") : ""}`}
+    </div>`;
+  const primero = top.length ? `<section class="p3-sec"><div class="p3-sec-h"><h2 class="p2-t">Empieza por aquí</h2><p class="hint">${hard ? "Los procedimientos que más te suben." : "Lo que más te sube, sin agujas ni cirugía."}</p></div>
+    <div class="p3-top">${top.map((p, i) => `<button type="button" class="card p3-top-c" data-abrir-paso="${esc(p.id)}"><span class="p3-top-n">${i + 1}</span><b>${esc(p.titulo)}</b><span class="p2-tipo ${p.tipo}">${TIPO[p.tipo]}</span><span class="verde mono">+${f2(p.sube)} pts</span></button>`).join("")}</div></section>` : "";
+  const lista = (xs, id) => `<ol class="p2-tl" id="${id}">${xs.map((p, i) => pasoHTML(p, i, basico, !hard)).join("")}</ol>`;
+  const nota = (S.avisosFoto || []).length && !hard ? `<p class="hint p2-nota">📷 ${esc(S.avisosFoto[0])}</p>` : "";
+  const agregarBtn = ps.some(p => p.fuera) ? `<button type="button" class="btn btn-ghost p2-btn-s" data-agregar="1">+ Agregar pasos</button>` : "";
+  let cuerpo;
+  if (hard && basico) cuerpo = ventaInline("hard");
+  else if (hard) {
+    const sin = activos.filter(p => p.tipo === "min_inv"), con = activos.filter(p => p.tipo === "cirugia");
+    cuerpo = activos.length ? `${primero}
+      ${sin.length ? `<section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Sin cirugía</h2><p class="hint">Rellenos, bótox y otros con aguja. Duran meses y se pueden ajustar.</p></div>${agregarBtn}</div>${lista(sin, "p2Tl")}</section>` : ""}
+      ${con.length ? `<section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Cirugía</h2><p class="hint">Cambios permanentes. Ve cada uno en tu cara antes de decidir.</p></div>${sin.length ? "" : agregarBtn}</div>${lista(con, "p2Tl2")}</section>` : ""}`
+      : `<p class="hint p2-nota">Tu reporte no sugiere procedimientos para tu cara. Lo que más te conviene está en Softmaxxing.</p>${agregarBtn}`;
+  } else {
+    cuerpo = `${primero}${estiloHTML(est, H)}
+      <section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Tus pasos</h2><p class="hint">Primero lo sencillo. Márcalos cuando los hagas y arrástralos para cambiar el orden.</p></div>${agregarBtn}</div>
+      ${nota}${activos.length ? lista(activos, "p2Tl") : `<p class="hint p2-nota">Todos tus pasos están fuera de tu plan. Usa Agregar pasos para regresarlos.</p>`}
+      ${basico ? ventaInline("plan") : ""}</section>`;
+  }
+  box.innerHTML = `${resumen}${cuerpo}
     <p class="hint p2-nota">Los procedimientos los decide un médico certificado contigo. Esto es información general para que llegues mejor preparado a una consulta.</p>`;
-  fotos(); arrastre();
+  arrastre();
 }
+// what they marked as done, kept on this device
+// keep the style sections open or closed across repaints
+document.addEventListener("toggle", e => { const d = e.target; if (S && d && d.dataset && d.dataset.est) S.abiertos["est_" + d.dataset.est] = d.open; }, true);
+const kHecho = () => "rs_hecho_" + S.o.id;
+function hechos() { try { return new Set(JSON.parse(localStorage.getItem(kHecho()) || "[]")); } catch (e) { return new Set(); } }
+function marcarHecho(id) { const h = hechos(); if (h.has(id)) h.delete(id); else h.add(id); try { localStorage.setItem(kHecho(), JSON.stringify([...h])); } catch (e) {} }
 const kModo = () => "rs_modo_" + S.o.id;
 function modoPlan() { try { return localStorage.getItem(kModo()) === "hard" ? "hard" : "soft"; } catch (e) { return "soft"; } }
 // Softmaxxing: what suits their face, straight from the report (haircut, beard, brows, glasses, skin, colors)
-function estiloHTML() {
-  const r = S.r, cb = r.cabello_barba || {}, piel = r.piel || {}, col = r.color || {};
+function estilo() {
+  const r = S.r, cb = r.cabello_barba || {}, piel = r.piel || {};
   const mujer = /mujer|femen/i.test(String((S.o.answers || {}).sexo || ""));
-  const lista = xs => `<ul class="p2-est-l">${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
-  const bloques = [
-    ["✂", "Corte de cabello", cb.cortes],
-    ["◐", mujer ? "Maquillaje de contorno" : "Barba", cb.barba],
-    ["⌒", "Cejas", cb.cejas],
-    ["◎", "Lentes que te favorecen", cb.lentes],
-    ["✦", "Rutina de piel", piel.acciones],
-  ].filter(b => Array.isArray(b[2]) && b[2].length);
-  const pal = Array.isArray(col.paleta) ? col.paleta : [], ev = Array.isArray(col.evitar) ? col.evitar : [];
-  const sw = xs => xs.map(c => `<span class="p2-sw" title="${esc(c.nombre)}"><i style="background:${/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : "#ccc"}"></i>${esc(c.nombre)}</span>`).join("");
-  if (!bloques.length && !pal.length) return "";
-  return `<div class="p2-h p2-tl-h"><div><h2 class="p2-t">Tu estilo</h2><p class="hint">Lo que le va a tu cara, sin procedimientos.</p></div></div>
-    <div class="p2-est">${bloques.map(([ic, t, xs]) => `<section class="card p2-est-c"><p class="label"><span aria-hidden="true">${ic}</span> ${esc(t)}</p>${lista(xs)}</section>`).join("")}
-    ${pal.length ? `<section class="card p2-est-c p2-est-col"><p class="label"><span aria-hidden="true">●</span> Colores que te van${col.subtono ? ` · subtono ${esc(col.subtono)}` : ""}</p><div class="p2-sws">${sw(pal)}</div>${ev.length ? `<p class="hint p2-sub">Mejor evita</p><div class="p2-sws">${sw(ev)}</div>` : ""}</section>` : ""}</div>`;
+  return [
+    ["cortes", "✂", "Corte de cabello", cb.cortes],
+    ["barba", "◐", mujer ? "Maquillaje de contorno" : "Barba", cb.barba],
+    ["cejas", "⌒", "Cejas", cb.cejas],
+    ["piel", "✦", "Rutina de piel", piel.acciones],
+    ["lentes", "◎", "Lentes que te favorecen", cb.lentes],
+  ].filter(b => Array.isArray(b[3]) && b[3].length)
+    .map(([id, ic, t, xs]) => ({ id, ic, t, items: xs.map((x, i) => ({ id: `e_${id}_${i}`, txt: String(x) })) }));
 }
-function pasoHTML(p, i, basico) {
-  const bloqueado = basico && i >= 2;
-  return `<li class="p2-step ${bloqueado ? "borroso" : ""}" draggable="${bloqueado ? "false" : "true"}" data-paso="${esc(p.id)}"><span class="p2-n">${i + 1}</span>
+function estiloHTML(est, H) {
+  const col = S.r.color || {}, pal = Array.isArray(col.paleta) ? col.paleta : [], ev = Array.isArray(col.evitar) ? col.evitar : [];
+  if (!est.length && !pal.length) return "";
+  const sw = xs => xs.map(c => `<span class="p2-sw" title="${esc(c.nombre)}"><i style="background:${/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : "#ccc"}"></i>${esc(c.nombre)}</span>`).join("");
+  const corto = t => { const x = t.split(/[.:;(]/)[0].trim(); return x.length > 70 ? x.slice(0, 68).trim() + "…" : x; };
+  return `<section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Tu estilo</h2><p class="hint">Lo que le va a tu cara. Toca cada uno para ver el detalle.</p></div></div>
+    <div class="card p3-est">${est.map(c => {
+      const n = c.items.filter(x => H.has(x.id)).length, abre = S.abiertos["est_" + c.id];
+      return `<details class="p3-est-c" data-est="${c.id}"${abre ? " open" : ""}><summary><span class="p3-ic" aria-hidden="true">${c.ic}</span><span class="p3-est-t"><b>${esc(c.t)}</b><small>${esc(corto(c.items[0].txt))}</small></span><span class="p3-cnt${n === c.items.length ? " ok" : ""}">${n}/${c.items.length}</span><i class="p2-chev" aria-hidden="true">⌄</i></summary>
+        <ul class="p3-chk">${c.items.map(x => `<li class="${H.has(x.id) ? "hecho" : ""}"><button type="button" class="p3-box" data-hecho="${x.id}" aria-pressed="${H.has(x.id)}" aria-label="Marcar como hecho"></button><span>${esc(x.txt)}</span></li>`).join("")}</ul></details>`;
+    }).join("")}
+    ${pal.length ? `<details class="p3-est-c" data-est="color"${S.abiertos.est_color ? " open" : ""}><summary><span class="p3-ic" aria-hidden="true">●</span><span class="p3-est-t"><b>Colores que te van</b><small>${col.subtono ? `Subtono ${esc(col.subtono)} · ` : ""}${pal.slice(0, 3).map(c => esc(c.nombre)).join(", ")}</small></span><span class="p3-sws-m">${pal.slice(0, 5).map(c => `<i style="background:${/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : "#ccc"}"></i>`).join("")}</span><i class="p2-chev" aria-hidden="true">⌄</i></summary>
+      <div class="p3-col"><div class="p2-sws">${sw(pal)}</div>${ev.length ? `<p class="hint p2-sub">Mejor evita</p><div class="p2-sws">${sw(ev)}</div>` : ""}</div></details>` : ""}</div></section>`;
+}
+function pasoHTML(p, i, basico, chk) {
+  const bloqueado = basico && i >= 2, hecho = chk && hechos().has(p.id);
+  return `<li class="p2-step ${bloqueado ? "borroso" : ""}${hecho ? " hecho" : ""}" draggable="${bloqueado ? "false" : "true"}" data-paso="${esc(p.id)}">${chk && !bloqueado ? `<button type="button" class="p3-box p3-box-n" data-hecho="${esc(p.id)}" aria-pressed="${hecho}" aria-label="Marcar como hecho"><span>${i + 1}</span></button>` : `<span class="p2-n">${i + 1}</span>`}
     <details class="card"${i === 0 && !bloqueado ? "" : ""}><summary><div class="p2-step-t"><b>${esc(p.titulo)}</b><span class="p2-tipo ${p.tipo}">${TIPO[p.tipo]}</span>${p.sube > 0 ? `<span class="p2-imp mono" title="${esc(Object.entries(p.porPilar || {}).map(([k, v]) => `${(PIL.find(q => q[0] === k) || [k, k])[1]} +${f2(v)}`).join(" · "))}">+${f2(p.sube)} pts</span>` : ""}</div>
       <p class="hint">${esc(p.proc ? p.texto : p.fase)}</p>${bloqueado ? "" : `<span class="p2-acc"><button type="button" class="p2-x" data-quitar="${esc(p.id)}" aria-label="Quitar este paso">×</button></span>`}<span class="p2-mas-s">Más ⌄</span></summary>
       <div class="p2-step-b">${p.proc ? `<p class="hint"><b>Antes de decidir.</b> ${esc(p.considerar)}</p>` : `<p class="hint">${esc(p.texto)}</p>`}
@@ -447,8 +478,8 @@ function pasoHTML(p, i, basico) {
         <div class="p2-step-a">${S.o.tier === "hard" ? `<button type="button" class="btn btn-primary p2-btn-s" data-ir="simular" data-sim="${esc(p.titulo)}">◐ Verlo en mi cara</button>` : ""}<button type="button" class="btn btn-ghost p2-btn-s" data-preguntar="Cuéntame más sobre este paso de mi plan: ${esc(p.titulo)}">✦ Pregúntale a Resalta GPT</button></div>
       </div></details></li>`;
 }
-function arrastre() {
-  const ol = $("#p2Tl"); if (!ol) return;
+function arrastre() { $$("#p2Plan .p2-tl").forEach(arrastreEn); }
+function arrastreEn(ol) {
   let arr = null;
   ol.addEventListener("dragstart", e => { arr = e.target.closest(".p2-step"); if (arr) arr.classList.add("drag"); });
   ol.addEventListener("dragend", () => { if (arr) arr.classList.remove("drag"); arr = null; reordenar(); });
@@ -459,7 +490,7 @@ function arrastre() {
   });
 }
 function reordenar() {
-  const ids = $$("#p2Tl .p2-step").map(li => li.dataset.paso), pos = Object.fromEntries(ids.map((id, i) => [id, i]));
+  const ids = $$("#p2Plan .p2-tl .p2-step").map(li => li.dataset.paso), pos = Object.fromEntries(ids.map((id, i) => [id, i]));
   S._pasos.sort((a, b) => (pos[a.id] ?? 999) - (pos[b.id] ?? 999)); guardarOrden(); pintarPlan();
 }
 const aceptoAviso = () => { try { return !!localStorage.getItem("rs_aviso_plan_" + S.o.id); } catch (e) { return true; } };
@@ -561,6 +592,8 @@ document.addEventListener("click", async e => {
   if (q) { e.preventDefault(); const p = S._pasos.find(x => x.id === q.dataset.quitar); if (p) { p.fuera = true; guardarOrden(); pintarPlan(); } return; }
   const md = t.closest("[data-modo]"); if (md && t.closest("#p2Plan")) { try { localStorage.setItem(kModo(), md.dataset.modo); } catch (er) {} pintarPlan(); potencial(); return; }
   if (t.closest("[data-agregar]")) { agregar(); return; }
+  const hc = t.closest("[data-hecho]"); if (hc && t.closest("#p2Plan")) { e.preventDefault(); marcarHecho(hc.dataset.hecho); const y = scrollY; pintarPlan(); scrollTo(0, y); return; }
+  const ab = t.closest("[data-abrir-paso]"); if (ab) { const li = document.querySelector(`#p2Plan .p2-step[data-paso="${CSS.escape(ab.dataset.abrirPaso)}"]`); if (li) { const d = li.querySelector("details"); if (d) d.open = true; li.scrollIntoView({ behavior: "smooth", block: "center" }); li.classList.add("p3-luz"); setTimeout(() => li.classList.remove("p3-luz"), 1600); } return; }
   const ag = t.closest("[data-volver]"); if (ag) { const p = S._pasos.find(x => x.id === ag.dataset.volver); if (p) { p.fuera = false; guardarOrden(); pintarPlan(); if (S._pasos.some(x => x.fuera)) agregar(); else $("#p2Modal").hidden = true; } return; }
   if (t.closest("[data-aviso]")) { try { localStorage.setItem("rs_aviso_plan_" + S.o.id, "1"); } catch (er) {} pintarPlan(); return; }
   if (t.closest("#p2VerTar")) { const c = $("#protoCard"); if (c) { $("#p2Modal .p2-modal-c").innerHTML = ""; $("#p2Modal .p2-modal-c").appendChild(c); c.hidden = false; $("#p2Modal").hidden = false; } return; }
