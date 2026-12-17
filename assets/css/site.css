@@ -3549,3 +3549,6 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 .rg-hist-i button[data-conv] b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .rg-hist-x{flex:none;width:28px;height:28px;padding:0 !important;align-items:center !important;justify-content:center;opacity:.4}
 .rg-hist-x:hover{opacity:1}
+.rg-menu .rg-hist-i button[data-conv]{width:auto;flex:1}
+.rg-menu .rg-hist-x{width:30px;flex:none;align-items:center;justify-content:center;font-size:16px}
+.rg-menu .rg-hist-i small{white-space:nowrap}
