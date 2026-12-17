@@ -3448,3 +3448,51 @@ body:has(main.onb)::after{content:"";position:fixed;inset:0;z-index:2147483000;p
 .o2-cam-bot .flip svg{width:26px;height:26px}
 .o2-cam-home{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#fff}
 @media (prefers-reduced-motion:reduce){.o2-cam-vf img,.o2-cam-vf .foco,.o2-cam-zoom span,.o2-cam-bot .disp::after{animation:none}}
+
+/* Resalta GPT */
+.rg{display:flex;flex-direction:column;gap:14px;padding:18px 20px 14px}
+.rg-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.rg-brand{display:flex;align-items:center;gap:10px}
+.rg-brand b{display:block;font-size:17px;letter-spacing:-.01em}
+.rg-brand .hint{font-size:13px}
+.rg-logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--ink);color:#fff;font-size:16px}
+.rg-ctl{display:flex;gap:8px;align-items:center}
+.rg-modo{height:36px;border:1px solid var(--line);border-radius:999px;padding:0 30px 0 14px;font:inherit;font-size:13.5px;background:#fff;color:inherit;cursor:pointer}
+.rg-nuevo{height:36px;border:1px solid var(--line);border-radius:999px;padding:0 14px;font:inherit;font-size:13.5px;background:#fff;color:inherit;cursor:pointer}
+.rg-nuevo:hover,.rg-modo:hover{border-color:var(--ink-muted)}
+.rg-vacio{text-align:center;padding:34px 10px 6px}
+.rg-vacio[hidden]{display:none}
+.rg-vacio h3{margin:0 0 8px;font-size:30px;font-weight:300;letter-spacing:-.02em}
+.rg-vacio .hint{max-width:460px;margin:0 auto}
+.rg .chat-sug{justify-content:center}
+.rg .chat-log{max-height:62vh;gap:14px}
+.rg .chat-m{white-space:normal;max-width:92%}
+.rg .chat-m.re{background:transparent;padding:4px 0 0 40px;position:relative;max-width:100%}
+.rg .chat-m.re::before{content:"✦";position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--ink);color:#fff;font-size:13px}
+.rg .chat-m.yo{border-radius:18px;border-bottom-right-radius:5px;padding:10px 15px}
+.rg-txt p{margin:0 0 8px}.rg-txt p:last-child{margin-bottom:0}
+.rg-txt ul{margin:4px 0 10px;padding-left:20px}.rg-txt li{margin:3px 0}
+.rg-h{display:block;margin:10px 0 4px;font-size:15.5px}
+.rg-pensando{display:inline-flex;gap:4px;margin-right:6px;vertical-align:middle}
+.rg-pensando i{width:6px;height:6px;border-radius:50%;background:var(--ink-muted);animation:rgP 1.2s infinite ease-in-out}
+.rg-pensando i:nth-child(2){animation-delay:.15s}.rg-pensando i:nth-child(3){animation-delay:.3s}
+@keyframes rgP{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.rg-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin:10px 0;padding:10px 14px 10px 10px;border:1px solid var(--line);border-left:3px solid var(--line);border-radius:16px;background:#fff}
+.rg-prob.severo{border-left-color:#c0564b}.rg-prob.moderado{border-left-color:#d38c5a}.rg-prob.leve{border-left-color:#c9cfd6}
+.rg-cv{width:56px;height:56px;border-radius:12px;object-fit:cover;background:#e7eaee center/cover no-repeat;display:block}
+.rg-card-t{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.rg-card-t b{font-size:15px}
+.rg-paso{grid-template-columns:auto 1fr auto auto;padding-left:14px;border-left-color:var(--ink)}
+.rg-paso b{font-size:15px}
+.rg-sube{font-size:13px;color:#2f7a52;background:#eaf5ee;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.rg-plan{white-space:nowrap}
+.rg-pie{display:flex;gap:6px;margin-top:6px}
+.rg-pie button{border:0;background:transparent;cursor:pointer;opacity:.45;font-size:14px;padding:2px 4px}
+.rg-pie button:hover{opacity:1}
+.rg-sigue{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:12px}
+.rg-sigue button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-size:14.5px;font-weight:500;color:inherit;cursor:pointer;text-align:left}
+.rg-sigue button:hover{border-color:var(--ink)}
+.rg .chat-form{background:var(--mist);border-radius:22px;padding:8px}
+.rg .chat-form textarea{border:0;background:transparent;min-height:42px}
+.rg .chat-form .btn{width:42px;height:42px;padding:0;border-radius:50%;font-size:18px}
+@media (max-width:620px){.rg{padding:14px 12px}.rg-vacio h3{font-size:24px}.rg-paso{grid-template-columns:1fr auto}.rg-paso .p2-tipo{grid-column:1/-1;justify-self:start}.rg-card{grid-template-columns:auto 1fr}.rg-card .p2-link,.rg-plan{grid-column:1/-1}}

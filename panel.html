@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/site.css?v=1797543488">
+<link rel="stylesheet" href="/assets/css/site.css?v=1797544524">
 <script>try{var _q=new URLSearchParams(location.search),_u={};["utm_source","utm_medium","utm_campaign","utm_content"].forEach(function(k){if(_q.get(k))_u[k]=_q.get(k).slice(0,80)});if(!_u.utm_source&&_q.get("fbclid")){_u.utm_source="facebook";_u.utm_medium=_u.utm_medium||"paid"}if(!_u.utm_source&&_q.get("gclid")){_u.utm_source="google";_u.utm_medium=_u.utm_medium||"cpc"}if(!_u.utm_source&&_q.get("ttclid")){_u.utm_source="tiktok";_u.utm_medium=_u.utm_medium||"paid"}if(_u.utm_source||_u.utm_campaign)sessionStorage.setItem("rs_utm",JSON.stringify(_u))}catch(e){}</script>
 <script>try{var _p=location.pathname;if(/\.html$/.test(_p))history.replaceState(null,"",((/\/index\.html$/.test(_p)?_p.slice(0,-10):_p.slice(0,-5))||"/")+location.search+location.hash)}catch(e){}</script>
 <script>try{var _d=document.documentElement;if(document.fonts&&document.fonts.load){_d.classList.add("fload");var _ok=function(){_d.classList.remove("fload")};Promise.all([document.fonts.load("300 40px Inter"),document.fonts.load("400 16px Inter"),document.fonts.load("600 16px Inter")]).then(_ok,_ok);setTimeout(_ok,900)}}catch(e){}</script>
@@ -79,7 +79,7 @@
     <!-- Beta 2: vista previa de un análisis sin pagar -->
     <section id="vp" class="vp" hidden>
       <div class="vp-tabs" role="tablist" aria-label="Secciones de tu análisis">
-        <button type="button" class="on">Resumen</button><button type="button" data-vp-lock>Análisis</button><button type="button" data-vp-lock>Plan 🔒</button><button type="button" data-vp-lock>Simular 🔒</button><button type="button" data-vp-lock>Preguntar 🔒</button>
+        <button type="button" class="on">Resumen</button><button type="button" data-vp-lock>Análisis</button><button type="button" data-vp-lock>Plan 🔒</button><button type="button" data-vp-lock>Simular 🔒</button><button type="button" data-vp-lock>Resalta GPT 🔒</button>
       </div>
       <p class="label" id="vpFecha">Vista previa</p>
       <h2 class="vp-h">Tu análisis facial</h2>
@@ -146,7 +146,7 @@
         <button type="button" data-tab="analisis">Análisis</button>
         <button type="button" data-tab="plan">Plan</button>
         <button type="button" data-tab="simular">Simular</button>
-        <button type="button" data-tab="chat">Preguntar</button>
+        <button type="button" data-tab="chat">Resalta GPT</button>
       </nav>
       <div class="dash-body">
         <div class="rep-head" hidden>
@@ -185,7 +185,7 @@
               <button type="button" class="card dash-tool" data-ir="cuerpo"><b>Cuerpo</b><span class="hint">Tu plan de nutrición y ejercicio, y tu avance de físico</span></button>
               <button type="button" class="card dash-tool" data-ir="simular"><b>Simular</b><span class="hint">Mueve mentón, nariz, labios y cejas sobre tu foto</span></button>
               <button type="button" class="card dash-tool" data-ir="progreso"><b>Progreso</b><span class="hint">Tu calificación en cada escaneo y la comparación entre fotos</span></button>
-              <button type="button" class="card dash-tool" data-ir="chat"><b>Preguntar</b><span class="hint">Resuelve tus dudas sobre tu reporte, cortes, barba o piel</span></button>
+              <button type="button" class="card dash-tool" data-ir="chat"><b>Resalta GPT</b><span class="hint">Resuelve tus dudas sobre tu reporte, cortes, barba o piel</span></button>
             </div>
             </div>
           </div>
@@ -311,21 +311,27 @@
           <div class="dash-tab" data-tab="chat">
             <div id="p2ChatVenta" class="p2" hidden></div>
             <div data-solo-completo>
-            <h3 class="rep-h rep-h0">Pregunta sobre tus resultados</h3>
-            <p class="hint rep-sub">Responde con base en tus medidas y tu reporte. Pregunta lo que quieras sobre tu cara, cortes, barba, piel o qué hacer primero.</p>
-            <div class="card chat-card">
-              <div class="chat-log" id="chatLog" aria-live="polite"></div>
-              <div class="chat-sug" id="chatSug" hidden>
-                <button type="button" class="sim-pre">¿Qué corte de pelo me queda mejor?</button>
-                <button type="button" class="sim-pre">¿Qué es lo primero que debo trabajar?</button>
-                <button type="button" class="sim-pre">¿Qué tipo de barba me conviene?</button>
-                <button type="button" class="sim-pre">¿Por qué salió así mi calificación?</button>
+            <div class="card rg">
+              <div class="rg-top">
+                <div class="rg-brand"><span class="rg-logo" aria-hidden="true">✦</span><div><b>Resalta GPT</b><span class="hint">Conoce tus medidas, tu reporte y tu plan</span></div></div>
+                <div class="rg-ctl">
+                  <select id="rgModo" class="rg-modo" aria-label="Cómo te habla">
+                    <option value="normal">Normal · tu asesor</option>
+                    <option value="fan">Tu fan · te echa porras</option>
+                    <option value="sinfiltro">Sin filtro · cero rodeos</option>
+                    <option value="roast">Roast · brutal pero chistoso</option>
+                  </select>
+                  <button type="button" class="rg-nuevo" id="rgNuevo" aria-label="Nueva conversación">＋ Nueva</button>
+                </div>
               </div>
+              <div class="rg-vacio" id="rgVacio" hidden><h3 id="rgTitulo">¿Listo para resaltar?</h3><p class="hint">Pregúntame por tu cara, tu plan, cortes, barba, piel o procedimientos. Respondo con tus números.</p></div>
+              <div class="chat-log" id="chatLog" aria-live="polite"></div>
+              <div class="chat-sug" id="chatSug" hidden></div>
               <form class="chat-form" id="chatForm">
-                <textarea id="chatIn" rows="1" maxlength="1500" placeholder="Escribe tu pregunta" aria-label="Tu pregunta"></textarea>
-                <button class="btn btn-primary" type="submit" id="chatBtn">Enviar</button>
+                <textarea id="chatIn" rows="1" maxlength="1500" placeholder="Pregúntale a Resalta GPT" aria-label="Tu pregunta"></textarea>
+                <button class="btn btn-primary" type="submit" id="chatBtn" aria-label="Enviar">↑</button>
               </form>
-              <p class="hint chat-nota">Es orientación general sobre estética, no consejo médico.</p>
+              <p class="hint chat-nota">Resalta GPT da orientación sobre estética, no consejo médico.</p>
             </div>
             </div>
           </div>
@@ -384,7 +390,7 @@
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/assets/js/config.js?v=1797541434"></script>
-<script src="/assets/js/app.js?v=1797544054"></script>
+<script src="/assets/js/app.js?v=1797544524"></script>
 
 </body>
 </html>

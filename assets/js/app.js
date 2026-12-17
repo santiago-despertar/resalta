@@ -1822,42 +1822,102 @@
         : "Este es tu punto de partida. Cuando hagas otro escaneo, aquí vas a ver la línea de tu avance y podrás comparar las dos fotos.";
       if (serie.length > 1) comparar(serie);
     }
-    // ---- chat about the customer's own results
-    let chatDe = null, chatOcupado = false;
-    // the assistant may answer with **bold** and "- " lists: show those, escape everything else
-    const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^\s*[-*•] /gm, "• ").replace(/^#+ /gm, "");
-    // the assistant can end with a "SIM {...}" line: that becomes a button that renders the change on the customer's photo
+    // ---- Resalta GPT: the chat about the customer's own results
+    let chatDe = null, chatOcupado = false, P2 = null;
+    // the assistant may answer with **bold**, "- " lists and short "### " titles: show those, escape everything else
+    const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^#{1,4} (.+)$/gm, "<b class=\"rg-h\">$1</b>")
+      .replace(/^\s*[-*•] (.+)$/gm, "<li>$1</li>").replace(/(<li>[\s\S]*?<\/li>)(?!\s*<li>)/g, "<ul>$1</ul>").replace(/<\/li>\s*<li>/g, "</li><li>")
+      .split(/\n{2,}/).map(x => /^<(ul|b class)/.test(x.trim()) ? x : `<p>${x.replace(/\n/g, "<br>")}</p>`).join("");
+    // the answer can end with a "SIM {...}" line (a button that renders the change on their photo) and a
+    // "SIGUE: a | b | c" line (follow-up questions); both are taken out of the text
     const sacarSim = (t) => {
-      const m = /\n?\s*SIM\s*(\{[\s\S]*\})\s*$/.exec(t || "");
+      const m = /\n?\s*SIM\s*(\{[^\n]*\})\s*(?=\n|$)/.exec(t || "");
       if (!m) return [t, null];
-      try { return [t.slice(0, m.index).trim(), JSON.parse(m[1])]; } catch (e) { return [t.slice(0, m.index).trim(), null]; }
+      let sim = null; try { sim = JSON.parse(m[1]); } catch (e) {}
+      return [(t.slice(0, m.index) + t.slice(m.index + m[0].length)).trim(), sim];
+    };
+    const sacarSigue = (t) => {
+      const m = /\n?\s*SIGUE:\s*([^\n]+)\s*(?=\n|$)/.exec(t || "");
+      if (!m) return [t, []];
+      return [(t.slice(0, m.index) + t.slice(m.index + m[0].length)).trim(), m[1].split("|").map(x => x.trim()).filter(Boolean).slice(0, 3)];
     };
     const botonSim = (d, sim) => {
       const w = document.createElement("div"); w.className = "chat-sim";
-      w.innerHTML = '<button type="button" class="btn btn-primary">Ver cómo me vería</button><div class="chat-sim-r" hidden></div>';
+      w.innerHTML = '<button type="button" class="btn btn-primary">◐ Ver cómo me vería</button><div class="chat-sim-r" hidden></div>';
       const b = w.querySelector("button"), r = w.querySelector(".chat-sim-r");
       b.onclick = async () => {
         b.disabled = true; b.textContent = "Generando, tarda unos 20 segundos…";
         try {
           const vista = sim.vista === "perfil" ? "perfil" : "frente";
           const o = (typeof actual !== "undefined" && actual) || {};
-          const res = await fnCall("proyeccion", { tipo: "sim", order_id: abierto, vista, foto: o.fotoPerfil || "perfil_izq", claves: sim.claves || {}, magro: !!sim.magro, extras: sim.extras || [], etiquetas: ["Desde Preguntar"] });
+          const res = await fnCall("proyeccion", { tipo: "sim", order_id: abierto, vista, foto: o.fotoPerfil || "perfil_izq", claves: sim.claves || {}, magro: !!sim.magro, extras: sim.extras || [], etiquetas: ["Desde Resalta GPT"] });
           r.hidden = false; r.innerHTML = `<img src="${res.imagen}" alt="Tu foto con el cambio aplicado"><p class="hint">Imagen generada con IA. Se guardó en Simular.</p>`;
           b.hidden = true;
         } catch (e) {
-          b.disabled = false; b.textContent = "Ver cómo me vería";
+          b.disabled = false; b.textContent = "◐ Ver cómo me vería";
           r.hidden = false; r.innerHTML = `<p class="hint">${e.message === "limite" ? "Llegaste al límite de imágenes de hoy." : "No pudimos generar la imagen ahorita."}</p>`;
         }
-        $("#chatLog").scrollTop = 1e6;
       };
       d.appendChild(w);
     };
-    const poner = (d, t, quien) => {
-      if (!quien.startsWith("re")) { d.textContent = t; return; }
-      const [txt, sim] = sacarSim(t); d.innerHTML = md(txt);
-      if (sim && !quien.includes("pensando")) botonSim(d, sim);
+    // [[problema:id]] and [[paso:id]] on their own line become cards drawn by the panel (the measurement on their
+    // photo, the points, the type of step); an id that is not theirs is just left out
+    const TARJ = /^\s*\[\[(problema|paso):([^\]\s]+)\]\]\s*$/;
+    const pintarTexto = (d, t) => {
+      const partes = [], txt = [];
+      const cerrar = () => { if (txt.length) { partes.push({ md: txt.join("\n") }); txt.length = 0; } };
+      for (const l of String(t || "").split("\n")) { const m = TARJ.exec(l); if (m) { cerrar(); partes.push({ tipo: m[1], id: m[2] }); } else txt.push(l); }
+      cerrar();
+      d.innerHTML = "";
+      let n = 0;
+      for (const x of partes) {
+        if (x.md != null) { if (x.md.trim()) d.insertAdjacentHTML("beforeend", `<div class="rg-txt">${md(x.md.trim())}</div>`); continue; }
+        const c = P2 && n < 4 && P2.tarjetaChat(x.tipo, x.id); if (!c) continue;
+        n++; const w = document.createElement("div"); w.innerHTML = c.html; const el = w.firstElementChild; d.appendChild(el); c.despues(el);
+      }
     };
-    const burbuja = (t, quien) => { const d = document.createElement("div"); d.className = "chat-m " + quien; poner(d, t, quien); $("#chatLog").appendChild(d); $("#chatLog").scrollTop = 1e6; return d; };
+    const poner = (d, t, quien, ultima) => {
+      if (!quien.startsWith("re")) { d.textContent = t; return; }
+      if (quien.includes("pensando")) { d.innerHTML = '<span class="rg-pensando"><i></i><i></i><i></i></span> Pensando'; return; }
+      const [t1, sim] = sacarSim(t), [txt, sigue] = sacarSigue(t1);
+      pintarTexto(d, txt);
+      if (sim) botonSim(d, sim);
+      const pie = document.createElement("div"); pie.className = "rg-pie";
+      pie.innerHTML = '<button type="button" data-voto="1" aria-label="Buena respuesta">👍</button><button type="button" data-voto="-1" aria-label="Mala respuesta">👎</button>';
+      pie.onclick = e => { const v = e.target.closest("[data-voto]"); if (!v) return; registrar("chat_voto", { paso: "resalta_gpt", score: +v.dataset.voto }); pie.innerHTML = '<span class="hint">Gracias, nos ayuda a mejorarlo.</span>'; };
+      d.appendChild(pie);
+      if (ultima && sigue.length) {
+        const s2 = document.createElement("div"); s2.className = "rg-sigue";
+        sigue.forEach(q => { const b = document.createElement("button"); b.type = "button"; b.textContent = q + " →"; b.onclick = () => preguntar(q); s2.appendChild(b); });
+        d.appendChild(s2);
+      }
+    };
+    const bajar = () => { const l = $("#chatLog"); l.scrollTop = 1e6; };
+    const burbuja = (t, quien, ultima) => {
+      $$("#chatLog .rg-sigue").forEach(x => x.remove()); // only the newest answer keeps its follow-up questions
+      const d = document.createElement("div"); d.className = "chat-m " + quien; poner(d, t, quien, ultima); $("#chatLog").appendChild(d); bajar(); return d;
+    };
+    const modoChat = () => { try { return localStorage.getItem("rs_rg_modo") || "normal"; } catch (e) { return "normal"; } };
+    // the first screen: a title and questions built from their own results
+    const TITULOS = ["¿Listo para resaltar?", "Pregúntame lo que quieras", "Vamos por tu potencial", "¿Qué quieres mejorar primero?"];
+    function sugerencias() {
+      const ctx = P2 && P2.contextoChat(), qs = [];
+      const p0 = ctx && ctx.problemas.find(p => !/dudosa/.test(p.severidad));
+      if (p0) qs.push(`¿Qué es lo que más me resta?`, `¿Cómo arreglo ${p0.problema.toLowerCase()}?`);
+      else qs.push("¿Qué es lo que más me resta?");
+      qs.push("¿Qué corte de pelo me queda mejor?");
+      const h = ctx && ctx.pasos.filter(p => p.hardmaxxing).sort((a, b) => b.sube - a.sube)[0];
+      if (h) qs.push(`¿Vale la pena ${h.paso.charAt(0).toLowerCase() + h.paso.slice(1).replace(/\.$/, "")}?`);
+      qs.push("¿Qué tan cerca estoy de mi potencial?", "¿Me conviene dejarme barba?");
+      return [...new Set(qs)].slice(0, 5);
+    }
+    function vacio(si) {
+      $("#rgVacio").hidden = !si; $("#chatSug").hidden = !si;
+      if (!si) return;
+      $("#rgTitulo").textContent = TITULOS[Math.floor(Math.random() * TITULOS.length)];
+      const box = $("#chatSug"); box.innerHTML = "";
+      sugerencias().forEach(q => { const b = document.createElement("button"); b.type = "button"; b.className = "sim-pre"; b.textContent = q; b.onclick = () => preguntar(q); box.appendChild(b); });
+    }
 
     function histChat(id) {
       if (!chatHist[id]) chatHist[id] = fnCall("chat", { order_id: id, accion: "historial" }).then(r => r.mensajes || []).catch(() => { delete chatHist[id]; return null; });
@@ -1870,10 +1930,11 @@
       if (chatDe === abierto) return;
       const id = chatDe = abierto; $("#chatLog").innerHTML = "";
       $("#chatForm").hidden = false;
+      if ($("#rgModo")) $("#rgModo").value = modoChat();
       if (!chatIncluido(abiertaO)) {
-        $("#chatSug").hidden = true; $("#chatForm").hidden = true;
+        vacio(false); $("#chatForm").hidden = true;
         const U = C.UPSELL || {};
-        $("#chatLog").innerHTML = `<div class="card rep-lock"><div><p class="label">Plan Completo</p><h3 class="rep-lock-h">Pregúntale a tu reporte</h3><p class="hint">Un asesor que conoce tus medidas: qué corte te queda, qué barba te conviene o qué trabajar primero, con base en tu cara. Viene con el simulador, la parte de procedimientos y tu primer mes de seguimiento gratis.</p></div><div class="rep-lock-r"><p class="mono rep-lock-p">${U.was ? `<s>${esc(U.was)}</s> ` : ""}${esc(U.now || "")}${SUFIJO ? " " + SUFIJO : ""}</p><button class="btn btn-primary" id="chatUp">Agregar el Plan Completo</button><div class="msg" id="chatUpMsg"></div></div></div>`;
+        $("#chatLog").innerHTML = `<div class="card rep-lock"><div><p class="label">Plan Completo</p><h3 class="rep-lock-h">Resalta GPT</h3><p class="hint">Un asistente que conoce tus medidas, tu reporte y tu plan: qué te resta más, qué corte te queda, qué barba te conviene o si vale la pena un procedimiento, con tus números. Viene con el Plan Completo.</p></div><div><p class="mono">${esc(U.now || "")}</p><button type="button" class="btn btn-primary" id="chatUp">Agregar el Plan Completo</button><div class="msg" id="chatUpMsg"></div></div></div>`;
         $("#chatUp").onclick = async () => {
           const b = $("#chatUp"), mm = $("#chatUpMsg"); clearMsg(mm); b.disabled = true; b.textContent = "Procesando…";
           try { const x = await fnCall("upgrade-order", { order_id: id }); if (x.url) { location.href = x.url; return; } location.reload(); }
@@ -1881,37 +1942,43 @@
         };
         return;
       }
-      // hide the suggestions until we know there is no earlier conversation, so they never flash
-      $("#chatSug").hidden = true; $("#chatForm").classList.add("cargando");
+      // hide the first screen until we know there is no earlier conversation, so it never flashes
+      vacio(false); $("#chatForm").classList.add("cargando");
       const ld = document.createElement("div"); ld.className = "chat-load"; ld.setAttribute("aria-label", "Cargando tu conversación"); ld.innerHTML = "<i></i><i></i><i></i>";
       $("#chatLog").appendChild(ld);
       const mensajes = await histChat(id);
       if (chatDe !== id) return;
       ld.remove(); $("#chatForm").classList.remove("cargando");
-      (mensajes || []).forEach(m => burbuja(m.texto, m.rol === "user" ? "yo" : "re"));
-      $("#chatSug").hidden = (mensajes || []).length > 0;
+      (mensajes || []).forEach((m, i, all) => burbuja(m.texto, m.rol === "user" ? "yo" : "re", i === all.length - 1));
+      vacio(!(mensajes || []).length);
       if (!mensajes) chatDe = null; // failed to load: try again next time the tab opens
     }
     async function preguntar(texto) {
       texto = (texto || "").trim(); if (!texto || chatOcupado || !abierto) return;
-      chatOcupado = true; $("#chatBtn").disabled = true; $("#chatSug").hidden = true;
+      chatOcupado = true; $("#chatBtn").disabled = true; vacio(false);
       burbuja(texto, "yo"); $("#chatIn").value = ""; $("#chatIn").style.height = "";
-      const espera = burbuja("Pensando…", "re pensando");
+      const espera = burbuja("", "re pensando");
       try {
-        const r = await fnCall("chat", { order_id: abierto, mensaje: texto });
-        espera.classList.remove("pensando"); poner(espera, r.respuesta, "re");
+        const r = await fnCall("chat", { order_id: abierto, mensaje: texto, modo: modoChat(), contexto: P2 ? P2.contextoChat() : null });
+        espera.classList.remove("pensando"); poner(espera, r.respuesta, "re", true);
         delete chatHist[abierto];
       } catch (e) {
         espera.classList.remove("pensando");
         espera.textContent = /l[ií]mite/i.test(e.message) || e.message === "limite" ? "Llegaste al límite de preguntas por hoy. Mañana puedes seguir." : "No pude responder ahorita. Inténtalo de nuevo en un momento.";
       }
-      $("#chatLog").scrollTop = 1e6; chatOcupado = false; $("#chatBtn").disabled = false;
+      bajar(); chatOcupado = false; $("#chatBtn").disabled = false;
     }
     if ($("#chatForm")) {
       $("#chatForm").addEventListener("submit", ev => { ev.preventDefault(); preguntar($("#chatIn").value); });
       $("#chatIn").addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey && innerWidth > 900) { ev.preventDefault(); preguntar($("#chatIn").value); } });
       $("#chatIn").addEventListener("input", () => { const t = $("#chatIn"); t.style.height = ""; t.style.height = Math.min(140, t.scrollHeight) + "px"; });
-      $$("#chatSug button").forEach(b => b.addEventListener("click", () => preguntar(b.textContent)));
+      if ($("#rgModo")) $("#rgModo").addEventListener("change", e => { try { localStorage.setItem("rs_rg_modo", e.target.value); } catch (er) {} });
+      if ($("#rgNuevo")) $("#rgNuevo").addEventListener("click", async () => {
+        if (chatOcupado || !abierto || !$("#chatLog .chat-m")) return;
+        if (!(await confirmar({ titulo: "¿Empezar una conversación nueva?", texto: "Se borra esta conversación. Resalta GPT sigue conociendo tus medidas y tu plan.", boton: "Sí, empezar de nuevo" }))) return;
+        try { await fnCall("chat", { order_id: abierto, accion: "borrar" }); } catch (e) {}
+        delete chatHist[abierto]; $("#chatLog").innerHTML = ""; vacio(true);
+      });
     }
 
     // ---- body: nutrition and training plan, body photos and weight, month by month (subscribers)
@@ -2451,7 +2518,7 @@
 
       // Beta 2 panel (Figma 9.1 to 9.6): Resumen, Análisis and Plan are drawn from this same report
       try {
-        const m = await import("/assets/js/panel2.js?v=15");
+        const m = await import("/assets/js/panel2.js?v=16"); P2 = m;
         await m.montar({ r, o, sb, user, irA, planNombre: (C.PLAN_NAMES || {})[o.tier] || "", fecha: fecha(o.paid_at || o.created_at), chatIncluido: chatIncluido(o),
           preguntar: q => { irA("chat"); if (chatIncluido(o)) setTimeout(() => { $("#chatIn").value = q; $("#chatIn").focus(); }, 60); },
           upgrade: async b => {

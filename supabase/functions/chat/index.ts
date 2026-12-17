@@ -101,6 +101,12 @@ Deno.serve(async (req) => {
       return json({ mensajes: data ?? [] });
     }
 
+    // "Nueva conversación": the conversation is deleted; the chat keeps knowing their results
+    if (body.accion === "borrar") {
+      await admin.from("chat").delete().eq("order_id", orderId).eq("user_id", user.id);
+      return json({ ok: true });
+    }
+
     // The chat is part of the Plan Completo; Esencial orders paid before 17-nov-2026 keep it.
     if (order.tier === "soft" && !(order.paid_at && new Date(order.paid_at) < new Date("2026-11-17T06:00:00Z")))
       return json({ error: "El chat viene con el plan Completo" }, 403);
@@ -131,11 +137,27 @@ Deno.serve(async (req) => {
     const plan = planCuerpoTexto(fis?.plan ?? null);
     const a = order.answers || {};
     const avanzado = order.tier === "hard";
-    const sistema = `Eres el asesor de Resalta, un servicio de análisis estético facial. Hablas con un cliente sobre SU reporte, que ya pagó y ya leyó.
+    // What the panel shows them (the same problems with their points and the same plan steps), sent by the page so
+    // the answers match the panel number for number. Only used as data, and capped in size.
+    let panel = "";
+    try { const c = JSON.stringify(body.contexto ?? null); if (c && c !== "null" && c.length < 12000) panel = c; } catch (_) { panel = ""; }
+    const TONOS: Record<string, string> = {
+      normal: "Tono: asesor equilibrado, cercano y directo.",
+      fan: "Tono: su fan. Entusiasta, empieza por lo bueno y celebra sus fortalezas con energía. Aun así nunca cambies los números ni escondas lo que le resta.",
+      sinfiltro: "Tono: sin filtro. Cero rodeos y cero frases para suavizar: di las cosas como son, con sus números, en frases cortas. Directo, nunca cruel ni humillante.",
+      roast: "Tono: roast. Honesto con humor, como un amigo que se burla con cariño: una o dos bromas por respuesta sobre lo que se ve en sus resultados, y después el consejo útil. Nunca bromees con raza, origen, discapacidad, enfermedades, ni uses el peso como insulto. Si la persona se ve insegura o mal de verdad, deja el roast y sé amable.",
+    };
+    const tono = TONOS[String(body.modo || "normal")] ?? TONOS.normal;
+    const sistema = `Eres Resalta GPT, el asistente de Resalta, un servicio de análisis estético facial. Hablas con un cliente sobre SU cara, SU reporte y SU plan, que ya pagó.
 
 Cómo respondes:
-- Español de México, tono cercano y directo, como un asesor que sabe del tema. Tutea.
-- Respuestas cortas: 2 a 6 frases, o una lista breve si de verdad ayuda. Nada de introducciones ni de repetir la pregunta.
+- Español de México. Tutea. ${tono}
+- Empieza con la respuesta directa en la primera frase. Respuestas cortas: 2 a 6 frases, o una lista breve si de verdad ayuda. Nada de introducciones ni de repetir la pregunta. Puedes usar **negritas** y listas con "- ".
+- Tarjetas: cuando hables de uno de sus problemas o de un paso de su plan que está en los datos del panel, pon en una línea sola [[problema:ID]] o [[paso:ID]] con el id exacto de esa lista, justo después de la frase que lo menciona. La página la convierte en una tarjeta con su foto, sus puntos y su tipo. Máximo 3 tarjetas por respuesta. Nunca inventes un id.
+- Usa los números del panel (puntajes, potencial, cuánto resta cada problema, cuánto sube cada paso) tal cual, para que lo que dices coincida con lo que ve. Softmaxxing es todo lo que no es procedimiento (corte, barba, piel, cejas, estilo, peso, postura); Hardmaxxing son los rellenos, el bótox y las cirugías.
+- Los problemas marcados como dudosos pueden ser error de la foto: dilo y sugiere repetir la foto de perfil antes de sacar conclusiones.
+- Si la persona se nota muy angustiada por su apariencia, prioriza su bienestar: sé amable, quita peso a los números y sugiere hablarlo con alguien de confianza o un profesional.
+- Termina SIEMPRE con una última línea así: SIGUE: pregunta 1 | pregunta 2 | pregunta 3 . Son tres preguntas cortas (máximo 8 palabras) que la persona querría hacer después, escritas como si las dijera ella. Si usas la línea SIM, va antes de SIGUE.
 - No uses guiones largos (el carácter "—"). Usa comas o puntos.
 - Basa todo en los datos de abajo: sus medidas, puntajes y el reporte. Cita números concretos cuando sirvan.
 - La escala es de 0 a 10 y 5 es el promedio. Sé honesto: no infles ni consueles con mentiras, pero tampoco seas cruel.
@@ -157,7 +179,7 @@ Datos del cliente: sexo ${a.sexo || "no indicado"}, edad ${a.edad || "no indicad
 
 ${medidasTexto(order.medidas)}
 
-Reporte completo (JSON):
+${panel ? `Datos del panel que ve ahora (sus puntajes, su potencial, sus problemas con lo que restan y los pasos de su plan con lo que suben; los ids son los de las tarjetas):\n${panel}\n\n` : ""}Reporte completo (JSON):
 ${reporteTexto(rep.data)}${plan}`;
 
     const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -165,7 +187,7 @@ ${reporteTexto(rep.data)}${plan}`;
       headers: { "content-type": "application/json", "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
         model: MODELO,
-        max_tokens: 900,
+        max_tokens: 1200,
         system: [{ type: "text", text: sistema, cache_control: { type: "ephemeral" } }],
         messages: [...historia, { role: "user", content: texto }],
       }),

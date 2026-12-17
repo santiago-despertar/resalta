@@ -235,7 +235,7 @@ function mejorar() {
             ${g.map(y => `<button type="button" class="p2-mej2-it" data-ver="${esc(y.pilar)}|${esc(y.id || y.nombre)}"><span>${esc(y.nombre)}</span><b class="${color(y.puntaje)}">${f1(y.puntaje)}</b><i>›</i></button>`).join("")}
             <p class="label p2-mej2-h">Acciones en tu plan <i>${ps.length}</i></p>
             ${ps.length ? ps.map(p => `<div class="p2-mej2-acc"><span>${esc(p.titulo)}</span><span class="p2-mej2-tags"><em class="p2-enplan">EN TU PLAN</em><span class="p2-tipo ${p.tipo}">${TIPO_L[p.tipo]}</span></span></div>`).join("") + (S.o.tier === "hard" ? `<button type="button" class="p2-link" data-ir="simular">Simularlo en mi cara →</button>` : "")
-              : `<p class="hint">Todavía no hay un paso de tu plan para esto.</p><button type="button" class="p2-link" data-preguntar="¿Qué puedo hacer con ${esc(nombre.toLowerCase())}?">Pregúntale a Resalta →</button>`}
+              : `<p class="hint">Todavía no hay un paso de tu plan para esto.</p><button type="button" class="p2-link" data-preguntar="¿Qué puedo hacer con ${esc(nombre.toLowerCase())}?">Pregúntale a Resalta GPT →</button>`}
           </div>
         </div></details>`;
     }).join("") : `<p class="hint p2-vacio">Todo este pilar está en buen rango.</p>`}</div>
@@ -349,7 +349,7 @@ function pintarAnalisis() {
       <figure class="p2-an-foto">${k === "armonia" && S.b2 ? `<canvas class="p2-cv" id="p2Cv" role="img" aria-label="Tu foto con la medida marcada"></canvas>` : `<div class="p2-img" data-foto="frente"></div>`}
         ${k === "armonia" ? `<button type="button" class="p2-ajustar" data-ajustar="${vista}">⚙ Ajustar puntos</button>` : ""}
         <figcaption><span class="p2-marca">RESALTA.CO</span><span><b>${esc(k === "armonia" ? `Armonía de ${vista}` : nombreP)}</b><small>Puntaje</small></span><span class="p2-num lg2">${f1(score)}<small>/10</small><em>${esc(frase(score, k))}</em></span></figcaption></figure>
-      <div class="card p2-an-l"><div class="p2-h"><button type="button" class="p2-link" data-que="1">Qué es ${esc(nombreP.toLowerCase())} ⌄</button><button type="button" class="p2-link" data-preguntar="Explícame mi ${esc(nombreP.toLowerCase())}">✦ Pregúntale a Resalta →</button></div>
+      <div class="card p2-an-l"><div class="p2-h"><button type="button" class="p2-link" data-que="1">Qué es ${esc(nombreP.toLowerCase())} ⌄</button><button type="button" class="p2-link" data-preguntar="Explícame mi ${esc(nombreP.toLowerCase())}">✦ Pregúntale a Resalta GPT →</button></div>
         <div class="p2-que" hidden><p class="hint">${DESC[k]}</p></div>
         <div class="p2-h"><h3>${esc(titulo)}</h3><span class="hint">${esc(sub)}</span></div>
         <div class="p2-meds">${lista}</div></div>
@@ -444,7 +444,7 @@ function pasoHTML(p, i, basico) {
       <p class="hint">${esc(p.proc ? p.texto : p.fase)}</p>${bloqueado ? "" : `<span class="p2-acc"><button type="button" class="p2-x" data-quitar="${esc(p.id)}" aria-label="Quitar este paso">×</button></span>`}<span class="p2-mas-s">Más ⌄</span></summary>
       <div class="p2-step-b">${p.proc ? `<p class="hint"><b>Antes de decidir.</b> ${esc(p.considerar)}</p>` : `<p class="hint">${esc(p.texto)}</p>`}
         ${(() => { const zs = zonasDe(`${p.titulo} ${p.texto}`), corr = Object.values(S.items).flat().filter(x => x.puntaje < 7 && zonasDe(`${x.nombre} ${x.defecto || ""} ${x.grupo || ""}`).some(z => zs.includes(z))).slice(0, 4); return corr.length ? `<p class="label p2-sub">Lo que corrige</p><p class="p2-corr">${corr.map(x => `<span>✓ ${esc(x.defecto || x.nombre)}</span>`).join("")}</p>` : ""; })()}
-        <div class="p2-step-a">${S.o.tier === "hard" ? `<button type="button" class="btn btn-primary p2-btn-s" data-ir="simular">◐ Verlo en mi cara</button>` : ""}<button type="button" class="btn btn-ghost p2-btn-s" data-preguntar="Cuéntame más sobre este paso de mi plan: ${esc(p.titulo)}">✦ Preguntar sobre esto</button></div>
+        <div class="p2-step-a">${S.o.tier === "hard" ? `<button type="button" class="btn btn-primary p2-btn-s" data-ir="simular">◐ Verlo en mi cara</button>` : ""}<button type="button" class="btn btn-ghost p2-btn-s" data-preguntar="Cuéntame más sobre este paso de mi plan: ${esc(p.titulo)}">✦ Pregúntale a Resalta GPT</button></div>
       </div></details></li>`;
 }
 function arrastre() {
@@ -472,7 +472,7 @@ function avisoPlan() {
 // ---------- sale pages for Básico (8.5, 8.6) and the locked part of the plan (8.7)
 function ventaInline(donde) {
   const U = (window.RESALTA || {}).UPSELL || {};
-  const T = { hard: ["Hardmaxxing viene con el Plan Completo", "Los rellenos, el bótox y las cirugías que se suelen considerar para tu cara: cuánto te sube cada uno, qué corrige y qué pensar antes, y el simulador para verlo en tu foto."], plan: ["Ve tu plan completo", "Todos los pasos de tu plan con lo que corrige cada uno, los procedimientos que se suelen considerar para tu cara y en qué orden."], simular: ["Simula los cambios en tu cara", "Elige un procedimiento y ve tu cara antes y después, de frente y de perfil, con tu puntaje y las medidas que mejoran."], chat: ["Pregúntale a Resalta", "Un chat que conoce todas tus medidas. Pregunta qué hacer primero, qué corte te queda o qué esperar de un procedimiento."] }[donde];
+  const T = { hard: ["Hardmaxxing viene con el Plan Completo", "Los rellenos, el bótox y las cirugías que se suelen considerar para tu cara: cuánto te sube cada uno, qué corrige y qué pensar antes, y el simulador para verlo en tu foto."], plan: ["Ve tu plan completo", "Todos los pasos de tu plan con lo que corrige cada uno, los procedimientos que se suelen considerar para tu cara y en qué orden."], simular: ["Simula los cambios en tu cara", "Elige un procedimiento y ve tu cara antes y después, de frente y de perfil, con tu puntaje y las medidas que mejoran."], chat: ["Pregúntale a Resalta GPT", "Un chat que conoce todas tus medidas. Pregunta qué hacer primero, qué corte te queda o qué esperar de un procedimiento."] }[donde];
   return `<section class="card p2-venta"><div><p class="label">Plan Completo</p><h3>${T[0]}</h3><p class="hint">${T[1]}</p></div><div class="p2-venta-r"><p class="mono">${U.now ? `${esc(U.now)}` : ""}</p><button type="button" class="btn btn-primary" data-upgrade="1">Pasar a Completo</button><div class="msg" data-up-msg></div></div></section>`;
 }
 function ventas() {
@@ -712,4 +712,47 @@ async function dibujarMedida(cv, vista, m) {
     c.fillStyle = VERDE; c.beginPath(); c.roundRect(x, y, tw, th, th / 2); c.fill();
     c.fillStyle = "#0f1a14"; c.textBaseline = "middle"; c.fillText(txt, x + fs / 2, y + th / 2 + 1);
   }
+}
+
+// ---------- Resalta GPT: what the chat knows about this face, and the cards it can show in an answer
+// The chat gets the same problems (with their points) and plan steps the panel shows, so its answers match
+// the panel number for number; it refers to them by id and the page draws them as cards.
+export function contextoChat() {
+  if (!S) return null;
+  const probs = [];
+  for (const [pk] of PIL) {
+    const n = (S.items[pk] || []).length || 1, vistos = new Set();
+    for (const x of listaPilar(pk, x => x.puntaje < 7, (a, b) => a.puntaje - b.puntaje)) {
+      const t = problema(x); if (vistos.has(t.toLowerCase())) continue; vistos.add(t.toLowerCase());
+      probs.push({ id: String(x.id || x.nombre), problema: t, pilar: pk, severidad: x.tipo === "medida" && x.vista === "perfil" && x.puntaje < 2 ? "dudosa (puede ser la foto)" : sev(x.puntaje), resta_al_pilar: +((10 - x.puntaje) / n).toFixed(2) });
+    }
+  }
+  probs.sort((a, b) => b.resta_al_pilar - a.resta_al_pilar);
+  const fuertes = Object.values(S.items).flat().filter(x => x.puntaje >= 8.5).sort((a, b) => b.puntaje - a.puntaje).slice(0, 8).map(x => x.nombre);
+  const ps = pasos().map(p => ({ id: p.id, paso: p.titulo, tipo: TIPO_L[p.tipo], hardmaxxing: p.tipo === "min_inv" || p.tipo === "cirugia", sube: +(p.sube || 0).toFixed(2), en_su_plan: !p.fuera }));
+  const pd = potencialDe("general"), r1 = v => v == null ? null : +(+v).toFixed(1);
+  return { puntajes: Object.fromEntries(Object.entries(S.P).map(([k, v]) => [k, r1(v)])), potencial: { sin_procedimientos: r1(pd.meta), con_procedimientos: r1(pd.max) },
+    problemas: probs.slice(0, 24), fortalezas: fuertes, pasos: ps.slice(0, 30) };
+}
+// a card for a problem ([[problema:id]]) or a plan step ([[paso:id]]); null when the id is not this face's
+export function tarjetaChat(tipo, id) {
+  if (!S) return null;
+  if (tipo === "problema") {
+    let x = null, pk = null;
+    for (const [k] of PIL) { const f = (S.items[k] || []).find(y => String(y.id || y.nombre) === id); if (f) { x = f; pk = k; break; } }
+    if (!x) return null;
+    const n = (S.items[pk] || []).length || 1, s = sev(x.puntaje) || "leve", resta = -((10 - x.puntaje) / n), pil = PIL.find(q => q[0] === pk)[1].toLowerCase();
+    const m = x.tipo === "medida" && S.b2 ? [...(S.b2.frente || []), ...(S.b2.perfil || [])].find(y => y.id === x.id) : null;
+    const html = `<div class="rg-card rg-prob ${s}">${m ? `<canvas class="rg-cv" aria-hidden="true"></canvas>` : `<div class="p2-img rg-cv" data-foto="frente"></div>`}
+      <div class="rg-card-t"><span class="p2-sev ${s}">${SEV_T[s].toUpperCase()}</span><b>${esc(problema(x))}</b><small class="mono rojo">${f2(resta)} pts de ${esc(pil)}</small></div>
+      <button type="button" class="p2-link" data-ver="${esc(pk)}|${esc(x.id || x.nombre)}">Ver en mi cara →</button></div>`;
+    return { html, despues: el => { const cv = el.querySelector("canvas.rg-cv"); if (cv && m) requestAnimationFrame(() => dibujarMedida(cv, m.vista, m)); else fotos(); } };
+  }
+  if (tipo === "paso") {
+    const p = pasos().find(y => y.id === id); if (!p) return null;
+    const html = `<div class="rg-card rg-paso"><span class="p2-tipo ${p.tipo}">${TIPO_L[p.tipo]}</span><b>${esc(p.titulo)}</b>${p.sube > 0 ? `<span class="rg-sube mono">↗ +${f2(p.sube)} pts</span>` : ""}
+      <span class="rg-plan">${p.fuera ? `<button type="button" class="p2-link" data-volver="${esc(p.id)}">Agregar a mi plan</button>` : `<em class="p2-enplan">EN TU PLAN</em>`}</span></div>`;
+    return { html, despues: () => {} };
+  }
+  return null;
 }

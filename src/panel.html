@@ -18,7 +18,7 @@
     <!-- Beta 2: vista previa de un análisis sin pagar -->
     <section id="vp" class="vp" hidden>
       <div class="vp-tabs" role="tablist" aria-label="Secciones de tu análisis">
-        <button type="button" class="on">Resumen</button><button type="button" data-vp-lock>Análisis</button><button type="button" data-vp-lock>Plan 🔒</button><button type="button" data-vp-lock>Simular 🔒</button><button type="button" data-vp-lock>Preguntar 🔒</button>
+        <button type="button" class="on">Resumen</button><button type="button" data-vp-lock>Análisis</button><button type="button" data-vp-lock>Plan 🔒</button><button type="button" data-vp-lock>Simular 🔒</button><button type="button" data-vp-lock>Resalta GPT 🔒</button>
       </div>
       <p class="label" id="vpFecha">Vista previa</p>
       <h2 class="vp-h">Tu análisis facial</h2>
@@ -85,7 +85,7 @@
         <button type="button" data-tab="analisis">Análisis</button>
         <button type="button" data-tab="plan">Plan</button>
         <button type="button" data-tab="simular">Simular</button>
-        <button type="button" data-tab="chat">Preguntar</button>
+        <button type="button" data-tab="chat">Resalta GPT</button>
       </nav>
       <div class="dash-body">
         <div class="rep-head" hidden>
@@ -124,7 +124,7 @@
               <button type="button" class="card dash-tool" data-ir="cuerpo"><b>Cuerpo</b><span class="hint">Tu plan de nutrición y ejercicio, y tu avance de físico</span></button>
               <button type="button" class="card dash-tool" data-ir="simular"><b>Simular</b><span class="hint">Mueve mentón, nariz, labios y cejas sobre tu foto</span></button>
               <button type="button" class="card dash-tool" data-ir="progreso"><b>Progreso</b><span class="hint">Tu calificación en cada escaneo y la comparación entre fotos</span></button>
-              <button type="button" class="card dash-tool" data-ir="chat"><b>Preguntar</b><span class="hint">Resuelve tus dudas sobre tu reporte, cortes, barba o piel</span></button>
+              <button type="button" class="card dash-tool" data-ir="chat"><b>Resalta GPT</b><span class="hint">Resuelve tus dudas sobre tu reporte, cortes, barba o piel</span></button>
             </div>
             </div>
           </div>
@@ -250,21 +250,27 @@
           <div class="dash-tab" data-tab="chat">
             <div id="p2ChatVenta" class="p2" hidden></div>
             <div data-solo-completo>
-            <h3 class="rep-h rep-h0">Pregunta sobre tus resultados</h3>
-            <p class="hint rep-sub">Responde con base en tus medidas y tu reporte. Pregunta lo que quieras sobre tu cara, cortes, barba, piel o qué hacer primero.</p>
-            <div class="card chat-card">
-              <div class="chat-log" id="chatLog" aria-live="polite"></div>
-              <div class="chat-sug" id="chatSug" hidden>
-                <button type="button" class="sim-pre">¿Qué corte de pelo me queda mejor?</button>
-                <button type="button" class="sim-pre">¿Qué es lo primero que debo trabajar?</button>
-                <button type="button" class="sim-pre">¿Qué tipo de barba me conviene?</button>
-                <button type="button" class="sim-pre">¿Por qué salió así mi calificación?</button>
+            <div class="card rg">
+              <div class="rg-top">
+                <div class="rg-brand"><span class="rg-logo" aria-hidden="true">✦</span><div><b>Resalta GPT</b><span class="hint">Conoce tus medidas, tu reporte y tu plan</span></div></div>
+                <div class="rg-ctl">
+                  <select id="rgModo" class="rg-modo" aria-label="Cómo te habla">
+                    <option value="normal">Normal · tu asesor</option>
+                    <option value="fan">Tu fan · te echa porras</option>
+                    <option value="sinfiltro">Sin filtro · cero rodeos</option>
+                    <option value="roast">Roast · brutal pero chistoso</option>
+                  </select>
+                  <button type="button" class="rg-nuevo" id="rgNuevo" aria-label="Nueva conversación">＋ Nueva</button>
+                </div>
               </div>
+              <div class="rg-vacio" id="rgVacio" hidden><h3 id="rgTitulo">¿Listo para resaltar?</h3><p class="hint">Pregúntame por tu cara, tu plan, cortes, barba, piel o procedimientos. Respondo con tus números.</p></div>
+              <div class="chat-log" id="chatLog" aria-live="polite"></div>
+              <div class="chat-sug" id="chatSug" hidden></div>
               <form class="chat-form" id="chatForm">
-                <textarea id="chatIn" rows="1" maxlength="1500" placeholder="Escribe tu pregunta" aria-label="Tu pregunta"></textarea>
-                <button class="btn btn-primary" type="submit" id="chatBtn">Enviar</button>
+                <textarea id="chatIn" rows="1" maxlength="1500" placeholder="Pregúntale a Resalta GPT" aria-label="Tu pregunta"></textarea>
+                <button class="btn btn-primary" type="submit" id="chatBtn" aria-label="Enviar">↑</button>
               </form>
-              <p class="hint chat-nota">Es orientación general sobre estética, no consejo médico.</p>
+              <p class="hint chat-nota">Resalta GPT da orientación sobre estética, no consejo médico.</p>
             </div>
             </div>
           </div>
