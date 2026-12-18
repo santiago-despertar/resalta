@@ -454,6 +454,7 @@ export async function analizarPerfil(image, sexo) {
   let yTr = yG; for (let y = yG; y >= 0 && frente[y] !== null; y--) { const c2 = at(Math.max(0, Math.min(mw - 1, frente[y] - d)), y); if (c2 === 3) yTr = y; else if (yG - y > 2 && c2 !== 3 && yTr - y > 3) break; }
   const Tr = yG - yTr > 0.3 * Lf ? P(yTr) : null;
   const out = medirPuntos({ G, N, Prn, Cm, Sn, Ls, Sto, Li, B, Pog, Me, C, Ne, Tr }, d, sexo);
+  globalThis.__dbg = { yPrn, yIni, yFin, yPog, ySn, yLs, yLi, yB, H, aa: a.slice(yPrn, Math.min(mh, yFin + 30)).map(v => v == null ? null : Math.round(v * 10) / 10) };
   // Last guard: when most measures land far outside the normal range at once, it is the photo, not the face.
   const conValor = out.filter(x => x.valor != null);
   if (conValor.length >= 8 && conValor.filter(x => x.estado === "fuera").length / conValor.length > 0.6) throw new Error("perfil_no_claro");
