@@ -1562,11 +1562,19 @@
 
     // ---- Beta 2: preview of an unpaid analysis (Resumen en vista previa) and the upgrade screens
     let vpOrder = null;
+    // preview tabs: Resumen and Análisis (front harmony) are open
+    function vpTab(t) {
+      $("#vpRes").hidden = t !== "inicio"; $("#vpAn").hidden = t !== "analisis";
+      $$("#vp [data-vp-tab]").forEach(b => { if (b.closest(".vp-tabs")) b.classList.toggle("on", b.dataset.vpTab === t); });
+      $$("#appTabs [data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (t === "analisis") registrar("vista_previa_analisis", {});
+    }
     async function vistaPrevia(o) {
       vpOrder = o;
       document.documentElement.classList.add("con-reporte", "con-previa");
       $$("#orders .order").forEach(r => r.classList.toggle("actual", r.dataset.order === o.id)); pildoraAnalisis();
-      $$("#appTabs [data-t]").forEach(b => { if (b.dataset.t !== "inicio" && !b.querySelector(".lk")) b.insertAdjacentHTML("beforeend", ' <span class="lk" aria-hidden="true">🔒</span>'); });
+      $$("#appTabs [data-t]").forEach(b => { if (b.dataset.t !== "inicio" && b.dataset.t !== "analisis" && !b.querySelector(".lk")) b.insertAdjacentHTML("beforeend", ' <span class="lk" aria-hidden="true">🔒</span>'); });
       fijarNivel(o.answers || {}, o.id);
       const b2 = o.medidas.beta2, rs = b2.resumen || {};
       $("#vp").hidden = false;
@@ -1588,7 +1596,20 @@
       const total = (rs.medidas_frente || 0) + (rs.medidas_perfil || 0);
       $("#vpMedidas").innerHTML = filas.map(x => `<div class="vp-m"><div><b>${esc(x.n)}</b><small>${esc(x.r)}</small></div><span class="mono">${esc(x.v)}</span><i class="${x.ok ? "ok" : "no"}">${x.ok ? "En rango" : "Fuera de rango"}</i></div>`).join("")
         + [1, 2, 3].map(() => '<div class="vp-m lock"><div><b class="borroso">Medida que se desbloquea</b><small>Rango ideal</small></div><span class="mono borroso">0.00</span><i>🔒</i></div>').join("");
-      $("#vpMas").textContent = `🔒 Ver ${total ? total + " medidas más" : "todas tus medidas"} de frente y perfil`;
+      // the free analysis: every front harmony measure, worst first; the profile and the other pillars stay locked
+      const fr = (b2.frente || []).filter(m => m.valor != null && typeof m.puntaje === "number").sort((p, q) => p.puntaje - q.puntaje);
+      $("#vpMas").textContent = fr.length ? `Ver tus ${fr.length} medidas de frente →` : "Ver tu análisis →";
+      const nf = v => (Math.abs(v) >= 100 ? Math.round(v) : +(+v).toFixed(2));
+      const fila = m => { const ok = m.puntaje >= 7; return `<div class="vp-m"><div><b>${esc(m.nombre)}</b><small>Ideal: ${esc(nf(m.ideal[0]))} a ${esc(nf(m.ideal[1]))}${esc(m.unidad || "")}${m.defecto ? " · " + esc(m.defecto) : ""}</small></div><span class="mono">${esc(nf(m.valor))}${esc(m.unidad || "")}</span><i class="${ok ? "ok" : "no"}">${m.puntaje.toFixed(1)}</i></div>`; };
+      const resta = fr.filter(m => m.puntaje < 7), bien = fr.filter(m => m.puntaje >= 7);
+      $("#vpAn").innerHTML = `<p class="label">Análisis · Vista previa</p><h2 class="vp-h">Armonía de frente</h2>
+        <p class="hint vp-an-sub">Tu armonía de frente es <b>${f == null ? "–" : f.toFixed(1)}</b>${f == null ? "" : " · " + esc(C_ETIQ(f))}. Cada medida tiene su calificación del 0 al 10 contra su rango ideal.</p>
+        ${resta.length ? `<div class="card vp-an-c"><p class="label">Lo que te resta (${resta.length})</p><div class="vp-medidas">${resta.map(fila).join("")}</div></div>` : ""}
+        ${bien.length ? `<div class="card vp-an-c"><p class="label">En rango (${bien.length})</p><div class="vp-medidas">${bien.map(fila).join("")}</div></div>` : ""}
+        <div class="card vp-an-c vp-an-lock"><p class="label">Bloqueado</p><h3>Tu perfil, angularidad, dimorfismo y rasgos</h3>
+          <p class="hint">${rs.medidas_perfil ? rs.medidas_perfil + " medidas de perfil, " : ""}tu calificación general, lo que tienes a favor y tu plan.</p>
+          <div class="vp-medidas">${[1, 2, 3].map(() => '<div class="vp-m lock"><div><b class="borroso">Medida que se desbloquea</b><small>Rango ideal</small></div><span class="mono borroso">0.00</span><i>🔒</i></div>').join("")}</div>
+          <button type="button" class="btn btn-primary" data-vp-lock>Ver mi análisis completo <span aria-hidden="true">→</span></button></div>`;
       pintarFotoVP(o, b2);
       registrar("vista_previa", {});
     }
@@ -1635,6 +1656,7 @@
     function cerrarMejora() { $("#vpm").hidden = true; document.body.style.overflow = ""; }
     document.addEventListener("click", e => {
       if (e.target.closest("[data-vp-lock]")) { e.preventDefault(); abrirMejora(1); return; }
+      const vt = e.target.closest("[data-vp-tab]"); if (vt) { e.preventDefault(); vpTab(vt.dataset.vpTab); return; }
       const ir = e.target.closest("[data-vpm-ir]"); if (ir) { abrirMejora(+ir.dataset.vpmIr); return; }
       if (e.target.closest("[data-vpm-cerrar]") || e.target.id === "vpmX" || e.target.id === "vpm") { cerrarMejora(); return; }
       const pg = e.target.closest("[data-vpm-pagar]"); if (pg) pagarPlan(pg);
@@ -1686,7 +1708,7 @@
       tabs.onclick = e => {
         const b = e.target.closest("[data-t]"); if (!b) return;
         if (!$("#reportArea").hidden) irA(b.dataset.t);
-        else if (vpOrder) { if (b.dataset.t === "inicio") window.scrollTo({ top: 0, behavior: "smooth" }); else abrirMejora(1); } // preview: the rest is locked
+        else if (vpOrder) { if (b.dataset.t === "inicio" || b.dataset.t === "analisis") vpTab(b.dataset.t); else abrirMejora(1); } // preview: summary and front analysis open, the rest locked
       };
       const der = document.createElement("div"); der.className = "app-der";
       der.innerHTML = `<div class="app-w"><button type="button" class="app-an" id="appAn" hidden aria-haspopup="true"></button><div class="app-m app-an-m" id="appAnM" hidden></div></div>

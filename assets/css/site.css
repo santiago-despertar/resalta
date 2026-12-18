@@ -3932,3 +3932,12 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 @media (min-width:901px){.con-previa .vp-tabs{display:none}}
 .con-previa .vp{margin-top:8px}
 .app-tabs .lk{font-size:11px;opacity:.8}
+/* free preview: no section padding (the global section rule added 96px above and below) and the free analysis */
+.vp{padding:0 0 24px}
+.vp-abre{cursor:pointer;transition:border-color .15s,transform .15s}
+.vp-abre:hover{border-color:var(--ink-muted);transform:translateY(-1px)}
+.vp-an-sub{margin:0 0 18px;max-width:640px}
+.vp-an-c{margin-bottom:14px}
+.vp-an-c .label{margin:0 0 6px}
+.vp-an-lock h3{margin:2px 0 6px;font-size:20px;font-weight:500}
+.vp-an-lock .btn{margin-top:14px}
