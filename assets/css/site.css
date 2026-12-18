@@ -3928,3 +3928,7 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .onb2 .hint.onb2-solo{margin-top:10px}
 @media (min-width:900px) and (hover:hover){.onb2 .hint.onb2-solo{display:none}}
 .onb2 .hint.onb2-solo{text-align:center}
+/* free preview: same frame as the paid dashboard (tabs in the app bar on desktop) */
+@media (min-width:901px){.con-previa .vp-tabs{display:none}}
+.con-previa .vp{margin-top:8px}
+.app-tabs .lk{font-size:11px;opacity:.8}

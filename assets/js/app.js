@@ -1505,7 +1505,7 @@
         const arm = o.medidas && o.medidas.beta2 && o.medidas.beta2.resumen && o.medidas.beta2.resumen.armonia;
         if (p && typeof arm === "number") { p = { ...p, armonia: arm }; const xs = [p.armonia, p.angularidad, p.dimorfismo, p.rasgos]; if (xs.every(v => typeof v === "number")) p.general = Math.round(xs.reduce((a, b) => a + b, 0) / 4 * 10) / 10; }
         const pTxt = p && typeof p.general === "number" ? `<div class="hint mono" style="margin-top:2px"><b>${n1(p.general)}</b> · A ${n1(p.armonia)} · An ${n1(p.angularidad)} · D ${n1(p.dimorfismo)} · R ${n1(p.rasgos)}</div>` : "";
-        row.innerHTML = `<div class="order-info"><div class="order-fotos"></div><div><b>${esc((C.PLAN_NAMES || {})[o.tier] || "Análisis Resalta")}</b><div class="hint">${fecha(o.created_at)}</div>${pTxt}</div></div><div style="display:flex;gap:10px;align-items:center"><span class="status ${cls}">${txt}</span></div>`;
+        row.innerHTML = `<div class="order-info"><div class="order-fotos"></div><div><b>${esc(o.status === "borrador" ? "Vista previa" : (C.PLAN_NAMES || {})[o.tier] || "Análisis Resalta")}</b><div class="hint">${fecha(o.created_at)}</div>${pTxt}</div></div><div style="display:flex;gap:10px;align-items:center"><span class="status ${cls}">${txt}</span></div>`;
         const act = row.lastElementChild;
         if (o.status === "borrador") {
           act.insertAdjacentHTML("beforeend", o.medidas && o.medidas.beta2 ? `<a class="btn btn-ghost" style="height:40px" href="/panel?id=${esc(o.id)}">Ver</a>` : '<a class="btn btn-ghost" style="height:40px" href="/analisis">Continuar</a>');
@@ -1535,7 +1535,12 @@
           (data || []).forEach((x, i) => {
             if (!x || !x.signedUrl) return;
             const id = rutas[i].split("/")[1], caja = box.querySelector(`.order[data-order="${id}"] .order-fotos`);
-            if (caja) caja.insertAdjacentHTML("beforeend", `<img src="${esc(x.signedUrl)}" alt="" loading="lazy">`);
+            if (!caja) return;
+            const im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = x.signedUrl; caja.appendChild(im);
+            // the thumbnail shows the face, not the whole photo
+            const o = orders.find(q => q.id === id), m = o && o.medidas, perfil = rutas[i].endsWith("perfil_izq.jpg");
+            const ref = m && (perfil ? m.perfil : m);
+            if (ref && ref.caja && ref.ancho) recorteCara(x.signedUrl, ref.caja, ref.ancho, perfil).then(u => { if (u) { im.src = u; pildoraAnalisis(); } });
           });
         }, () => {});
       } catch (e) {}
@@ -1559,6 +1564,9 @@
     let vpOrder = null;
     async function vistaPrevia(o) {
       vpOrder = o;
+      document.documentElement.classList.add("con-reporte", "con-previa");
+      $$("#orders .order").forEach(r => r.classList.toggle("actual", r.dataset.order === o.id)); pildoraAnalisis();
+      $$("#appTabs [data-t]").forEach(b => { if (b.dataset.t !== "inicio" && !b.querySelector(".lk")) b.insertAdjacentHTML("beforeend", ' <span class="lk" aria-hidden="true">🔒</span>'); });
       fijarNivel(o.answers || {}, o.id);
       const b2 = o.medidas.beta2, rs = b2.resumen || {};
       $("#vp").hidden = false;
@@ -1675,7 +1683,11 @@
       const br = nav.querySelector(".brand"); if (br) { br.href = "/panel"; br.setAttribute("aria-label", "Resalta, tu cuenta"); }
       const tabs = document.createElement("nav"); tabs.className = "app-tabs"; tabs.id = "appTabs"; tabs.setAttribute("aria-label", "Secciones de tu análisis");
       tabs.innerHTML = SECCIONES.map(([t, n], i) => `<button type="button" data-t="${t}"${i ? "" : ' class="on"'}>${n}</button>`).join("");
-      tabs.onclick = e => { const b = e.target.closest("[data-t]"); if (b && !$("#reportArea").hidden) irA(b.dataset.t); };
+      tabs.onclick = e => {
+        const b = e.target.closest("[data-t]"); if (!b) return;
+        if (!$("#reportArea").hidden) irA(b.dataset.t);
+        else if (vpOrder) { if (b.dataset.t === "inicio") window.scrollTo({ top: 0, behavior: "smooth" }); else abrirMejora(1); } // preview: the rest is locked
+      };
       const der = document.createElement("div"); der.className = "app-der";
       der.innerHTML = `<div class="app-w"><button type="button" class="app-an" id="appAn" hidden aria-haspopup="true"></button><div class="app-m app-an-m" id="appAnM" hidden></div></div>
         <a class="app-nuevo" href="/analisis"><span aria-hidden="true">＋</span><b>Nuevo análisis</b></a>
@@ -1695,6 +1707,23 @@
       $("#appYo").textContent = ini && ini !== "…" ? ini : "·";
     }
     // the analysis you are looking at, as a pill with its photo and score; the menu lists the others
+    // a small picture of the face from a photo: the measured face box, with room for the hair and the chin
+    function recorteCara(url, caja, ancho, perfil) {
+      return new Promise(ok => {
+        const i = new Image(); i.crossOrigin = "anonymous";
+        i.onload = () => { try {
+          const k = i.naturalWidth / ancho, fw = (caja.x1 - caja.x0) * k, fh = (caja.y1 - caja.y0) * k, asp = 46 / 58;
+          let h = Math.max(fh * (perfil ? 1.5 : 1.6), fw * 1.25 / asp), w = h * asp;
+          if (w > i.naturalWidth) { w = i.naturalWidth; h = w / asp; } if (h > i.naturalHeight) { h = i.naturalHeight; w = h * asp; }
+          const cx = (caja.x0 + caja.x1) / 2 * k, cy = ((caja.y0 + caja.y1) / 2) * k + fh * 0.05;
+          const x0 = Math.max(0, Math.min(i.naturalWidth - w, cx - w / 2)), y0 = Math.max(0, Math.min(i.naturalHeight - h, cy - h / 2));
+          const c = document.createElement("canvas"); c.width = 138; c.height = 174;
+          c.getContext("2d").drawImage(i, x0, y0, w, h, 0, 0, c.width, c.height);
+          ok(c.toDataURL("image/jpeg", 0.85));
+        } catch (e) { ok(null); } };
+        i.onerror = () => ok(null); i.src = url;
+      });
+    }
     function pildoraAnalisis() {
       const b = $("#appAn"), m = $("#appAnM"); if (!b) return;
       const rows = $$("#orders .order"); if (!rows.length) { b.hidden = true; return; }
