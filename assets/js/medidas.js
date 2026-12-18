@@ -462,6 +462,13 @@ function calidad(L, w, h) {
   const yaw = Math.abs((nose.x - zyL.x) - (zyR.x - nose.x)) / (zyR.x - zyL.x);
   if (yaw > 0.12) avisos.push("La cara está girada hacia un lado. Mira de frente a la cámara.");
   if ((zyR.x - zyL.x) / w < 0.25) avisos.push("La cara se ve pequeña en la foto. Acércate un poco más.");
+  // expression: the measures assume a relaxed face (closed mouth, open eyes, no smile)
+  const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), bocaW = d2(L[61], L[291]) || 1;
+  if (d2(L[13], L[14]) / bocaW > 0.12) avisos.push("Tienes la boca abierta. Ciérrala sin apretar para que labios y mentón se midan bien.");
+  const ojoAb = (d2(L[159], L[145]) / (d2(L[33], L[133]) || 1) + d2(L[386], L[374]) / (d2(L[362], L[263]) || 1)) / 2;
+  if (ojoAb < 0.16) avisos.push("Tus ojos se ven casi cerrados. Ábrelos de forma natural.");
+  const centroLabios = (L[13].y + L[14].y) / 2, comis = ((L[61].y + L[291].y) / 2 - centroLabios) / bocaW;
+  if (comis < -0.09) avisos.push("Parece que estás sonriendo. Con la cara relajada las medidas salen más exactas.");
   return avisos;
 }
 
