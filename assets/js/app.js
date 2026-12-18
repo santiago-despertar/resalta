@@ -1730,7 +1730,12 @@
     // Mejorar plan: what each plan includes, then the plans and Stripe
     function abrirMejora(paso) {
       const m = $("#vpm"); m.hidden = false; document.body.style.overflow = "hidden";
-      $$(".vpm-s", m).forEach(x => x.classList.toggle("on", x.dataset.s === String(paso || 1)));
+      // the person's own face and free score at the top: it is their analysis that is waiting
+      const b2 = vpOrder && vpOrder.medidas && vpOrder.medidas.beta2, f = b2 && b2.resumen && b2.resumen.frente;
+      $("#vpmYoT").textContent = f != null ? `Armonía de frente ${f.toFixed(1)} · tu calificación general y tu plan te esperan` : "Tu calificación general y tu plan te esperan";
+      const src = ($("#appAn img") || $(".order.actual .order-fotos img") || {}).src;
+      if (src) $("#vpmFoto").style.backgroundImage = `url("${src}")`;
+      $("#vpmOxxo").hidden = moneda !== "MXN";
       registrar("mejorar_plan", { paso: paso || 1 });
     }
     function cerrarMejora() { $("#vpm").hidden = true; document.body.style.overflow = ""; }

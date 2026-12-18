@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/site.css?v=1797680008">
+<link rel="stylesheet" href="/assets/css/site.css?v=1797680009">
 <script>try{var _q=new URLSearchParams(location.search),_u={};["utm_source","utm_medium","utm_campaign","utm_content"].forEach(function(k){if(_q.get(k))_u[k]=_q.get(k).slice(0,80)});if(!_u.utm_source&&_q.get("fbclid")){_u.utm_source="facebook";_u.utm_medium=_u.utm_medium||"paid"}if(!_u.utm_source&&_q.get("gclid")){_u.utm_source="google";_u.utm_medium=_u.utm_medium||"cpc"}if(!_u.utm_source&&_q.get("ttclid")){_u.utm_source="tiktok";_u.utm_medium=_u.utm_medium||"paid"}if(_u.utm_source||_u.utm_campaign)sessionStorage.setItem("rs_utm",JSON.stringify(_u))}catch(e){}</script>
 <script>try{var _p=location.pathname;if(/\.html$/.test(_p))history.replaceState(null,"",((/\/index\.html$/.test(_p)?_p.slice(0,-10):_p.slice(0,-5))||"/")+location.search+location.hash)}catch(e){}</script>
 <script>try{var _d=document.documentElement;if(document.fonts&&document.fonts.load){_d.classList.add("fload");var _ok=function(){_d.classList.remove("fload")};Promise.all([document.fonts.load("300 40px Inter"),document.fonts.load("400 16px Inter"),document.fonts.load("600 16px Inter")]).then(_ok,_ok);setTimeout(_ok,900)}}catch(e){}</script>
@@ -219,25 +219,47 @@
       <div class="vpm-box">
         <button type="button" class="vpm-x" id="vpmX" aria-label="Cerrar">✕</button>
         <section class="vpm-s on" data-s="1">
-          <p class="label">Mejorar plan</p>
-          <h2 id="vpmT">Qué incluye cada plan</h2>
-          <div class="vpm-tabla">
-            <div class="vpm-col"><p class="label">Vista previa</p><b>Conoce tu armonía</b><ul class="checks"><li>Armonía de frente</li><li>Simetría general</li><li>Tercios faciales</li></ul></div>
-            <div class="vpm-col"><p class="label">Básico</p><b>Conoce tu cara completa</b><ul class="checks"><li>Tu calificación general y por zonas</li><li>Todas tus medidas de frente y perfil</li><li>Lo que tienes a favor y lo que te resta</li><li>Plan por fases sin procedimientos</li><li>Edad visual</li><li>Reporte en PDF</li></ul></div>
-            <div class="vpm-col rec"><p class="label">Completo</p><b>Mejora tu cara</b><ul class="checks"><li>Todo lo del Básico</li><li>Simulador de cambios en tu cara</li><li>Chat con tu reporte</li><li>Qué procedimientos sí tienen sentido para tu cara</li><li>Tu proyección con procedimientos</li></ul></div>
+          <div class="vpm-top">
+            <div class="vpm-yo" id="vpmYo"><span class="vpm-foto" id="vpmFoto" aria-hidden="true"></span><span><b>Tu análisis ya está hecho</b><small id="vpmYoT">Falta desbloquearlo</small></span></div>
+            <h2 id="vpmT">Desbloquea tu cara completa</h2>
+            <p class="vpm-sub">Un solo pago. Sin suscripción. Se queda en tu cuenta para siempre.</p>
           </div>
-          <div class="vpm-nav"><button type="button" class="vpm-link" data-vpm-cerrar>Seguir con la vista previa</button><button type="button" class="btn btn-primary" data-vpm-ir="2">Continuar <span aria-hidden="true">→</span></button></div>
-        </section>
-        <section class="vpm-s" data-s="2">
-          <p class="label">Mejorar plan</p>
-          <h2>Elige tu plan</h2>
           <div class="vpm-planes">
-            <div class="vpm-plan dark"><span class="vpm-rec">Recomendado</span><p class="label">Completo</p><p class="vpm-precio mono"><span data-price="hard">$2,999</span> <small data-moneda>MXN</small></p><p>Mejora tu cara</p><p class="hint">Pago único</p><button type="button" class="btn btn-light" data-vpm-pagar="hard">Elegir Completo</button></div>
-            <div class="vpm-plan"><p class="label">Básico</p><p class="vpm-precio mono"><span data-price="soft">$1,499</span> <small data-moneda>MXN</small></p><p>Conoce tu cara completa</p><p class="hint">Pago único</p><button type="button" class="btn btn-ghost" data-vpm-pagar="soft">Elegir Básico</button></div>
+            <div class="vpm-plan">
+              <p class="vpm-n">Básico</p>
+              <p class="vpm-tag">Conoce tu cara completa</p>
+              <p class="vpm-precio"><span data-price="soft">$199</span> <small data-moneda>MXN</small></p>
+              <p class="vpm-unico">Pago único</p>
+              <button type="button" class="btn btn-ghost vpm-cta" data-vpm-pagar="soft">Elegir Básico</button>
+              <ul class="vpm-li">
+                <li>Tu calificación general y por pilar</li>
+                <li>Más de 60 medidas de frente y perfil</li>
+                <li>Lo que tienes a favor y lo que te resta</li>
+                <li>Plan por fases sin procedimientos</li>
+                <li>Tu edad visual</li>
+                <li>Reporte en PDF</li>
+              </ul>
+            </div>
+            <div class="vpm-plan rec">
+              <div class="vpm-nh"><p class="vpm-n">Completo</p><span class="vpm-rec">Recomendado</span></div>
+              <p class="vpm-tag">Mejora tu cara</p>
+              <p class="vpm-precio"><span data-price="hard">$499</span> <small data-moneda>MXN</small></p>
+              <p class="vpm-unico">Pago único</p>
+              <button type="button" class="btn btn-primary vpm-cta" data-vpm-pagar="hard">Elegir Completo <span aria-hidden="true">→</span></button>
+              <p class="vpm-mas">Todo lo del Básico, y además:</p>
+              <ul class="vpm-li">
+                <li>Simulador con 35 tratamientos en tu foto</li>
+                <li>Resalta GPT, que responde con tus medidas</li>
+                <li>Tu plan con costos, en orden y con lo que te sube</li>
+                <li>Qué procedimientos sí tienen sentido para tu cara</li>
+                <li>Tu potencial con procedimientos</li>
+              </ul>
+            </div>
           </div>
           <div class="msg" id="vpmMsg"></div>
-          <p class="hint vpm-pie">Al pagar aceptas los <a href="/terminos" target="_blank">términos</a> y el <a href="/privacidad" target="_blank">aviso de privacidad</a>. No hay reembolsos. Pago seguro con Stripe. En México también puedes pagar en OXXO.</p>
-          <div class="vpm-nav"><button type="button" class="vpm-link" data-vpm-ir="1">Comparar planes</button><button type="button" class="vpm-link" data-vpm-cerrar>Seguir con la vista previa</button></div>
+          <button type="button" class="vpm-gratis" data-vpm-cerrar><span><small>Vista previa · Gratis</small>Armonía de frente con todas sus medidas</span><b>Seguir gratis <span aria-hidden="true">→</span></b></button>
+          <p class="vpm-conf"><span>🔒 Pago seguro con Stripe</span><span>⚡ Acceso inmediato</span><span id="vpmOxxo">🏪 También en OXXO</span></p>
+          <p class="vpm-pie">Al pagar aceptas los <a href="/terminos" target="_blank">términos</a> y el <a href="/privacidad" target="_blank">aviso de privacidad</a>. No hay reembolsos.</p>
         </section>
       </div>
     </div>
@@ -487,7 +509,7 @@
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/assets/js/config.js?v=1797541434"></script>
-<script src="/assets/js/app.js?v=1797680008"></script>
+<script src="/assets/js/app.js?v=1797680009"></script>
 
 </body>
 </html>
