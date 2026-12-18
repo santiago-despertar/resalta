@@ -2,7 +2,7 @@
 // Resumen, Análisis, Plan, Simular and Preguntar for Básico and Completo. The data is the report the AI wrote
 // (pillars, items, plan, procedures) plus the harmony pillar measured with Matías's 66 measurements.
 
-import { NIVELES, EF, COSTO, CATALOGO, corteDe, barbaDe, cejasDe, lentesDe, evita, dibujoCorte, dibujoBarba, dibujoCejas, dibujoLentes, nombreDe, peinarDe } from "/assets/js/estilo.js?v=1";
+import { NIVELES, EF, COSTO, CATALOGO, corteDe, barbaDe, cejasDe, lentesDe, evita, dibujoCorte, dibujoBarba, dibujoCejas, dibujoLentes, nombreDe, peinarDe } from "/assets/js/estilo.js?v=2";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const f1 = v => (typeof v === "number" && isFinite(v) ? v.toFixed(1) : "–");
 const f2 = v => (typeof v === "number" && isFinite(v) ? v.toFixed(2) : "–");
@@ -673,6 +673,8 @@ let nivelAg = "basico";
 function agregar(nv) {
   if (nv) nivelAg = nv;
   const basico = S.o.tier !== "hard", ps = pasos(), en = new Set(ps.filter(p => !p.fuera).map(p => p.id));
+  // a library action the report already has as a step (its "Rinoplastia o rinoseptoplastia") is that step
+  ps.forEach(p => { if (!p.cat) { const c = catDe(p); if (c) en.add(c.id); } });
   const cuantos = k => catalogo().filter(c => c.tipo === k && !en.has(c.id)).length + ps.filter(p => p.fuera && p.tipo === k).length;
   const xs = [...ps.filter(p => p.fuera && p.tipo === nivelAg), ...catalogo().filter(c => c.tipo === nivelAg && !en.has(c.id))].sort((a, b) => (b.sube || 0) - (a.sube || 0));
   const cerrado = basico && (nivelAg === "min_inv" || nivelAg === "cirugia");
