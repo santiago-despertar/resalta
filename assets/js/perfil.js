@@ -372,7 +372,8 @@ export async function analizarPerfil(image, sexo) {
       // a dip that comes forward again (between the lower lip and the chin) is not the end of the chin
       let vuelve = false, fondo2 = a[y];
       for (let j = y + 1; j < Math.min(mh, y + 0.15 * H); j++) { if (a[j] === null) continue; if (a[j] < fondo2) fondo2 = a[j]; else if (a[j] > fondo2 + 0.03 * H) { vuelve = true; break; } }
-      if (!vuelve) { yFin = y; break; }
+      // a deep fall is the end of the chin even if something further down comes forward again (a hand, the phone)
+      if (!vuelve || tope - fondo2 > 0.1 * H) { yFin = y; break; }
       tope = -1e9; // measure the next drop from the chin, not from the lips
     }
   }
