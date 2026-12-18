@@ -60,6 +60,10 @@ const EXTRAS = [
   { id: "piel", n: "Piel más limpia", d: "Menos marcas, poros y rojez, como con una buena rutina." },
   { id: "ojeras", n: "Ojeras corregidas", d: "Menos sombra y color bajo los ojos." },
   { id: "dientes", n: "Sonrisa más blanca", d: "Dientes más claros, si se ven en la foto." },
+  { id: "mewing", n: "Mewing", d: "Lengua en el paladar: la línea bajo el mentón un poco más definida. Efecto modesto.", p: { cuello: 2, menton_proy: 0.5 } },
+  { id: "postura", n: "Postura del cuello", d: "La cabeza alineada en vez de hacia adelante: menos papada de lado.", p: { cuello: 2.5, mand_avance: 0.4 } },
+  { id: "cejas", n: "Cejas arregladas", d: "La cola un poco más alta, como con un buen diseño de cejas.", f: { cejas_cola: 1.5 } },
+  { id: "labios", n: "Labios hidratados", d: "Un poco más llenos y parejos, con bálsamo todos los días.", f: { labios: 0.5 } },
 ];
 
 // treatments: which movements each one uses and in what range; the values are searched for this face
@@ -532,7 +536,7 @@ function pintarTratCtl() {
 }
 function pintarExtras() {
   const box = $("#smExtras"); if (!box) return;
-  box.innerHTML = EXTRAS.filter(e => !(e.f && !V.frente && !e.p)).map(e => `<button type="button" class="sm-x${extras.has(e.id) ? " on" : ""}" data-x="${e.id}" aria-pressed="${extras.has(e.id)}"><b>${esc(e.n)}</b><small>${esc(e.d)}</small></button>`).join("");
+  box.innerHTML = EXTRAS.filter(e => (e.f && V.frente) || (e.p && V.perfil) || (!e.f && !e.p)).map(e => `<button type="button" class="sm-x${extras.has(e.id) ? " on" : ""}" data-x="${e.id}" aria-pressed="${extras.has(e.id)}"><b>${esc(e.n)}</b><small>${esc(e.d)}</small></button>`).join("");
 }
 function pintarActivos() {
   const box = $("#smActivos"); if (!box) return;
