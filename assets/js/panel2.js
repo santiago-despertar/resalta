@@ -530,15 +530,14 @@ function pintarPlan() {
       <div class="p5-nums">
         <div><p class="label">${esc(nomK)} hoy</p><b class="p5-v ${color(mk.hoy)}">${f2(mk.hoy)}</b></div>
         <span class="p5-fl" aria-hidden="true">→</span>
-        <div><p class="label">Con tu plan</p><div class="p5-vr"><b class="p5-v ${color(mk.plan)}">${f2(mk.plan)}</b>${mk.plan != null && mk.hoy != null && mk.plan > mk.hoy ? `<span class="p5-delta">+${(mk.plan - mk.hoy).toFixed(1)}</span>` : ""}</div><small>Según tu plan</small></div>
-        <div class="p5-pot"><p class="label">⚡ Potencial</p><b class="p5-v p5-vs ${color(mk.max)}">${f2(mk.max)}</b><small>Lo máximo alcanzable</small></div>
+        <div class="p5-pot"><p class="label">⚡ Tu potencial</p><div class="p5-vr"><b class="p5-v ${color(mk.max)}">${f2(mk.max)}</b>${mk.max != null && mk.hoy != null && mk.max > mk.hoy ? `<span class="p5-delta">+${(mk.max - mk.hoy).toFixed(1)}</span>` : ""}</div><small>Lo máximo alcanzable</small></div>
       </div>
       <div class="p5-cuerpo">
         <div class="p5-fotos"><figure><div class="p5-foto" data-foto="frente"></div><figcaption>Frente</figcaption></figure><figure><div class="p5-foto" data-foto="perfil"></div><figcaption>Perfil</figcaption></figure></div>
         <div class="p5-graf">
           <div class="p5-gt" role="tablist"><button type="button" data-grafica="poblacion" class="${grafica === "poblacion" ? "on" : ""}">▥ Población</button><button type="button" data-grafica="impacto" class="${grafica === "impacto" ? "on" : ""}">≋ Impacto</button></div>
           ${grafica === "impacto" ? `<div class="p5-imp">${[...act].sort((a, b) => (b.sube || 0) - (a.sube || 0)).slice(0, 8).map(p => `<div class="p5-imp-r"><span>${esc(p.titulo)}</span><i><b style="width:${Math.round((p.sube || 0) / maxS * 100)}%"></b></i><em>+${f2(p.sube || 0)}</em></div>`).join("")}</div>`
-            : curvaSVG(k, [{ v: mk.plan, t: `CON TU PLAN · ${f2(mk.plan)} · ${lugar(mk.plan)}`, c: "pot" }, { v: mk.hoy, t: `${nomK.toUpperCase()} · ${f2(mk.hoy)} · ${lugar(mk.hoy)}`, c: "tu" }], [mk.hoy, mk.plan])}
+            : curvaSVG(k, [{ v: mk.max, t: `POTENCIAL · ${f2(mk.max)} · ${lugar(mk.max)}`, c: "pot" }, { v: mk.hoy, t: `${nomK.toUpperCase()} · ${f2(mk.hoy)} · ${lugar(mk.hoy)}`, c: "tu" }], [mk.hoy, mk.max])}
         </div>
       </div>
       <div class="p5-pie"><span>▤ <b>${act.length}</b> acciones</span>${hi ? `<span>$ <b>${esc(dinero(lo))} – ${esc(dinero(hi))}</b></span>` : ""}<span>◈ <b class="p5-cob">${cubre}%</b> de lo que te resta, cubierto</span></div>

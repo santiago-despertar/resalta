@@ -1657,8 +1657,7 @@
             <div class="vplt-yo">${foto ? `<span class="vplt-foto" style="background-image:url('${esc(foto)}')"></span>` : ""}<div><p class="label">Tu plan</p><b>${malas.length} cosas que te restan, en orden</b><small>${todas.length} medidas de frente y perfil</small></div></div>
             <div class="vpl-nums" data-rl-par>
               <div><p class="label">Hoy</p><b class="vpl-n mono borroso">6.2</b><small>Tu calificación general</small></div>
-              <div><p class="label">Con tu plan</p><b class="vpl-n vpl-n2 mono borroso">7.3</b><small>Siguiendo tus pasos</small></div>
-              <div><p class="label">Potencial</p><b class="vpl-n mono borroso">7.6</b><small>Con todo lo recomendado</small></div>
+              <div><p class="label">⚡ Tu potencial</p><b class="vpl-n vpl-n2 mono borroso">7.6</b><small>Lo máximo alcanzable</small></div>
             </div>
             <svg class="vpl-curva" viewBox="0 0 600 190" role="img" aria-label="Curva de la población">
               <defs><linearGradient id="vplG2" x1="0" x2="1"><stop offset="0" stop-color="#CFE4FF" stop-opacity=".5"/><stop offset="1" stop-color="#4F82BC" stop-opacity=".75"/></linearGradient><clipPath id="vplC2"><rect x="300" y="0" width="120" height="190"/></clipPath></defs>
@@ -1667,7 +1666,7 @@
               <path class="vpl-linea" d="M10,160 C120,158 170,130 230,80 C270,45 290,30 300,30 C310,30 330,45 370,80 C430,130 480,158 590,160"/>
               <line x1="300" x2="300" y1="22" y2="160" class="vpl-hoy"/><line x1="420" x2="420" y1="22" y2="160" class="vpl-plan"/>
               <g class="vpl-tag"><rect x="263" y="6" width="74" height="22" rx="11"/><text x="300" y="21">Hoy ?</text></g>
-              <g class="vpl-tag2"><rect x="380" y="6" width="80" height="22" rx="11"/><text x="420" y="21">Tu plan ?</text></g>
+              <g class="vpl-tag2"><rect x="380" y="6" width="80" height="22" rx="11"/><text x="420" y="21">Potencial ?</text></g>
             </svg>
             <div class="vpl-pie"><span><b>${malas.length}</b> cosas que corrige</span><span><b>3</b> niveles, de lo fácil a lo quirúrgico</span><span><b>${todas.length}</b> medidas usadas</span></div>
           </div>
@@ -1681,7 +1680,7 @@
     }
     let vpAnMontado = null;
     function vpTab(t) {
-      if (t === "analisis" && vpOrder && !vpAnMontado) vpAnMontado = import("/assets/js/panel2.js?v=62").then(m => m.montarPrevia({ o: vpOrder, sb, user, fecha: fecha(vpOrder.created_at), box: $("#p2AnVP") })).catch(e => { console.warn("previa analisis", e); vpAnMontado = null; });
+      if (t === "analisis" && vpOrder && !vpAnMontado) vpAnMontado = import("/assets/js/panel2.js?v=63").then(m => m.montarPrevia({ o: vpOrder, sb, user, fecha: fecha(vpOrder.created_at), box: $("#p2AnVP") })).catch(e => { console.warn("previa analisis", e); vpAnMontado = null; });
       $("#vpRes").hidden = t !== "inicio"; $("#vpAn").hidden = t !== "analisis"; $("#vpPlan").hidden = t !== "plan"; $("#vpSim").hidden = t !== "simular"; $("#vpGpt").hidden = t !== "chat"; if (t === "simular") demoSim(); if (t === "chat") demoGpt(); if (t === "plan") planVP();
       $$("#vp [data-vp-tab]").forEach(b => { if (b.closest(".vp-tabs")) b.classList.toggle("on", b.dataset.vpTab === t); });
       $$("#appTabs [data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
@@ -2914,7 +2913,7 @@
 
       // Beta 2 panel (Figma 9.1 to 9.6): Resumen, Análisis and Plan are drawn from this same report
       try {
-        const m = await import("/assets/js/panel2.js?v=62"); P2 = m;
+        const m = await import("/assets/js/panel2.js?v=63"); P2 = m;
         await m.montar({ r, o, sb, user, irA, moneda, planNombre: (C.PLAN_NAMES || {})[o.tier] || "", fecha: fecha(o.paid_at || o.created_at), chatIncluido: chatIncluido(o),
           preguntar: q => { irA("chat"); if (chatIncluido(o)) setTimeout(() => { $("#chatIn").value = q; $("#chatIn").focus(); }, 60); },
           upgrade: async b => {
