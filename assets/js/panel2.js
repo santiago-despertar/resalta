@@ -2,7 +2,7 @@
 // Resumen, Análisis, Plan, Simular and Preguntar for Básico and Completo. The data is the report the AI wrote
 // (pillars, items, plan, procedures) plus the harmony pillar measured with Matías's 66 measurements.
 
-import { NIVELES, EF, COSTO, CATALOGO, corteDe, barbaDe, cejasDe, lentesDe, evita, dibujoCorte, dibujoBarba, dibujoCejas, dibujoLentes, nombreDe, peinarDe, fotoDe, PRECIO } from "/assets/js/estilo.js?v=5";
+import { NIVELES, EF, COSTO, CATALOGO, corteDe, barbaDe, cejasDe, lentesDe, evita, dibujoCorte, dibujoBarba, dibujoCejas, dibujoLentes, nombreDe, peinarDe, fotoDe, PRECIO } from "/assets/js/estilo.js?v=6";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const f1 = v => (typeof v === "number" && isFinite(v) ? v.toFixed(1) : "–");
 const f2 = v => (typeof v === "number" && isFinite(v) ? v.toFixed(2) : "–");
@@ -371,11 +371,16 @@ function pasos() {
   const it = id => { for (const xs of Object.values(S.items)) { const x = xs.find(q => q.id === id); if (x) return x.puntaje; } return null; };
   const bajo = (id, lim) => { const v = it(id); return v != null && v < lim; };
   // triggers: a face with more fat than its structure shows → GLP-1 with a doctor; hair thinning → hair-loss protocol
-  const trig = { grasa: bajo("ang_mejillas", 5.5) || bajo("ang_submenton", 5) || bajo("ang_mandibula", 4.5), caida: bajo("cab_densidad", 5.5) || bajo("cab_linea", 5) };
+  const itx = id => { for (const xs of Object.values(S.items)) { const x = xs.find(q => q.id === id); if (x) return x; } return null; };
+  // a beard that does not fill in (low facial-hair score, or the report says it is patchy) → minoxidil for the beard
+  const vello = itx("dim_vello"), barbaRala = !esMujer() && !!vello && (vello.puntaje < 5.5 || (vello.puntaje < 7 && /ral[ao]|escas|poco vello|no (le )?crece|parche|hueco|dispare/i.test(vello.nota || "")));
+  const trig = { grasa: bajo("ang_mejillas", 5.5) || bajo("ang_submenton", 5) || bajo("ang_mandibula", 4.5), caida: bajo("cab_densidad", 5.5) || bajo("cab_linea", 5), barba: barbaRala };
   S.trig = trig;
   // never suggested on its own: we do not ask whether someone smokes, and the rest are weak or cosmetic extras
   // (they stay in "Agregar acciones")
   const NO_AUTO = new Set(["c_fumar", "c_autobronceador", "c_chicle", "c_guasha", "c_masaje"]);
+  // with a beard that does not fill in, trimming it is not the step: growing it is
+  if (trig.barba) NO_AUTO.add("c_barba");
   const cat = catalogo().filter(c => !EN_LOOK.has(c.id) && !NO_AUTO.has(c.id));
   const out = [];
   const toma = (xs, n) => xs.filter(c => !out.includes(c)).sort((x, y) => (y.sube || 0) - (x.sube || 0)).slice(0, n).forEach(c => out.push(c));
