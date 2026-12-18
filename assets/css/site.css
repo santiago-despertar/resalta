@@ -4334,3 +4334,31 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .p5-h{flex-wrap:wrap;gap:12px}
 .p5-c-h{display:flex!important;justify-content:flex-start}
 li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch;grid-template-columns:none}
+/* action detail window */
+.p5-c{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.p5-c:hover{border-color:var(--ink-muted);box-shadow:0 14px 30px -22px rgba(22,25,29,.35)}
+.p5d .p2-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.p5d-t{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.p5d-t h3{font-size:28px;font-weight:400;margin:0;letter-spacing:-.02em}
+.p5d-sube{font:500 24px var(--font-mono);color:var(--ok);text-align:right;white-space:nowrap}
+.p5d-sube small{display:block;font:400 12px var(--font-sans);color:var(--ink-muted)}
+.p5d-que{margin:8px 0 16px;font-size:16px;line-height:1.5}
+.p5d-imp{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.p5d-imp div{background:#EAF4EE;border-radius:12px;padding:8px 12px}
+.p5d-imp small{display:block;font-size:10.5px;letter-spacing:.1em;color:#2E6B4A}
+.p5d-imp b{font:500 16px var(--font-mono);color:var(--ok)}
+.p5d-cajas{grid-template-columns:repeat(4,1fr)}
+.p5d-l{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.p5d-f{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+.p5d-f:first-child{border-top:0}
+.p5d-f b{display:block;font-weight:500;font-size:14.5px}
+.p5d-f small{display:block;color:var(--ink-muted);font-size:12.5px}
+.p5d-pt{width:8px;height:8px;border-radius:50%;background:currentColor}
+.p5d-f em{font-style:normal;font-size:15px}
+.p5d-p{margin:0 0 6px;line-height:1.55}
+.p5d-b{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:22px}
+.p5d-b .btn{height:44px}
+.p5d-q{margin-left:auto;color:var(--bad)}
+.p5d-nota{margin:14px 0 0;font-size:12.5px}
+@media (max-width:620px){.p5d-cajas{grid-template-columns:1fr 1fr}.p5d-t h3{font-size:23px}.p5d-b .btn{flex:1 1 100%}.p5d-q{margin:0 auto}}
+.p2-modal-c:has(.p5d){max-width:720px;width:100%}

@@ -336,7 +336,8 @@ function impacto(p, zs, forma, factor = 1) {
     areas.push(q.x);
   }
   p.porPilar = por; p.sube = Object.values(por).reduce((a, b) => a + b, 0) / 4; p.F = F; p.Pf = Pf;
-  p.areas = [...new Map(areas.sort((a, b) => a.puntaje - b.puntaje).map(x => [problema(x).toLowerCase(), x])).values()].slice(0, 5);
+  p.areasTodas = [...new Map(areas.sort((a, b) => a.puntaje - b.puntaje).map(x => [problema(x).toLowerCase(), x])).values()];
+  p.areas = p.areasTodas.slice(0, 5);
   p.impacto = p.sube >= 0.1 ? "alto" : p.sube >= 0.03 ? "medio" : p.sube > 0 ? "bajo" : null;
 }
 const accionDe = c => { const p = { id: c.id, titulo: c.n, texto: c.que, fase: c.que, tipo: c.nivel, cat: c }; impacto(p, c.z, c.forma, EF[c.ef][1]); return p; };
@@ -531,6 +532,32 @@ function pintarPlan() {
     </section>`;
   arrastre(); fotos();
 }
+// ---------- the detail of an action, like FaceIQ: what it is, what it raises, what it fixes, price, time, cautions
+function verAccion(id) {
+  const p = pasos().find(x => x.id === id); if (!p) return;
+  const c = p.cat || catDe(p), [tn, tc] = TIPO5[p.tipo] || TIPO5.basico, hecho = hechos().has(p.id), proc = p.tipo === "min_inv" || p.tipo === "cirugia";
+  const por = PIL.map(([k, n]) => [n, ((p.porPilar || {})[k] || 0) / 4]).filter(([, v]) => v > 0.004);
+  const fila = x => { const val = x.tipo === "medida" ? valorTxt(x) : ""; return `<div class="p5d-f"><span class="p5d-pt ${color(x.puntaje)}"></span><div><b>${esc(problema(x))}</b><small>${esc(x.tipo === "medida" ? `${x.nombre}${val ? " · tú " + val : ""}${x.ideal ? ` · ideal ${x.ideal[0]} a ${x.ideal[1]}` : ""}` : (x.grupo || PIL.find(q => q[0] === x.pilar)?.[1] || ""))}</small></div><em class="mono ${color(x.puntaje)}">${f1(x.puntaje)}</em></div>`; };
+  const cajas = [["PRECIO APROX.", c ? rango(c.id) : "–"], ["RESULTADOS", (c && c.t) || "–"], ["RECUPERACIÓN", (c && c.rec) || "Ninguna"], ["EFECTIVIDAD", c ? EF[c.ef][0] : "–"]];
+  const box = $("#p2Modal .p2-modal-c");
+  box.innerHTML = `<div class="p5d">
+    <div class="p2-h"><span class="p5-tipo ${tc}">${tn}</span><button type="button" class="p2-x" data-cerrar-modal aria-label="Cerrar">×</button></div>
+    <div class="p5d-t"><h3>${esc(p.titulo)}</h3>${p.sube > 0 ? `<span class="p5d-sube">+${f2(p.sube)}<small>a tu general</small></span>` : ""}</div>
+    ${c && c.que ? `<p class="p5d-que">${esc(c.que)}</p>` : ""}
+    ${p.F > 0.005 || p.Pf > 0.005 || por.length ? `<div class="p5d-imp">${p.F > 0.005 ? `<div><small>FRENTE</small><b>+${f2(p.F)}</b></div>` : ""}${p.Pf > 0.005 ? `<div><small>PERFIL</small><b>+${f2(p.Pf)}</b></div>` : ""}${por.map(([n, v]) => `<div><small>${esc(n.toUpperCase())}</small><b>+${f2(v)}</b></div>`).join("")}</div>` : ""}
+    <div class="p3-cajas p5d-cajas">${cajas.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join("")}</div>
+    ${(p.areasTodas || []).length ? `<p class="label p2-sub">Lo que corrige en tu cara</p><div class="p5d-l">${p.areasTodas.slice(0, 8).map(fila).join("")}</div>` : ""}
+    ${c && c.como ? `<p class="label p2-sub">Cómo funciona</p><p class="hint p5d-p">${esc(c.como)}</p>` : ""}
+    ${p.considerar ? `<p class="label p2-sub">Antes de decidir</p><p class="hint p5d-p">${esc(p.considerar)}</p>` : ""}
+    ${c && c.ojo ? `<p class="label p2-sub">Ten en cuenta</p><p class="hint p5d-p">${esc(c.ojo)}</p>` : ""}
+    <div class="p5d-b">${S.o.tier === "hard" && proc && c && c.sim ? `<button type="button" class="btn btn-primary" data-ir="simular" data-sim="${esc(c.sim)}" data-cerrar-modal>◐ Verlo en mi cara</button>` : ""}
+      <button type="button" class="btn btn-ghost" data-hecho-m="${esc(p.id)}">${hecho ? "✓ Hecho" : "Marcar como hecho"}</button>
+      <button type="button" class="btn btn-ghost" data-preguntar="Háblame de ${esc(p.titulo.toLowerCase())} para mi cara">✦ Pregúntale a Resalta GPT</button>
+      <button type="button" class="p2-link p5d-q" data-quitar="${esc(p.id)}" data-cerrar-modal>Quitar del plan</button></div>
+    ${proc ? `<p class="hint p5d-nota">Es información para orientarte, no una indicación médica. Un procedimiento se decide con un médico certificado.</p>` : ""}
+  </div>`;
+  $("#p2Modal").hidden = false;
+}
 // what they marked as done, kept on this device
 const kHecho = () => "rs_hecho_" + S.o.id;
 function hechos() { try { return new Set(JSON.parse(localStorage.getItem(kHecho()) || "[]")); } catch (e) { return new Set(); } }
@@ -709,6 +736,8 @@ document.addEventListener("toggle", e => {
 document.addEventListener("click", async e => {
   if (!S) return;
   const t = e.target;
+  // leaving the detail window for another place (simulator, chat) or removing the action closes it
+  if (t.closest("#p2Modal .p5d") && t.closest("[data-ir],[data-preguntar],[data-quitar]")) $("#p2Modal").hidden = true;
   const chip = t.closest(".p2-chips button");
   if (chip && chip.closest("[data-grupo]")) { const g = chip.closest(".p2-chips").dataset.grupo; S.pil[g] = chip.dataset.k; ({ res: general, fort: fortalezas, mej: mejorar, pot: potencial, plan: pintarPlan })[g](); return; }
   const mas = t.closest("[data-mas]");
@@ -744,8 +773,12 @@ document.addEventListener("click", async e => {
   if (t.closest("#p2VerTar")) { const c = $("#protoCard"); if (c) { $("#p2Modal .p2-modal-c").innerHTML = ""; $("#p2Modal .p2-modal-c").appendChild(c); c.hidden = false; $("#p2Modal").hidden = false; } return; }
   if (t.closest("[data-cerrar-modal]") || t.id === "p2Modal") { $("#p2Modal").hidden = true; return; }
   const up = t.closest("[data-upgrade]"); if (up) { S.upgrade(up); return; }
+  const hm = t.closest("[data-hecho-m]"); if (hm) { marcarHecho(hm.dataset.hechoM); pintarPlan(); verAccion(hm.dataset.hechoM); return; }
+  // a card opens its detail (but not when the click was on one of its buttons)
+  const card = t.closest("#p2Plan .p5-c"); if (card && !t.closest("button,a") && !card.classList.contains("borroso")) { verAccion(card.dataset.paso); return; }
+  if (card && card.classList.contains("borroso") && !t.closest("button,a")) { const u = $("#p2Plan [data-upgrade]"); if (u) u.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
   const ir = t.closest("[data-ir]");
-  if (ir && t.closest("#p2Res,#p2An,#p2Plan")) {
+  if (ir && t.closest("#p2Res,#p2An,#p2Plan,#p2Modal")) {
     // "Verlo en mi cara" opens the simulator with that treatment already applied
     if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=47").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
     S.irA(ir.dataset.ir); return;
