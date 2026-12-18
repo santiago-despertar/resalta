@@ -3921,3 +3921,4 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .p3-modo button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(20,25,30,.12)}
 .p3-modo-d{margin:-4px 0 12px}
 @media (max-width:760px){.p3-res .p2-h{align-items:flex-start}.p3-modo{width:100%}.p3-modo button{flex:1}}
+.p3-irplan{width:100%;justify-content:center;margin-top:10px}

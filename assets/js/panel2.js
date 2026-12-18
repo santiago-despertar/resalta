@@ -275,7 +275,7 @@ function potencial() {
   const top = act.filter(p => p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 3);
   const lista = top.length ? top : act.slice(0, 3);
   const X = t => `${Math.max(0, Math.min(10, t)) * 10}%`;
-  $("#p2Pot").innerHTML = `<div class="p2-h"><h3><span aria-hidden="true">↗</span> Tu potencial</h3><button type="button" class="btn btn-primary p2-btn-s" data-ir="plan">Ver plan →</button></div>
+  $("#p2Pot").innerHTML = `<div class="p2-h"><h3><span aria-hidden="true">↗</span> Tu potencial</h3></div>
     ${tabs("pot", k, [["general", "General"], ...PIL])}
     <div class="p2-hmp">
       <div><small>HOY</small><b class="p2-num md ${color(hoy)}">${f1(hoy)}</b></div><span class="p2-flecha" aria-hidden="true">→</span>
@@ -285,7 +285,7 @@ function potencial() {
     <div class="p2-escala"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div>
     <p class="label p2-sub">Lo que más te sube</p>
     <div class="p2-pasos">${lista.map((p, i) => `<div class="p2-paso"><span class="p2-n">${i + 1}</span><div><b>${esc(p.titulo)}</b><small>${esc(NIVEL_N[p.tipo])}</small></div><span class="verde mono">${p.sube > 0 ? "+" + f2(p.sube) : ""}</span></div>`).join("")}</div>
-    <button type="button" class="p2-mas" data-ir="plan">Ver tu plan completo ⌄</button>
+    <button type="button" class="btn btn-primary p3-irplan" data-ir="plan">Ir a mi plan →</button>
     <p class="p2-aviso">⚠ Es información para orientarte, no una recomendación médica. <a href="/terminos">Ver términos</a></p>`;
 }
 
