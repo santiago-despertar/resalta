@@ -1572,6 +1572,28 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
       if (t === "analisis") registrar("vista_previa_analisis", {});
     }
+    // the blurred numbers of the preview keep changing value and color (red, amber, green), like FaceIQ, to make people
+    // curious; they are random, never the real hidden score. Stopped for people who ask for less motion.
+    let ruleta = null;
+    function ruletaBorrosos() {
+      if (ruleta || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const gira = () => {
+        $$("#vp .mono.borroso").forEach((el, i) => {
+          const t = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (!t) return;
+          const dec = /\.\d\d/.test(t.textContent) ? 2 : 1, v = 3 + Math.random() * 6.8;
+          setTimeout(() => {
+            el.classList.add("rl-cambia");
+            setTimeout(() => {
+              t.textContent = v.toFixed(dec);
+              el.classList.remove("rl-rojo", "rl-ambar", "rl-verde");
+              el.classList.add(v < 5 ? "rl-rojo" : v < 7 ? "rl-ambar" : "rl-verde");
+              el.classList.remove("rl-cambia");
+            }, 160);
+          }, i * 90);
+        });
+      };
+      gira(); ruleta = setInterval(() => { if (!document.hidden && !$("#vp").hidden) gira(); }, 1600);
+    }
     async function vistaPrevia(o) {
       vpOrder = o;
       document.documentElement.classList.add("con-reporte", "con-previa");
@@ -1579,7 +1601,7 @@
       $$("#appTabs [data-t]").forEach(b => { if (b.dataset.t !== "inicio" && b.dataset.t !== "analisis" && !b.querySelector(".lk")) b.insertAdjacentHTML("beforeend", ' <span class="lk" aria-hidden="true">🔒</span>'); });
       fijarNivel(o.answers || {}, o.id);
       const b2 = o.medidas.beta2, rs = b2.resumen || {};
-      $("#vp").hidden = false;
+      $("#vp").hidden = false; ruletaBorrosos();
       $("#vpFecha").textContent = "Vista previa · " + fecha(o.created_at);
       const f = rs.frente;
       $("#vpArm").textContent = f == null ? "–" : f.toFixed(1);

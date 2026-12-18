@@ -3956,3 +3956,10 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .con-previa .vp{margin-top:0}
 .con-previa #vpRes .vp-h,.con-previa #p2AnVP .p2-t{margin-top:6px}
 @media (max-width:640px){.vp-cta{padding:22px 20px}.vp-cta h3{font-size:22px}.vp-cta .btn{width:100%;justify-content:center}}
+/* preview: blurred numbers that keep changing value and color */
+#vp .mono.borroso{transition:color .5s ease,opacity .16s ease,transform .16s ease;display:inline-block}
+#vp p.mono.borroso{display:block}
+#vp .mono.borroso.rl-cambia{opacity:.35;transform:translateY(-3px)}
+#vp .mono.borroso.rl-rojo{color:var(--bad)}
+#vp .mono.borroso.rl-ambar{color:var(--warn)}
+#vp .mono.borroso.rl-verde{color:var(--ok)}
