@@ -345,15 +345,30 @@ export async function analizarPerfil(image, sexo) {
   let H = Math.max(10, (yBotSkin - yTop) * 1.05);
   const yPrn = max(yTop + 0.25 * H, yTop + 0.72 * H);
   if (yPrn === null) throw new Error("perfil_no_claro");
+  // How far in front of the straight line between two rows each row in between sits (positive = in front).
+  // The soft-tissue points between the nose and the chin are the bumps and dips relative to their neighbours,
+  // which holds whatever the size of the lips or the tilt of the head; fixed windows did not.
+  const fuera = (y1, y2, sgn) => {
+    if (y1 === null || y2 === null || y2 - y1 < 2) return null;
+    let best = null, bv = -1e9;
+    for (let y = y1 + 1; y < y2; y++) { if (a[y] === null || a[y1] === null || a[y2] === null) continue;
+      const v = sgn * (a[y] - (a[y1] + (a[y2] - a[y1]) * (y - y1) / (y2 - y1))); if (v > bv) { bv = v; best = y; } }
+    return best;
+  };
+  // the chin: the most forward point before the edge falls back to the neck
+  const yIni = Math.round(yPrn + 0.3 * H);
+  let yFin = null, tope = -1e9;
+  for (let y = yIni; y < mh; y++) { if (a[y] === null) continue; if (a[y] > tope) tope = a[y]; if (a[y] < tope - 0.06 * H) { yFin = y; break; } }
+  if (yFin === null) throw new Error("perfil_no_claro");
+  const yPog = max(yIni, yFin - 1);
   const ySn = min(yPrn + 0.01 * H, yPrn + 0.14 * H);
-  const yLs = max(ySn + 0.01 * H, ySn + 0.13 * H);
-  // the mouth line first (the dip right under the upper lip), then the lower lip as the bump after it: searching
-  // the lower lip in a fixed window picked the bottom of the upper lip when the lower lip sits further back
-  const ySto0 = yLs === null ? null : min(yLs + 1, yLs + 0.1 * H);
-  const yLi = ySto0 === null ? null : max(ySto0 + 1, ySto0 + 0.1 * H);
-  const ySto = yLi === null ? ySto0 : min(yLs + 1, yLi);
-  const yB = min(yLi + 0.01 * H, yLi + 0.14 * H);
-  const yPog = max(yB + 0.01 * H, yB + 0.16 * H);
+  const yLs = max(ySn + 0.01 * H, Math.min(ySn + 0.13 * H, yPog - 0.12 * H));
+  // the dip between the lower lip and the chin, then the lower lip as the bump between the upper lip and that dip,
+  // then the mouth line as the dip between the two lips
+  const yB0 = fuera(yLs, yPog, -1);
+  const yLi = fuera(yLs, yB0, 1);
+  const ySto = fuera(yLs, yLi, -1) ?? yLi;
+  const yB = fuera(yLi, yPog, -1) ?? yB0;
   if ([ySn, yLs, yLi, yB, yPog].some(v => v === null)) throw new Error("perfil_no_claro");
 
   // contour under the chin: bottom of the person in every column, walking from the chin back to the neck
