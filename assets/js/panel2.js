@@ -2,7 +2,7 @@
 // Resumen, Análisis, Plan, Simular and Preguntar for Básico and Completo. The data is the report the AI wrote
 // (pillars, items, plan, procedures) plus the harmony pillar measured with Matías's 66 measurements.
 
-import { NIVELES, EF, COSTO, CATALOGO, corteDe, barbaDe, cejasDe, lentesDe, evita, dibujoCorte, dibujoBarba, dibujoCejas, dibujoLentes, nombreDe, peinarDe, fotoDe, PRECIO } from "/assets/js/estilo.js?v=6";
+import { NIVELES, EF, COSTO, CATALOGO, corteDe, barbaDe, cejasDe, lentesDe, evita, dibujoCorte, dibujoBarba, dibujoCejas, dibujoLentes, nombreDe, peinarDe, fotoDe, PRECIO } from "/assets/js/estilo.js?v=7";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const f1 = v => (typeof v === "number" && isFinite(v) ? v.toFixed(1) : "–");
 const f2 = v => (typeof v === "number" && isFinite(v) ? v.toFixed(2) : "–");
@@ -199,7 +199,7 @@ function detalleTxt(x) {
 }
 
 // each issue links to the plan steps that work on it: plan steps and procedures whose text mentions the same zone
-const ZONAS = { cuello: /cuello|papada|cervic|submento/i, menton: /ment[oó]n|pogon/i, mandibula: /mand[ií]bula|maser|gon[ií]a/i, nariz: /nari|nasal|rino/i, labios: /labi|boca|comisur|filtr|cupido/i, ojos: /ojo|ojera|p[aá]rpad|cantal|blefaro/i, cejas: /ceja/i, pomulos: /p[oó]mulo|mejilla|malar|bichect/i, piel: /piel|poro|acn|grano|mancha|textura|brillo/i, cabello: /cabell|pelo|corte|frente|entradas/i, barba: /barba|bigote/i, grasa: /grasa|peso|cara llena|hinchaz|retenci/i, postura: /postura|cabeza hacia/i, dientes: /diente|sonris|enc[ií]a/i, tercios: /tercio|proporci/i };
+const ZONAS = { cuello: /cuello|papada|cervic|submento/i, menton: /ment[oó]n|pogon/i, mandibula: /mand[ií]bula|maser|gon[ií]a/i, nariz: /nari|nasal|rino/i, labios: /labi|boca|comisur|filtr|cupido/i, ojos: /ojo|ojera|p[aá]rpad|cantal|blefaro/i, cejas: /ceja/i, pomulos: /p[oó]mulo|mejilla|malar|bichect/i, piel: /piel|poro|acn|grano|mancha|textura|brillo/i, cabello: /cabell|pelo|corte|frente|entradas/i, barba: /barba|bigote/i, grasa: /grasa|peso|cara llena|hinchaz|retenci/i, postura: /postura|cabeza hacia/i, dientes: /diente|sonris|\benc[ií]a/i, tercios: /tercio|proporci/i };
 const zonasDe = t => Object.keys(ZONAS).filter(z => ZONAS[z].test(t || ""));
 function pasosPara(x) {
   const zs = zonasDe(`${x.nombre} ${x.tecnico || ""} ${x.defecto || ""} ${x.grupo || ""}`);
@@ -343,7 +343,7 @@ function problemas() {
 // how much a step takes back: what the issues it works on take away, per pillar and per view
 function impacto(p, zs, forma, factor = 1) {
   const por = {}; let F = 0, Pf = 0; const areas = [];
-  for (const q of problemas()) if ((forma || !q.medida) && q.zs.some(z => zs.includes(z)) && !(q.x.grupo === "Piel" && !zs.includes("piel"))) {
+  for (const q of problemas()) if ((forma || !q.medida) && q.zs.some(z => zs.includes(z)) && !(q.x.grupo === "Piel" && !zs.includes("piel")) && !(q.x.id === "lab_hidratacion" && !(p.cat || {}).hidrata)) {
     const r = q.resta * factor; por[q.k] = (por[q.k] || 0) + r;
     if (q.vista === "perfil") Pf += r / 4; else F += r / 4;
     areas.push(q.x);
