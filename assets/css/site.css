@@ -3925,3 +3925,6 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .msg.warn{background:#FBF1DF;color:#7A5212}
 /* account step: with no Back button, Continue spans the row like the Google button under it */
 #o2Cuenta .onb2-nav:has(#o2CAtras[hidden]) .btn-light{max-width:none;margin-left:0}
+.onb2 .hint.onb2-solo{margin-top:10px}
+@media (min-width:900px) and (hover:hover){.onb2 .hint.onb2-solo{display:none}}
+.onb2 .hint.onb2-solo{text-align:center}

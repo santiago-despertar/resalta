@@ -731,7 +731,7 @@
         const m = $("#o2SimM"); m.setAttribute("x1", 63); m.setAttribute("x2", x - 7);
         const d = $("#o2SimD"); d.setAttribute("x", (63 + x - 7) / 2); d.textContent = cm < 100 ? cm + " cm" : (cm / 100).toFixed(1).replace(".0", "") + " m";
         sim.classList.toggle("bien", v > 0.85); sim.classList.toggle("medio", v > 0.4 && v <= 0.85);
-        $("#o2SimTag").textContent = v > 0.85 ? "Así sí" : v > 0.4 ? "Casi" : "Así no";
+        $("#o2SimTag").textContent = v > 0.85 ? "Ideal" : v > 0.4 ? "Mejor" : "Muy cerca";
       };
       r.addEventListener("input", () => { sim._toco = 1; pinta(r.value / 100); });
       pinta(0);
