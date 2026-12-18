@@ -264,6 +264,14 @@ export async function analizarPerfil(image, sexo) {
     else if (c === 1) { hx += x; hn++; }
   }
   if (fn < mw * mh * 0.01) throw new Error("sin_cara");
+  // top and bottom of the face skin from the rows that really have it (a few stray pixels elsewhere, a hand or
+  // the neck read as face, used to stretch the face height and every search window after it)
+  { const filas = new Array(mh).fill(0);
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) if (at(x, y) === 3) filas[y]++;
+    const minimo = Math.max(2, 0.08 * Math.max(...filas));
+    let t = 0; while (t < mh && filas[t] < minimo) t++;
+    let b2 = mh - 1; while (b2 > t && filas[b2] < minimo) b2--;
+    if (b2 > t) { yTop = Math.max(yTop, t); yBotSkin = Math.min(yBotSkin, b2); } }
   const fcx = fx / fn;
   const d = hn > fn * 0.1 ? Math.sign(fcx - hx / hn) || 1 : (fcx > mw / 2 ? 1 : -1);
 
