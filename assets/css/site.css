@@ -4480,3 +4480,14 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 .o2-dev-w .o2-call,.o2-back .o2-call{transform:none;height:0;align-items:center}
 .o2-call i{position:relative}
 .o2-call i::before{left:-3.5px;top:-3px;margin:0}
+/* f2: camera pushes in on the zoom control while it switches to 2x, so the iOS controls read at real size */
+.o2-esc-f.f2{overflow:hidden}
+.o2-acerca{transform-origin:55% 68.7%;animation:o2Acerca 9s 3s var(--o-ease) infinite both}
+@keyframes o2Acerca{0%,6%{transform:scale(1)}15%,31%{transform:scale(2.5)}36%,100%{transform:scale(1)}}
+.o2-acerca.o2-dev-w:not(.izq){margin-right:0}
+.o2-cam-zoom .dos::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #5BE59A;box-shadow:0 0 10px rgba(91,229,154,.7);opacity:0;animation:o2Anillo 9s 3s infinite both}
+@keyframes o2Anillo{0%,12%{opacity:0;transform:scale(1.25)}16%,31%{opacity:1;transform:scale(1)}34%,100%{opacity:0;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.o2-acerca,.o2-cam-zoom .dos::after{animation:none}}
+@keyframes o2Zs{0%,10%{opacity:1}10.6%,33.4%{opacity:0}34%,100%{opacity:1}}
+@keyframes o2Zn{0%,10%{opacity:0}10.6%,33.4%{opacity:1}34%,100%{opacity:0}}
+.o2-esc-dots{z-index:4}
