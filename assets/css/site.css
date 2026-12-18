@@ -4471,3 +4471,12 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 .o2-back img{display:block;width:100%;height:100%}
 .o2-back .o2-call{transform:translateY(-50%);z-index:2}
 @media (max-width:360px){.o2-back.izq{margin-right:44%}.o2-back .o2-call span{font-size:11.5px;padding:4px 9px}.o2-back .o2-call i{width:30px}}
+/* viewfinder shows the real photo; screen bleeds under the bezel so no seam shows */
+.o2-cam-vf{background:#000}
+.o2-cam-vf img{object-fit:cover;padding:0;opacity:1}
+.o2-cam-bot .thumb img{object-fit:cover;padding:0;background:none}
+.o2-ip-scr{left:22.4px;top:21.4px;width:394px;height:854.2px;border-radius:57px}
+/* callout: the dot sits exactly on --x/--y */
+.o2-dev-w .o2-call,.o2-back .o2-call{transform:none;height:0;align-items:center}
+.o2-call i{position:relative}
+.o2-call i::before{left:-3.5px;top:-3px;margin:0}
