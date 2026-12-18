@@ -484,9 +484,16 @@ function aplicarTratamientos() {
     const lado = (k, x) => { const [lo, hi] = util[k]; return x !== 0 ? Math.sign(x) : (Math.abs(hi) >= Math.abs(lo) ? 1 : -1); };
     const minimo = k => { const [lo, hi] = util[k]; return 0.7 * Math.max(Math.abs(lo), Math.abs(hi)); };
     const r5 = x => Math.round(x * 2) / 2;
-    const base = o.gana >= 0.05 ? o.v : {};
-    const usa = o.gana >= 0.05 ? Object.keys(util).filter(k => base[k]) : Object.keys(util);
-    const v = {}; usa.forEach(k => { const x = base[k] || 0; v[k] = r5(lado(k, x) * Math.max(Math.abs(x), minimo(k))); });
+    const v = {};
+    if (o.gana >= 0.05) {
+      // the best amount for the score, made as visible as it can be while still raising it (keeps 80% of the gain)
+      Object.assign(v, o.v);
+      for (const k of Object.keys(util)) {
+        if (!v[k]) continue;
+        const [lo, hi] = util[k], tope = Math.max(Math.abs(lo), Math.abs(hi));
+        for (const f of [0.7, 0.55, 0.4]) { const x = r5(Math.sign(v[k]) * f * tope); if (Math.abs(x) <= Math.abs(v[k])) break; const g = gananciaDe({ ...v, [k]: x }); if (g >= Math.max(0.05, o.gana * 0.8)) { v[k] = x; break; } }
+      }
+    } else Object.keys(util).forEach(k => { v[k] = r5(lado(k, 0) * minimo(k)); });
     Object.assign(mov, v);
     const g = gananciaDe(v), quien = ids.length === 1 ? nombres[0] : "Esta combinación", quienMin = ids.length === 1 ? nombres[0].toLowerCase() : "esta combinación";
     nota.textContent = g >= 0.05 ? (ids.length === 1 ? `Calculado para tu cara: ${quien}. Ajusta los milímetros de cada movimiento abajo, o suma otro tratamiento.` : `Combinando ${nombres.join(", ")}. Toca uno para quitarlo.`)
