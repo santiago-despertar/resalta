@@ -368,11 +368,12 @@ export async function analizarPerfil(image, sexo) {
   let yFin = null, tope = -1e9;
   for (let y = yIni; y < mh; y++) {
     if (a[y] === null) continue; if (a[y] > tope) tope = a[y];
-    if (a[y] < tope - 0.06 * H) {
-      // a dip that comes back (between the lower lip and the chin) is not the end of the chin
-      let vuelve = false;
-      for (let j = y + 1; j < Math.min(mh, y + 0.1 * H); j++) if (a[j] !== null && a[j] > tope - 0.03 * H) { vuelve = true; break; }
+    if (a[y] < tope - 0.05 * H) {
+      // a dip that comes forward again (between the lower lip and the chin) is not the end of the chin
+      let vuelve = false, fondo2 = a[y];
+      for (let j = y + 1; j < Math.min(mh, y + 0.15 * H); j++) { if (a[j] === null) continue; if (a[j] < fondo2) fondo2 = a[j]; else if (a[j] > fondo2 + 0.03 * H) { vuelve = true; break; } }
       if (!vuelve) { yFin = y; break; }
+      tope = -1e9; // measure the next drop from the chin, not from the lips
     }
   }
   if (yFin === null) throw new Error("perfil_no_claro");
