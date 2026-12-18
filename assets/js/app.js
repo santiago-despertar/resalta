@@ -1588,7 +1588,7 @@
     }
     function pintarDemoSim() {
       const d = SIM_DEMOS[simDemo.i], f2 = v => v.toFixed(2), sube = (a, b) => `+${(b - a).toFixed(2)}`;
-      $("#vpsDespImg").src = ["/assets/img/sim-demo/genioplastia.jpg", "/assets/img/sim-demo/rinoplastia.jpg"][simDemo.i] || "/assets/img/sim-demo/genioplastia.jpg";
+      { const k = ["g", "r"][simDemo.i] || "g"; $("#vpsAntesImg").src = `/assets/img/sim-demo/${k}-antes.jpg`; $("#vpsDespImg").src = `/assets/img/sim-demo/${k}-desp.jpg`; }
       $("#vpsPanel").innerHTML = `<div class="vps-b"><p class="vps-k">Tratamiento</p><h3>${esc(d.n)}</h3><p class="hint">${esc(d.tipo)}</p>${d.mov.map(([n, v]) => `<div class="vps-mov"><span>${esc(n)}</span><b>${esc(v)}</b></div>`).join("")}</div>
         <div class="vps-b vps-b2"><p class="label">Armonía</p><p class="vps-sc"><span>${f2(d.arm[0])}</span> → <b>${f2(d.arm[1])}</b><em>${sube(...d.arm)}</em></p><p class="hint">Perfil ${f2(d.per[0])} → ${f2(d.per[1])} <b class="vps-ok">${sube(...d.per)}</b></p></div>
         <div class="vps-b"><p class="label">Medidas que se mueven</p>${d.med.map(([n, a, b]) => `<div class="vps-m"><span>${esc(n)}</span><span class="mono"><s>${esc(a)}</s> → <b>${esc(b)}</b></span><i>Ideal</i></div>`).join("")}</div>`;
