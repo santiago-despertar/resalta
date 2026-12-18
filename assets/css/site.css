@@ -4448,3 +4448,6 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 @keyframes o2Zs{0%,10%{opacity:1}12%,34%{opacity:0}36%,100%{opacity:1}}
 @keyframes o2Zn{0%,10%{opacity:0}12%,34%{opacity:1}36%,100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.o2-cam-zoom .uno,.o2-cam-zoom .dos,.o2-cam-zoom .z b{animation:none}.o2-cam-zoom .uno{transform:scale(1.16)}.o2-cam-zoom .uno .s{opacity:1}.o2-cam-zoom .uno .n{opacity:0}}
+.vps-ba .vps-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block}
+.vps-ba .vps-desp{position:absolute;inset:0}
+.vps-ba .vps-et,.vps-ba .vps-vista{background:rgba(0,0,0,.42);color:#fff;padding:4px 10px;border-radius:999px;backdrop-filter:blur(4px)}
