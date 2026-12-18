@@ -524,7 +524,7 @@ function pintarPlan() {
   const cubre = (() => { const zs = new Set(act.flatMap(p => p.cat ? p.cat.z : [])), iss = problemas(), tot = iss.reduce((t, q) => t + q.resta, 0) || 1; return Math.round(iss.filter(q => q.zs.some(z => zs.has(z))).reduce((t, q) => t + q.resta, 0) / tot * 100); })();
   const grafica = S.graficaPlan || "poblacion";
   box.innerHTML = `<section class="card p5-plan">
-      <div class="p5-h"><h3><span class="p5-ic" aria-hidden="true">↗</span> Tu plan</h3><div class="p5-hr"><div class="p3-modo p3-modo3" role="tablist" aria-label="Tipo de plan">${[["habitos", "Solo hábitos"], ["agujas", "+ Agujas"], ["todo", "+ Cirugía"]].map(([v, n]) => `<button type="button" role="tab" aria-selected="${modo === v}" class="${modo === v ? "on" : ""}" data-modo2="${v}">${n}</button>`).join("")}</div><span class="p5-sel">${act.length} acciones</span></div></div>
+      <div class="p5-h"><h3><span class="p5-ic" aria-hidden="true">↗</span> Tu plan</h3><span class="p5-sel">${act.length} acciones</span></div>
       ${tabs("plan", k, [["general", "General"], ...PIL])}
       <div class="p5-nums">
         <div><p class="label">${esc(nomK)} hoy</p><b class="p5-v ${color(mk.hoy)}">${f2(mk.hoy)}</b></div>
@@ -544,6 +544,7 @@ function pintarPlan() {
     </section>
     <section class="p5-tl">
       <div class="p5-tl-h"><div><h2 class="p2-t">Tu línea de tiempo</h2><p class="hint">De lo que más te sube a lo que menos. Arrastra una tarjeta para cambiar el orden y marca el número cuando la hagas.</p></div><button type="button" class="btn btn-primary p2-btn-s" data-agregar="1">+ Agregar acciones</button></div>
+      <div class="p5-modo"><div class="p3-modo p3-modo3" role="tablist" aria-label="Tipo de plan">${[["habitos", "Solo hábitos"], ["agujas", "+ Agujas"], ["todo", "+ Cirugía"]].map(([v, n]) => `<button type="button" role="tab" aria-selected="${modo === v}" class="${modo === v ? "on" : ""}" data-modo2="${v}">${n}</button>`).join("")}</div></div>
       ${act.length ? `<ol class="p2-tl p5-grid" id="p2Tl">${lista.map((p, i) => tarjeta5(p, i, basico)).join("")}</ol>` : `<p class="hint p2-nota">Tu plan está vacío. Usa Agregar acciones para armarlo.</p>`}
       ${basico ? ventaInline("plan") : ""}
       <p class="hint p5-nota">Precios aproximados de clínicas en México; cambian por ciudad y por médico. Los procedimientos y medicamentos con receta se deciden con un médico certificado.</p>

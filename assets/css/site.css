@@ -4367,3 +4367,4 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 .p2-potg .p2-curva{width:100%;height:auto}
 .p2-curva .bt{font:600 9px var(--font-sans);letter-spacing:.14em;fill:var(--ok);opacity:.55;dominant-baseline:middle}
 .p2-curva .band{opacity:.14}
+.p5-modo{margin:18px 0 16px}
