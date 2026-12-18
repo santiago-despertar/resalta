@@ -1628,10 +1628,53 @@
       $("#vpgModo").textContent = modo; $("#vpgChat").innerHTML = chat;
       $("#vpgSug").innerHTML = sug.map(q => `<button type="button" data-vp-lock>${esc(q)} <span aria-hidden="true">→</span></button>`).join("");
     }
+    // the Plan sales page, built from this person's analysis: their photo, what takes points away from them (front
+    // names shown, profile ones locked), and their steps by level with the titles and gains blurred
+    function planVP() {
+      const b2 = vpOrder && vpOrder.medidas && vpOrder.medidas.beta2; if (!b2) return;
+      const todas = [...(b2.frente || []), ...(b2.perfil || [])].filter(m => m.valor != null && typeof m.puntaje === "number");
+      const malas = todas.filter(m => m.puntaje < 7).sort((a, b) => a.puntaje - b.puntaje);
+      const foto = ($("#appAn img") || $(".order.actual .order-fotos img") || {}).src || "";
+      const nom = m => m.vista === "frente" ? esc(m.defecto || m.nombre) : '<span class="borroso">Medida de tu perfil</span>';
+      const sev = m => m.puntaje < 3 ? ["Severo", "sev"] : m.puntaje < 5 ? ["Moderado", "mod"] : ["Leve", "lev"];
+      $("#vplSub").textContent = `Ya lo calculamos con tus ${todas.length} medidas: cada paso con su precio, en orden y con cuánto te sube.`;
+      // the problems spread over the three levels, worst first
+      const reparto = [[], [], []]; malas.forEach((m, i) => reparto[i % 3].push(m));
+      const NIV = [["Básico", "ok", "Arreglo, hábitos y lo que puedes hacer desde casa"], ["Sin cirugía", "azul", "Tratamientos, rellenos y bótox"], ["Cirugía", "sev", "Lo que se suele considerar al final"]];
+      const LUG = ["Paso que se desbloquea con tu plan", "Acción pensada para tu cara", "Tratamiento para tu zona más débil"];
+      $("#vplTuyo").innerHTML = `
+        <div class="vpl-demo vplt-demo">
+          <div class="vpl-bar"><i></i><i></i><i></i><span>resalta.co / plan · tu plan</span></div>
+          <div class="vplt-in">
+            <div class="vplt-yo">${foto ? `<span class="vplt-foto" style="background-image:url('${esc(foto)}')"></span>` : ""}<div><p class="label">Tu plan</p><b>${malas.length} cosas que te restan, en orden</b><small>${todas.length} medidas de frente y perfil</small></div></div>
+            <div class="vpl-nums" data-rl-par>
+              <div><p class="label">Hoy</p><b class="vpl-n mono borroso">6.2</b><small>Tu calificación general</small></div>
+              <div><p class="label">Con tu plan</p><b class="vpl-n vpl-n2 mono borroso">7.3</b><small>Siguiendo tus pasos</small></div>
+              <div><p class="label">Potencial</p><b class="vpl-n mono borroso">7.6</b><small>Con todo lo recomendado</small></div>
+            </div>
+            <svg class="vpl-curva" viewBox="0 0 600 190" role="img" aria-label="Curva de la población">
+              <defs><linearGradient id="vplG2" x1="0" x2="1"><stop offset="0" stop-color="#CFE4FF" stop-opacity=".5"/><stop offset="1" stop-color="#4F82BC" stop-opacity=".75"/></linearGradient><clipPath id="vplC2"><rect x="300" y="0" width="120" height="190"/></clipPath></defs>
+              <path class="vpl-area" d="M10,160 C120,158 170,130 230,80 C270,45 290,30 300,30 C310,30 330,45 370,80 C430,130 480,158 590,160 Z"/>
+              <path d="M10,160 C120,158 170,130 230,80 C270,45 290,30 300,30 C310,30 330,45 370,80 C430,130 480,158 590,160 Z" fill="url(#vplG2)" clip-path="url(#vplC2)"/>
+              <path class="vpl-linea" d="M10,160 C120,158 170,130 230,80 C270,45 290,30 300,30 C310,30 330,45 370,80 C430,130 480,158 590,160"/>
+              <line x1="300" x2="300" y1="22" y2="160" class="vpl-hoy"/><line x1="420" x2="420" y1="22" y2="160" class="vpl-plan"/>
+              <g class="vpl-tag"><rect x="263" y="6" width="74" height="22" rx="11"/><text x="300" y="21">Hoy ?</text></g>
+              <g class="vpl-tag2"><rect x="380" y="6" width="80" height="22" rx="11"/><text x="420" y="21">Tu plan ?</text></g>
+            </svg>
+            <div class="vpl-pie"><span><b>${malas.length}</b> cosas que corrige</span><span><b>3</b> niveles, de lo fácil a lo quirúrgico</span><span><b>${todas.length}</b> medidas usadas</span></div>
+          </div>
+        </div>
+        <div class="vplt-lin">
+          <div class="vplt-lh"><h3>Tu línea de tiempo</h3><p class="hint">Primero lo sencillo, la cirugía al final.</p></div>
+          ${NIV.map(([n, c, d], k) => `<div class="vplt-niv"><span class="vt-tag ${c === "azul" ? "az" : c}">${n}</span><span class="hint">${d}</span></div>
+            <div class="vplt-paso" data-vp-lock><span class="vt-i">${k + 1}</span><div class="vplt-pc"><b class="borroso">${LUG[k]}</b>${reparto[k].length ? `<p class="vplt-cor">Corrige: ${reparto[k].slice(0, 3).map(m => `<span class="vplt-chip ${sev(m)[1]}">${nom(m)}</span>`).join("")}</p>` : ""}</div><span class="mono borroso vt-p ok">+0.30</span><i class="vt-cand" aria-hidden="true">🔒</i></div>`).join("")}
+          <button type="button" class="vt-mas no" data-vp-lock>Ver tu plan completo ⌄</button>
+        </div>`;
+    }
     let vpAnMontado = null;
     function vpTab(t) {
       if (t === "analisis" && vpOrder && !vpAnMontado) vpAnMontado = import("/assets/js/panel2.js?v=38").then(m => m.montarPrevia({ o: vpOrder, sb, user, fecha: fecha(vpOrder.created_at), box: $("#p2AnVP") })).catch(e => { console.warn("previa analisis", e); vpAnMontado = null; });
-      $("#vpRes").hidden = t !== "inicio"; $("#vpAn").hidden = t !== "analisis"; $("#vpPlan").hidden = t !== "plan"; $("#vpSim").hidden = t !== "simular"; $("#vpGpt").hidden = t !== "chat"; if (t === "simular") demoSim(); if (t === "chat") demoGpt();
+      $("#vpRes").hidden = t !== "inicio"; $("#vpAn").hidden = t !== "analisis"; $("#vpPlan").hidden = t !== "plan"; $("#vpSim").hidden = t !== "simular"; $("#vpGpt").hidden = t !== "chat"; if (t === "simular") demoSim(); if (t === "chat") demoGpt(); if (t === "plan") planVP();
       $$("#vp [data-vp-tab]").forEach(b => { if (b.closest(".vp-tabs")) b.classList.toggle("on", b.dataset.vpTab === t); });
       $$("#appTabs [data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1643,17 +1686,22 @@
     function ruletaBorrosos() {
       if (ruleta || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const gira = () => {
-        // in the general score card the potential always beats today's score (and so its color is never worse)
-        const gen = $$("#vp .vp-gen .mono.borroso"), hoy = 3 + Math.random() * 4.8, pot = Math.min(9.8, hoy + 0.6 + Math.random() * Math.max(0.4, 9.6 - hoy - 0.6));
+        // in a score pair (today → with the plan → potential) each number beats the one before, so its color is
+        // never worse: the general score card and the Plan page's numbers
+        const par = new Map();
+        $$("#vp .vp-gen, #vp [data-rl-par]").forEach(c => {
+          const hoy = 3 + Math.random() * 4.8, pot = Math.min(9.6, hoy + 0.6 + Math.random() * Math.max(0.4, 9.4 - hoy - 0.6)), max = Math.min(9.9, pot + 0.2 + Math.random() * 0.5);
+          $$(".mono.borroso", c).forEach((el, k) => par.set(el, [hoy, pot, max][k] ?? pot));
+        });
         $$("#vp .mono.borroso").forEach((el, i) => {
           const t = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (!t) return;
-          const g = gen.indexOf(el), dec = /\.\d\d/.test(t.textContent) ? 2 : 1, v = g === 0 ? hoy : g === 1 ? pot : 3 + Math.random() * 6.8;
+          const dec = /\.\d\d/.test(t.textContent) ? 2 : 1, v = par.has(el) ? par.get(el) : t.textContent.trim().startsWith("+") ? 0.1 + Math.random() * 0.5 : 3 + Math.random() * 6.8;
           setTimeout(() => {
             el.classList.add("rl-cambia");
             setTimeout(() => {
-              t.textContent = v.toFixed(dec);
+              const mas = t.textContent.trim().startsWith("+"); t.textContent = (mas ? "+" : "") + v.toFixed(dec);
               el.classList.remove("rl-rojo", "rl-naranja", "rl-amarillo", "rl-verde");
-              el.classList.add(v < 4.6 ? "rl-rojo" : v < 5.8 ? "rl-naranja" : v < 7 ? "rl-amarillo" : "rl-verde");
+              el.classList.add(mas ? "rl-verde" : v < 4.6 ? "rl-rojo" : v < 5.8 ? "rl-naranja" : v < 7 ? "rl-amarillo" : "rl-verde");
               el.classList.remove("rl-cambia");
             }, 160);
           }, i * 90);

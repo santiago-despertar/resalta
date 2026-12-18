@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/site.css?v=1797680014">
+<link rel="stylesheet" href="/assets/css/site.css?v=1797680015">
 <script>try{var _q=new URLSearchParams(location.search),_u={};["utm_source","utm_medium","utm_campaign","utm_content"].forEach(function(k){if(_q.get(k))_u[k]=_q.get(k).slice(0,80)});if(!_u.utm_source&&_q.get("fbclid")){_u.utm_source="facebook";_u.utm_medium=_u.utm_medium||"paid"}if(!_u.utm_source&&_q.get("gclid")){_u.utm_source="google";_u.utm_medium=_u.utm_medium||"cpc"}if(!_u.utm_source&&_q.get("ttclid")){_u.utm_source="tiktok";_u.utm_medium=_u.utm_medium||"paid"}if(_u.utm_source||_u.utm_campaign)sessionStorage.setItem("rs_utm",JSON.stringify(_u))}catch(e){}</script>
 <script>try{var _p=location.pathname;if(/\.html$/.test(_p))history.replaceState(null,"",((/\/index\.html$/.test(_p)?_p.slice(0,-10):_p.slice(0,-5))||"/")+location.search+location.hash)}catch(e){}</script>
 <script>try{var _d=document.documentElement;if(document.fonts&&document.fonts.load){_d.classList.add("fload");var _ok=function(){_d.classList.remove("fload")};Promise.all([document.fonts.load("300 40px Inter"),document.fonts.load("400 16px Inter"),document.fonts.load("600 16px Inter")]).then(_ok,_ok);setTimeout(_ok,900)}}catch(e){}</script>
@@ -118,37 +118,10 @@
         <div class="vpl-hero">
           <p class="vpl-eyebrow">Plan de mejora <span class="vpl-pill">Completo</span></p>
           <h2 class="vpl-t">Tu calificación, y el plan que la sube.</h2>
-          <p class="vpl-sub">Cada paso con su precio, en orden y con cuánto te sube, antes de que gastes un peso.</p>
+          <p class="vpl-sub" id="vplSub">Cada paso con su precio, en orden y con cuánto te sube, antes de que gastes un peso.</p>
           <button type="button" class="btn btn-primary vpl-btn" data-vp-lock>Desbloquear mi plan <span aria-hidden="true">→</span></button>
         </div>
-        <div class="vpl-demo" aria-label="Ejemplo de un plan">
-          <div class="vpl-bar"><i></i><i></i><i></i><span>resalta.co / plan · ejemplo</span></div>
-          <div class="vpl-in">
-            <div class="vpl-h"><h3>Tu plan</h3><span class="vpl-chip">3 pasos</span></div>
-            <div class="vpl-nums">
-              <div><p class="label">Hoy</p><b class="vpl-n">6.2</b><small>Frente 6.4 · Perfil 6.0</small></div>
-              <div><p class="label">Con tu plan</p><b class="vpl-n vpl-n2">7.3</b><small>Frente 6.9 · Perfil 7.5</small><em class="vpl-mas">+1.1</em></div>
-              <div><p class="label">Potencial</p><b class="vpl-n">7.6</b><small>Con todo lo recomendado</small></div>
-            </div>
-            <svg class="vpl-curva" viewBox="0 0 600 190" role="img" aria-label="Curva de la población con tu puntaje de hoy y con tu plan">
-              <defs><linearGradient id="vplG" x1="0" x2="1"><stop offset="0" stop-color="#CFE4FF" stop-opacity=".5"/><stop offset="1" stop-color="#4F82BC" stop-opacity=".75"/></linearGradient>
-              <clipPath id="vplC"><rect x="343" y="0" width="73" height="190"/></clipPath></defs>
-              <path class="vpl-area" d="M10,160 C120,158 170,130 230,80 C270,45 290,30 300,30 C310,30 330,45 370,80 C430,130 480,158 590,160 Z"/>
-              <path d="M10,160 C120,158 170,130 230,80 C270,45 290,30 300,30 C310,30 330,45 370,80 C430,130 480,158 590,160 Z" fill="url(#vplG)" clip-path="url(#vplC)"/>
-              <path class="vpl-linea" d="M10,160 C120,158 170,130 230,80 C270,45 290,30 300,30 C310,30 330,45 370,80 C430,130 480,158 590,160"/>
-              <line x1="343" x2="343" y1="22" y2="160" class="vpl-hoy"/><line x1="416" x2="416" y1="22" y2="160" class="vpl-plan"/>
-              <g class="vpl-tag"><rect x="303" y="6" width="58" height="22" rx="11"/><text x="332" y="21">Hoy</text></g>
-              <g class="vpl-tag2"><rect x="398" y="6" width="62" height="22" rx="11"/><text x="429" y="21">Plan</text></g>
-              <g class="vpl-ejes"><text x="126" y="182">2</text><text x="244" y="182">4</text><text x="362" y="182">6</text><text x="480" y="182">8</text><text x="586" y="182" text-anchor="end">10</text></g>
-            </svg>
-            <div class="vpl-pie"><span><b>3</b> pasos</span><span><b>2</b> sin cirugía</span><span><b>6</b> cosas que corrige</span></div>
-          </div>
-        </div>
-        <div class="vpl-pasos">
-          <div class="vpl-paso"><div class="vpl-ph"><span class="vpl-i">1</span><span class="vpl-tipo">Básico</span></div><div class="vpl-pt"><b>Corte y barba para tu cara</b><em>+0.26</em></div><p class="hint">Desde tu próxima visita al barbero</p><ul class="vpl-ok"><li>Cara alargada</li><li>Mandíbula poco marcada</li></ul></div>
-          <div class="vpl-paso"><div class="vpl-ph"><span class="vpl-i">2</span><span class="vpl-tipo">Sin cirugía</span></div><div class="vpl-pt"><b>Relleno en mentón y mandíbula</b><em>+0.31</em></div><p class="hint">Resultado inmediato · dura de 6 a 18 meses</p><ul class="vpl-ok"><li>Mentón poco proyectado</li><li>Ángulo mandibular suave</li></ul></div>
-          <div class="vpl-paso"><div class="vpl-ph"><span class="vpl-i">3</span><span class="vpl-tipo vpl-cir">Cirugía</span></div><div class="vpl-pt"><b>Mentoplastia</b><em>+0.53</em></div><p class="hint">2 a 4 semanas de recuperación</p><ul class="vpl-ok"><li>Mentón hacia atrás</li><li>Perfil convexo</li></ul></div>
-        </div>
+        <div id="vplTuyo"></div>
         <div class="vpl-feat">
           <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">↗</span><b>Puntaje proyectado</b><p class="hint">Cuánto te sube cada paso, de frente y de perfil.</p></div>
           <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">$</span><b>Costos reales</b><p class="hint">Rango de precio de cada paso, antes de ir a una consulta.</p></div>
@@ -540,7 +513,7 @@
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/assets/js/config.js?v=1797541434"></script>
-<script src="/assets/js/app.js?v=1797680014"></script>
+<script src="/assets/js/app.js?v=1797680015"></script>
 
 </body>
 </html>
