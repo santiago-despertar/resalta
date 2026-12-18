@@ -2,7 +2,7 @@
 // so the harmony of each view follows what you see. Movements are grouped by part of the face (like FaceIQ);
 // treatments are ready-made combinations of movements whose values are searched for this face.
 import { analizar, medir, resumen } from "/assets/js/medidas.js?v=22";
-import { analizarPerfil, medirPuntos } from "/assets/js/perfil.js?v=25";
+import { analizarPerfil, medirPuntos } from "/assets/js/perfil.js?v=26";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
