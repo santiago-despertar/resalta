@@ -92,8 +92,8 @@ const potencialDe = k => {
 };
 // three plans: only habits, habits and needles (treatments, fillers, botox, GLP-1), or everything with surgery
 const kModo = () => "rs_modo3_" + S.o.id;
-// like FaceIQ there is one plan with everything (the levels show on each action)
-function modoPlan() { return "todo"; }
+// three plans to toggle between: only habits, habits and needles, or everything with surgery
+function modoPlan() { try { const v = localStorage.getItem(kModo()); return v === "habitos" || v === "agujas" ? v : "todo"; } catch (e) { return "todo"; } }
 const enModo = p => { const m = modoPlan(); return m === "todo" || (m === "agujas" ? p.tipo !== "cirugia" : p.tipo === "basico"); };
 // with the plan as it is now: today plus what the actions in it take back, never past the maximum for the mode
 function conPlan(k) {
@@ -379,8 +379,8 @@ function pasos() {
   const guardado0 = leerOrden();
   for (const id of (guardado0 && guardado0.cat) || []) { const c = catalogo().find(x => x.id === id); if (c && !out.some(p => p.id === id)) out.push({ ...c }); }
   // order: basic first, surgery last (Matías's rule), then by impact; the customer's own order wins if saved
-  const rango = { basico: 0, no_inv: 1, min_inv: 2, cirugia: 3 };
-  out.sort((a, b) => rango[a.tipo] - rango[b.tipo] || (b.sube || 0) - (a.sube || 0));
+  // order: what raises the score most first (Matías), the customer's own order wins if they dragged it
+  out.sort((a, b) => (b.sube || 0) - (a.sube || 0));
   const guardado = leerOrden();
   if (guardado) {
     const pos = Object.fromEntries(guardado.orden.map((id, i) => [id, i]));
@@ -389,7 +389,7 @@ function pasos() {
   }
   return (S._pasos = out);
 }
-const kOrden = () => "rs_plan_" + S.o.id;
+const kOrden = () => "rs_plan2_" + S.o.id;
 function leerOrden() { try { return JSON.parse(localStorage.getItem(kOrden()) || "null"); } catch (e) { return null; } }
 function guardarOrden() { try { localStorage.setItem(kOrden(), JSON.stringify({ orden: S._pasos.map(p => p.id), fuera: S._pasos.filter(p => p.fuera && !p.cat).map(p => p.id), cat: S._pasos.filter(p => p.cat && !p.fuera).map(p => p.id) })); } catch (e) {} }
 
@@ -493,32 +493,43 @@ function pintarPlan() {
   const basico = S.o.tier !== "hard";
   if (basico && !aceptoAviso()) { box.innerHTML = avisoPlan(); return; }
   const m = conPlan("general"), ps = pasos(), H = hechos();
-  const act = ps.filter(p => !p.fuera);
+  const act = ps.filter(p => !p.fuera && enModo(p)), modo = modoPlan();
   const flaws = new Set(act.flatMap(p => (p.areas || []).map(x => problema(x)))).size;
   const lo = act.reduce((t, p) => t + ((PRECIO[(p.cat || {}).id] || [0, 0])[0]), 0) * RATIO(), hi = act.reduce((t, p) => t + ((PRECIO[(p.cat || {}).id] || [0, 0])[1]), 0) * RATIO();
   const F = act.reduce((t, p) => t + (p.F || 0), 0), Pf = act.reduce((t, p) => t + (p.Pf || 0), 0);
   const vista = S.vistaPlan || "linea";
   const lista = vista === "impacto" ? [...act].sort((a, b) => (b.sube || 0) - (a.sube || 0)) : act;
   const maxS = Math.max(0.01, ...act.map(p => p.sube || 0));
+  const k = S.pil.plan || "general", mk = conPlan(k), nomK = k === "general" ? "General" : PIL.find(x => x[0] === k)[1];
+  const lugar = v => { const q = pct(v, k); return q ? (q.top <= 50 ? `Top ${q.top}%` : `Abajo ${100 - q.top}%`) : ""; };
+  const cubre = (() => { const zs = new Set(act.flatMap(p => p.cat ? p.cat.z : [])), iss = problemas(), tot = iss.reduce((t, q) => t + q.resta, 0) || 1; return Math.round(iss.filter(q => q.zs.some(z => zs.has(z))).reduce((t, q) => t + q.resta, 0) / tot * 100); })();
+  const grafica = S.graficaPlan || "poblacion";
   box.innerHTML = `<section class="card p5-plan">
-      <div class="p5-h"><h3>Tu plan</h3><span class="p5-chip">${act.length} acciones</span></div>
+      <div class="p5-h"><h3><span class="p5-ic" aria-hidden="true">↗</span> Tu plan</h3><div class="p5-hr"><div class="p3-modo p3-modo3" role="tablist" aria-label="Tipo de plan">${[["habitos", "Solo hábitos"], ["agujas", "+ Agujas"], ["todo", "+ Cirugía"]].map(([v, n]) => `<button type="button" role="tab" aria-selected="${modo === v}" class="${modo === v ? "on" : ""}" data-modo2="${v}">${n}</button>`).join("")}</div><span class="p5-sel">${act.length} acciones</span></div></div>
+      ${tabs("plan", k, [["general", "General"], ...PIL])}
       <div class="p5-nums">
-        <div><p class="label">Hoy</p><b class="p5-v">${f2(m.hoy)}</b><small>${esc(topTxt(m.hoy, "general").split(" · ")[0])}</small></div>
-        <div><p class="label">Con tu plan</p><b class="p5-v p5-v2">${f2(m.plan)}</b><small>Frente +${f2(F)} · Perfil +${f2(Pf)}</small>${m.plan != null && m.hoy != null && m.plan > m.hoy ? `<span class="p5-delta">+${(m.plan - m.hoy).toFixed(1)}</span>` : ""}</div>
-        <div><p class="label">Potencial</p><b class="p5-v">${f2(m.max)}</b><small>Con todo lo recomendado</small></div>
+        <div><p class="label">${esc(nomK)} hoy</p><b class="p5-v ${color(mk.hoy)}">${f2(mk.hoy)}</b></div>
+        <span class="p5-fl" aria-hidden="true">→</span>
+        <div><p class="label">Con tu plan</p><div class="p5-vr"><b class="p5-v ${color(mk.plan)}">${f2(mk.plan)}</b>${mk.plan != null && mk.hoy != null && mk.plan > mk.hoy ? `<span class="p5-delta">+${(mk.plan - mk.hoy).toFixed(1)}</span>` : ""}</div><small>Según tu plan</small></div>
+        <div class="p5-pot"><p class="label">⚡ Potencial</p><b class="p5-v p5-vs ${color(mk.max)}">${f2(mk.max)}</b><small>Lo máximo alcanzable</small></div>
       </div>
-      ${curvaPlan(m.hoy, m.plan)}
-      <div class="p5-pie"><span>▤ <b>${act.length}</b> acciones</span>${hi ? `<span>◎ <b>${esc(dinero(lo))} – ${esc(dinero(hi))}</b> aprox.</span>` : ""}<span>◈ <b>${flaws}</b> cosas que corrige</span></div>
+      <div class="p5-cuerpo">
+        <div class="p5-fotos"><figure><div class="p5-foto" data-foto="frente"></div><figcaption>Frente</figcaption></figure><figure><div class="p5-foto" data-foto="perfil"></div><figcaption>Perfil</figcaption></figure></div>
+        <div class="p5-graf">
+          <div class="p5-gt" role="tablist"><button type="button" data-grafica="poblacion" class="${grafica === "poblacion" ? "on" : ""}">▥ Población</button><button type="button" data-grafica="impacto" class="${grafica === "impacto" ? "on" : ""}">≋ Impacto</button></div>
+          ${grafica === "impacto" ? `<div class="p5-imp">${[...act].sort((a, b) => (b.sube || 0) - (a.sube || 0)).slice(0, 8).map(p => `<div class="p5-imp-r"><span>${esc(p.titulo)}</span><i><b style="width:${Math.round((p.sube || 0) / maxS * 100)}%"></b></i><em>+${f2(p.sube || 0)}</em></div>`).join("")}</div>`
+            : curvaSVG(k, [{ v: mk.plan, t: `CON TU PLAN · ${f2(mk.plan)} · ${lugar(mk.plan)}`, c: "pot" }, { v: mk.hoy, t: `${nomK.toUpperCase()} · ${f2(mk.hoy)} · ${lugar(mk.hoy)}`, c: "tu" }], [mk.hoy, mk.plan])}
+        </div>
+      </div>
+      <div class="p5-pie"><span>▤ <b>${act.length}</b> acciones</span>${hi ? `<span>$ <b>${esc(dinero(lo))} – ${esc(dinero(hi))}</b></span>` : ""}<span>◈ <b class="p5-cob">${cubre}%</b> de lo que te resta, cubierto</span></div>
     </section>
     <section class="p5-tl">
-      <div class="p5-tl-h"><div><h2 class="p2-t">Tu línea de tiempo</h2><p class="hint">Primero lo no invasivo, la cirugía al final. Arrastra una tarjeta para cambiar el orden y marca el número cuando la hagas.</p></div><button type="button" class="btn btn-primary p2-btn-s" data-agregar="1">+ Agregar acciones</button></div>
-      <div class="p5-tabs" role="tablist"><button type="button" data-vista-plan="linea" class="${vista === "linea" ? "on" : ""}">Línea de tiempo</button><button type="button" data-vista-plan="impacto" class="${vista === "impacto" ? "on" : ""}">Impacto</button></div>
-      ${vista === "impacto" ? `<div class="p5-imp">${lista.map(p => `<div class="p5-imp-r"><span>${esc(p.titulo)}</span><i><b style="width:${Math.round((p.sube || 0) / maxS * 100)}%"></b></i><em>+${f2(p.sube || 0)}</em></div>`).join("")}</div>`
-        : act.length ? `<ol class="p2-tl p5-grid" id="p2Tl">${lista.map((p, i) => tarjeta5(p, i, basico)).join("")}</ol>` : `<p class="hint p2-nota">Tu plan está vacío. Usa Agregar acciones para armarlo.</p>`}
+      <div class="p5-tl-h"><div><h2 class="p2-t">Tu línea de tiempo</h2><p class="hint">De lo que más te sube a lo que menos. Arrastra una tarjeta para cambiar el orden y marca el número cuando la hagas.</p></div><button type="button" class="btn btn-primary p2-btn-s" data-agregar="1">+ Agregar acciones</button></div>
+      ${act.length ? `<ol class="p2-tl p5-grid" id="p2Tl">${lista.map((p, i) => tarjeta5(p, i, basico)).join("")}</ol>` : `<p class="hint p2-nota">Tu plan está vacío. Usa Agregar acciones para armarlo.</p>`}
       ${basico ? ventaInline("plan") : ""}
       <p class="hint p5-nota">Precios aproximados de clínicas en México; cambian por ciudad y por médico. Los procedimientos y medicamentos con receta se deciden con un médico certificado.</p>
     </section>`;
-  arrastre();
+  arrastre(); fotos();
 }
 // what they marked as done, kept on this device
 const kHecho = () => "rs_hecho_" + S.o.id;
@@ -721,7 +732,7 @@ document.addEventListener("click", async e => {
   const q = t.closest("[data-quitar]");
   if (q) { e.preventDefault(); const i = S._pasos.findIndex(x => x.id === q.dataset.quitar); if (i >= 0) { if (S._pasos[i].cat) S._pasos.splice(i, 1); else S._pasos[i].fuera = true; guardarOrden(); pintarPlan(); potencial(); } return; }
   if (t.closest("[data-agregar]")) { agregar(); return; }
-  const vp = t.closest("[data-vista-plan]"); if (vp) { S.vistaPlan = vp.dataset.vistaPlan; pintarPlan(); return; }
+  const gp = t.closest("[data-grafica]"); if (gp) { S.graficaPlan = gp.dataset.grafica; pintarPlan(); return; }
   const m2 = t.closest("[data-modo2]"); if (m2) { try { localStorage.setItem(kModo(), m2.dataset.modo2); } catch (er) {} pintarPlan(); return; }
   const na = t.closest("[data-nivel-ag]"); if (na) { agregar(na.dataset.nivelAg); return; }
   const su = t.closest("[data-sumar]"); if (su) { sumar(su.dataset.sumar); return; }
@@ -764,10 +775,8 @@ function sumar(id) {
   else {
     const c = catalogo().find(x => x.id === id); if (!c) return;
     p = { ...c };
-    // into its level, after the last action of the same or an easier level
-    const rango = { basico: 0, no_inv: 1, min_inv: 2, cirugia: 3 };
-    let at = ps.length; for (let i = ps.length - 1; i >= 0; i--) { if (rango[ps[i].tipo] <= rango[p.tipo]) { at = i + 1; break; } if (i === 0) at = 0; }
-    ps.splice(at, 0, p);
+    // by what it raises: before the first action that raises less
+    const at = ps.findIndex(x => (x.sube || 0) < (p.sube || 0)); ps.splice(at < 0 ? ps.length : at, 0, p);
   }
   guardarOrden(); pintarPlan(); potencial(); agregar();
 }
