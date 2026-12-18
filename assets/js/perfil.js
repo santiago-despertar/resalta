@@ -378,9 +378,14 @@ export async function analizarPerfil(image, sexo) {
   if (yFin === null) throw new Error("perfil_no_claro");
   // the chin's own bump: walk up from where the edge falls back while it keeps coming forward; with a receding chin
   // the lower lip is further forward than the chin, so the plain maximum would land on the lip
-  let ySube = yFin - 1;
-  while (ySube - 1 > yIni && a[ySube - 1] !== null && a[ySube] !== null && a[ySube - 1] >= a[ySube] - 0.004 * H) ySube--;
-  const yPog = max(ySube, yFin - 1);
+  let ySube = yFin - 1, cima = -1e9, yCima = null;
+  for (let y = yFin - 1; y > yIni; y--) {
+    if (a[y] === null) continue;
+    if (a[y] > cima) { cima = a[y]; yCima = y; }
+    else if (a[y] < cima - 0.012 * H) break; // past the chin and into the dip above it
+    ySube = y;
+  }
+  const yPog = yCima ?? max(ySube, yFin - 1);
   const ySn = min(yPrn + 0.01 * H, yPrn + 0.14 * H);
   const yLs = ySn === null ? null : (max(ySn + 0.01 * H, Math.max(ySn + 0.01 * H + 2, Math.min(ySn + 0.13 * H, yPog - 0.12 * H))) ?? max(ySn + 1, ySn + 0.13 * H));
   // the dip between the lower lip and the chin, then the lower lip as the bump between the upper lip and that dip,
@@ -389,7 +394,7 @@ export async function analizarPerfil(image, sexo) {
   const yLi = fuera(yLs, yB0, 1) ?? (yLs === null || yB0 === null ? null : max(yLs + 1, yB0 - 1));
   const ySto = fuera(yLs, yLi, -1) ?? yLi;
   const yB = fuera(yLi, yPog, -1) ?? yB0;
-  if ([ySn, yLs, yLi, yB, yPog].some(v => v === null)) throw new Error("perfil_no_claro " + JSON.stringify({ ySn, yLs, yLi, yB, yPog, yPrn, H, yIni, yFin, yB0, mh }));
+  if ([ySn, yLs, yLi, yB, yPog].some(v => v === null)) throw new Error("perfil_no_claro");
 
   // contour under the chin: bottom of the person in every column, walking from the chin back to the neck
   const xPog = frente[yPog];
