@@ -154,9 +154,20 @@ async function frente(url, sexo) {
 }
 
 // ---------- profile photo: the silhouette points and their anchors
-async function perfil(url, sexo) {
+async function perfil(url, sexo, pp) {
   const img = await cargar(url);
-  const base = await analizarPerfil(img, sexo);
+  // the profile engine can refuse a photo it accepted before (a mirror selfie, a new engine version): then the points
+  // saved with the analysis are used, so the simulator still shows the profile
+  let base;
+  try { base = await analizarPerfil(img, sexo); }
+  catch (e) {
+    if (!pp || !pp.pts) throw e;
+    const k = img.naturalWidth / (pp.ancho || img.naturalWidth);
+    const puntos = Object.fromEntries(Object.entries(pp.pts).map(([n, q]) => [n, q ? { x: q[0] * k, y: q[1] * k } : null]));
+    const xs = Object.values(puntos).filter(Boolean).map(q => q.x), ys = Object.values(puntos).filter(Boolean).map(q => q.y);
+    if (!puntos.Me || !puntos.N) throw e;
+    base = { puntos, d: pp.d, ancho: img.naturalWidth, alto: img.naturalHeight, caja: { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, medidas: medirPuntos(puntos, pp.d, sexo) };
+  }
   const P = base.puntos, d = base.d, Hf = Math.abs(P.Me.y - P.N.y);
   const mm = Hf / (sexo === "mujer" ? 115 : sexo === "hombre" ? 125 : 120);
   const fw = [d, 0], dn = [0, 1], up = [0, -1];
@@ -467,9 +478,16 @@ function aplicarTratamientos() {
   } else if (!Object.keys(util).length) {
     nota.textContent = `${nombres.join(", ")}: lo aplicamos como retoque sobre tu foto. No cambia las proporciones, así que tu armonía no se mueve.`;
   } else if (o.gana < 0.05) {
-    // it would not raise the score on this face, but they still want to see it: a moderate amount
-    for (const k in util) { const [lo, hi] = util[k]; mov[k] = Math.round((Math.abs(hi) >= Math.abs(lo) ? hi : lo) * 0.6 * 2) / 2; }
-    nota.textContent = ids.length === 1 ? `En tu cara, ${nombres[0].toLowerCase()} casi no sube tu armonía, pero así se vería. Ajusta los milímetros abajo.` : "En tu cara esta combinación casi no sube tu armonía, pero así se vería. Ajusta los milímetros abajo.";
+    // it would not raise the score on this face, but they still want to see it: the smallest amount that still shows,
+    // and say plainly when it would lower the score (an area already in range gets worse if you move it)
+    const prueba = f => Object.fromEntries(Object.entries(util).map(([k, [lo, hi]]) => [k, Math.round((Math.abs(hi) >= Math.abs(lo) ? hi : lo) * f * 2) / 2]));
+    let mejorF = 0.6, mejorG = -Infinity;
+    for (const f of [0.6, 0.45, 0.3, 0.2]) { const g = gananciaDe(prueba(f)); if (g > mejorG + 0.005) { mejorG = g; mejorF = f; } }
+    Object.assign(mov, prueba(mejorF));
+    const quien = ids.length === 1 ? nombres[0].toLowerCase() : "esta combinación";
+    nota.textContent = mejorG <= -0.05
+      ? `En tu cara, ${quien} bajaría tu armonía: esa zona ya está en su rango ideal. Así se vería con poco; ajusta los milímetros abajo.`
+      : `En tu cara, ${quien} casi no cambia tu armonía, pero así se vería. Ajusta los milímetros abajo.`;
   } else {
     Object.assign(mov, o.v);
     nota.textContent = ids.length === 1 ? `Calculado para tu cara: ${nombres[0]}. Ajusta los milímetros de cada avance abajo, o suma otro tratamiento.` : `Combinando ${nombres.join(", ")}. Toca uno para quitarlo.`;
@@ -563,9 +581,9 @@ async function exportar() {
 // ---------- start
 let listo = false, actuales = null;
 const sesiones = {};
-async function cargarVista(k, url, sexo) {
+async function cargarVista(k, url, sexo, pp) {
   const llave = k + "|" + String(url).split("?")[0];
-  return sesiones[llave] ||= (k === "perfil" ? perfil(url, sexo) : frente(url, sexo)).catch(e => { delete sesiones[llave]; throw e; });
+  return sesiones[llave] ||= (k === "perfil" ? perfil(url, sexo, pp) : frente(url, sexo)).catch(e => { delete sesiones[llave]; throw e; });
 }
 export async function iniciar(datos) {
   actuales = datos; base = datos.base || null;
@@ -573,7 +591,7 @@ export async function iniciar(datos) {
   for (const k in optimos) delete optimos[k];
   V.frente = await cargarVista("frente", datos.url, datos.sexo);
   V.perfil = null;
-  if (datos.urlPerfil) { try { V.perfil = await cargarVista("perfil", datos.urlPerfil, datos.sexo); } catch (e) { V.perfil = null; } }
+  if (datos.urlPerfil) { try { V.perfil = await cargarVista("perfil", datos.urlPerfil, datos.sexo, datos.pp); } catch (e) { V.perfil = null; } }
   marco(V.frente, $("#smCvF"));
   $("#smColP").hidden = !V.perfil;
   if (V.perfil) marco(V.perfil, $("#smCvP"));
