@@ -34,6 +34,16 @@ export async function montar(ctx) {
   if (!b2 && o.medidas) completarArmonia(); // reports from before Beta 2: measure the 66 now, once
 }
 
+// ---------- the free preview's Análisis tab: the same view, with only the front harmony numbers open.
+// Profile, the other pillars, the point editor and Resalta GPT stay locked (data-vp-lock opens the upgrade in app.js).
+export async function montarPrevia(ctx) {
+  A = A || await import("/assets/js/armonia.js?v=1");
+  const b2 = (ctx.o.medidas && ctx.o.medidas.beta2) || null;
+  S = { ...ctx, r: {}, b2, previa: true, anBox: ctx.box, P: { armonia: b2 && b2.resumen ? b2.resumen.armonia : null }, pil: { an: "armonia", anVista: "frente" }, abiertos: {}, _pasos: [], planNombre: "Vista previa" };
+  S.items = itemsPorPilar(S.r, b2);
+  pintarAnalisis();
+}
+
 // pillars: the AI ones from the report; harmony from Matías's measurements when there are; general = average of the 4
 function puntajes(r, b2) {
   const P = { ...(r.puntajes || {}) };
@@ -372,12 +382,14 @@ function guardarOrden() { try { localStorage.setItem(kOrden(), JSON.stringify({ 
 
 // ---------- 9.2 Análisis
 function pintarAnalisis() {
-  const box = $("#p2An"); if (!box) return;
+  const box = S.anBox || $("#p2An"); if (!box) return;
+  const pv = !!S.previa, LK = ' <span class="lk" aria-hidden="true">🔒</span>';
+  if (pv) { S.pil.an = "armonia"; S.pil.anVista = "frente"; }
   const k = S.pil.an, rs = (S.b2 && S.b2.resumen) || {}, vista = S.pil.anVista;
   const seg = `<div class="p2-seg">${PIL.map(([q, n]) => q === "armonia"
-    ? `<span class="p2-seg-a ${k === q ? "on" : ""}"><button type="button" data-an="armonia">${n}</button>${S.b2 ? `<span class="p2-seg-v"><button type="button" data-vista="frente" class="${vista === "frente" ? "on" : ""}">Frente</button><button type="button" data-vista="perfil" class="${vista === "perfil" ? "on" : ""}">Perfil</button></span>` : ""}</span>`
-    : `<button type="button" data-an="${q}" class="${k === q ? "on" : ""}">${n}</button>`).join("")}</div>`;
-  const chip = (v, val) => `<button type="button" class="p2-vchip ${vista === v && k === "armonia" ? "on" : ""}" data-vista="${v}"><span data-foto="${v}"></span><span><small>${v === "frente" ? "FRENTE" : "PERFIL"}</small><b class="p2-num xs ${color(val)}">${f1(val)}<small>/10</small></b></span></button>`;
+    ? `<span class="p2-seg-a ${k === q ? "on" : ""}"><button type="button" data-an="armonia">${n}</button>${S.b2 ? `<span class="p2-seg-v"><button type="button" data-vista="frente" class="${vista === "frente" ? "on" : ""}">Frente</button>${pv ? `<button type="button" data-vp-lock>Perfil${LK}</button>` : `<button type="button" data-vista="perfil" class="${vista === "perfil" ? "on" : ""}">Perfil</button>`}</span>` : ""}</span>`
+    : pv ? `<button type="button" data-vp-lock>${n}${LK}</button>` : `<button type="button" data-an="${q}" class="${k === q ? "on" : ""}">${n}</button>`).join("")}</div>`;
+  const chip = (v, val) => pv && v !== "frente" ? `<button type="button" class="p2-vchip p2-vlock" data-vp-lock><span data-foto="${v}"></span><span><small>${v === "frente" ? "FRENTE" : "PERFIL"}</small><b class="p2-num xs">🔒</b></span></button>` : `<button type="button" class="p2-vchip ${vista === v && k === "armonia" ? "on" : ""}" data-vista="${v}"><span data-foto="${v}"></span><span><small>${v === "frente" ? "FRENTE" : "PERFIL"}</small><b class="p2-num xs ${color(val)}">${f1(val)}<small>/10</small></b></span></button>`;
   let lista, titulo, score, sub;
   if (k === "armonia") {
     const xs = S.b2 ? (S.b2[vista] || []) : [];
@@ -399,13 +411,14 @@ function pintarAnalisis() {
     <div class="card p2-an-h"><div><p class="label">${esc(nombreP)}</p><p class="hint">${DESC[k]}</p></div>${k === "armonia" && S.b2 ? `<div class="p2-vchips">${chip("frente", rs.frente)}${chip("perfil", rs.perfil)}</div>` : ""}</div>
     <div class="p2-an">
       <figure class="p2-an-foto">${k === "armonia" && S.b2 ? `<canvas class="p2-cv" id="p2Cv" role="img" aria-label="Tu foto con la medida marcada"></canvas>` : `<div class="p2-img" data-foto="frente"></div>`}
-        ${k === "armonia" ? `<button type="button" class="p2-ajustar" data-ajustar="${vista}">⚙ Ajustar puntos</button>` : ""}
+        ${k === "armonia" && !pv ? `<button type="button" class="p2-ajustar" data-ajustar="${vista}">⚙ Ajustar puntos</button>` : ""}
         <figcaption><span class="p2-marca">RESALTA.CO</span><span><b>${esc(k === "armonia" ? `Armonía de ${vista}` : nombreP)}</b><small>Puntaje</small></span><span class="p2-num lg2">${f1(score)}<small>/10</small><em>${esc(frase(score, k))}</em></span></figcaption></figure>
-      <div class="card p2-an-l"><div class="p2-h"><button type="button" class="p2-link" data-que="1">Qué es ${esc(nombreP.toLowerCase())} ⌄</button><button type="button" class="p2-link" data-preguntar="Explícame mi ${esc(nombreP.toLowerCase())}">✦ Pregúntale a Resalta GPT →</button></div>
+      <div class="card p2-an-l"><div class="p2-h"><button type="button" class="p2-link" data-que="1">Qué es ${esc(nombreP.toLowerCase())} ⌄</button>${pv ? `<button type="button" class="p2-link" data-vp-lock>✦ Pregúntale a Resalta GPT${LK}</button>` : `<button type="button" class="p2-link" data-preguntar="Explícame mi ${esc(nombreP.toLowerCase())}">✦ Pregúntale a Resalta GPT →</button>`}</div>
         <div class="p2-que" hidden><p class="hint">${DESC[k]}</p></div>
         <div class="p2-h"><h3>${esc(titulo)}</h3><span class="hint">${esc(sub)}</span></div>
         <div class="p2-meds">${lista}</div></div>
     </div>
+    ${pv ? `<div class="card p2-vp-lock"><div><p class="label">Bloqueado en la vista previa</p><h3>Tu perfil, angularidad, dimorfismo y rasgos</h3><p class="hint">${rs.medidas_perfil ? rs.medidas_perfil + " medidas de perfil, " : ""}cada rasgo evaluado, tu calificación general, tu potencial y tu plan.</p></div><button type="button" class="btn btn-primary" data-vp-lock>Ver mi análisis completo <span aria-hidden="true">→</span></button></div>` : ""}
 `;
   fotos();
   if (k === "armonia" && S.b2) { const prim = (S.b2[vista] || []).filter(m => m.puntaje != null).sort((a, b) => a.puntaje - b.puntaje)[0]; S.medSel = prim || null; requestAnimationFrame(() => dibujarMedida($("#p2Cv"), vista, prim)); }
@@ -652,7 +665,7 @@ document.addEventListener("click", async e => {
     if (d) { d.open = true; d.scrollIntoView({ block: "center" }); d.classList.add("flash"); }
     return;
   }
-  const que = t.closest("[data-que]"); if (que) { const q = $("#p2An .p2-que"); q.hidden = !q.hidden; return; }
+  const que = t.closest("[data-que]"); if (que) { const q = (S.anBox || $("#p2An")).querySelector(".p2-que"); q.hidden = !q.hidden; return; }
   const pr = t.closest("[data-preguntar]"); if (pr) { e.preventDefault(); S.preguntar(pr.dataset.preguntar); return; }
   const aj = t.closest("[data-ajustar]"); if (aj) { const b = document.querySelector(`#peBtns [data-pe="${aj.dataset.ajustar}"]`); if (b && !b.hidden) b.click(); return; }
   const q = t.closest("[data-quitar]");

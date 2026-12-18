@@ -1563,7 +1563,9 @@
     // ---- Beta 2: preview of an unpaid analysis (Resumen en vista previa) and the upgrade screens
     let vpOrder = null;
     // preview tabs: Resumen and Análisis (front harmony) are open
+    let vpAnMontado = null;
     function vpTab(t) {
+      if (t === "analisis" && vpOrder && !vpAnMontado) vpAnMontado = import("/assets/js/panel2.js?v=38").then(m => m.montarPrevia({ o: vpOrder, sb, user, fecha: fecha(vpOrder.created_at), box: $("#p2AnVP") })).catch(e => { console.warn("previa analisis", e); vpAnMontado = null; });
       $("#vpRes").hidden = t !== "inicio"; $("#vpAn").hidden = t !== "analisis";
       $$("#vp [data-vp-tab]").forEach(b => { if (b.closest(".vp-tabs")) b.classList.toggle("on", b.dataset.vpTab === t); });
       $$("#appTabs [data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
@@ -1599,17 +1601,8 @@
       // the free analysis: every front harmony measure, worst first; the profile and the other pillars stay locked
       const fr = (b2.frente || []).filter(m => m.valor != null && typeof m.puntaje === "number").sort((p, q) => p.puntaje - q.puntaje);
       $("#vpMas").textContent = fr.length ? `Ver tus ${fr.length} medidas de frente →` : "Ver tu análisis →";
-      const nf = v => (Math.abs(v) >= 100 ? Math.round(v) : +(+v).toFixed(2));
-      const fila = m => { const ok = m.puntaje >= 7; return `<div class="vp-m"><div><b>${esc(m.nombre)}</b><small>Ideal: ${esc(nf(m.ideal[0]))} a ${esc(nf(m.ideal[1]))}${esc(m.unidad || "")}${m.defecto ? " · " + esc(m.defecto) : ""}</small></div><span class="mono">${esc(nf(m.valor))}${esc(m.unidad || "")}</span><i class="${ok ? "ok" : "no"}">${m.puntaje.toFixed(1)}</i></div>`; };
-      const resta = fr.filter(m => m.puntaje < 7), bien = fr.filter(m => m.puntaje >= 7);
-      $("#vpAn").innerHTML = `<p class="label">Análisis · Vista previa</p><h2 class="vp-h">Armonía de frente</h2>
-        <p class="hint vp-an-sub">Tu armonía de frente es <b>${f == null ? "–" : f.toFixed(1)}</b>${f == null ? "" : " · " + esc(C_ETIQ(f))}. Cada medida tiene su calificación del 0 al 10 contra su rango ideal.</p>
-        ${resta.length ? `<div class="card vp-an-c"><p class="label">Lo que te resta (${resta.length})</p><div class="vp-medidas">${resta.map(fila).join("")}</div></div>` : ""}
-        ${bien.length ? `<div class="card vp-an-c"><p class="label">En rango (${bien.length})</p><div class="vp-medidas">${bien.map(fila).join("")}</div></div>` : ""}
-        <div class="card vp-an-c vp-an-lock"><p class="label">Bloqueado</p><h3>Tu perfil, angularidad, dimorfismo y rasgos</h3>
-          <p class="hint">${rs.medidas_perfil ? rs.medidas_perfil + " medidas de perfil, " : ""}tu calificación general, lo que tienes a favor y tu plan.</p>
-          <div class="vp-medidas">${[1, 2, 3].map(() => '<div class="vp-m lock"><div><b class="borroso">Medida que se desbloquea</b><small>Rango ideal</small></div><span class="mono borroso">0.00</span><i>🔒</i></div>').join("")}</div>
-          <button type="button" class="btn btn-primary" data-vp-lock>Ver mi análisis completo <span aria-hidden="true">→</span></button></div>`;
+      // the free analysis is the paid Análisis tab (panel2.js) with only the front harmony numbers open
+      $("#vpAn").innerHTML = '<div class="p2" id="p2AnVP"></div>'; vpAnMontado = null;
       pintarFotoVP(o, b2);
       registrar("vista_previa", {});
     }
@@ -2752,7 +2745,7 @@
 
       // Beta 2 panel (Figma 9.1 to 9.6): Resumen, Análisis and Plan are drawn from this same report
       try {
-        const m = await import("/assets/js/panel2.js?v=37"); P2 = m;
+        const m = await import("/assets/js/panel2.js?v=38"); P2 = m;
         await m.montar({ r, o, sb, user, irA, planNombre: (C.PLAN_NAMES || {})[o.tier] || "", fecha: fecha(o.paid_at || o.created_at), chatIncluido: chatIncluido(o),
           preguntar: q => { irA("chat"); if (chatIncluido(o)) setTimeout(() => { $("#chatIn").value = q; $("#chatIn").focus(); }, 60); },
           upgrade: async b => {

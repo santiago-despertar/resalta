@@ -3941,3 +3941,10 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .vp-an-c .label{margin:0 0 6px}
 .vp-an-lock h3{margin:2px 0 6px;font-size:20px;font-weight:500}
 .vp-an-lock .btn{margin-top:14px}
+/* free preview: locked parts of the paid Análisis view */
+.p2 .lk{font-size:11px;opacity:.75;margin-left:2px}
+.p2-vlock{cursor:pointer;opacity:.85}
+.p2-vp-lock{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:16px;flex-wrap:wrap}
+.p2-vp-lock h3{margin:2px 0 6px;font-size:20px;font-weight:500}
+.p2-vp-lock .hint{margin:0;max-width:560px}
+.p2-vlock .p2-num{font-size:15px}
