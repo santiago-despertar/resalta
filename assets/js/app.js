@@ -760,6 +760,21 @@
       let img = drop.querySelector(":scope > img"); if (!img) { img = document.createElement("img"); drop.prepend(img); }
       img.src = URL.createObjectURL(blob); drop.classList.add("con-foto");
     }
+    // once the face is found, the preview shows it centred and at a good size, wherever it is in the photo
+    function centrarFoto(drop, bmp, caja, perfil) {
+      try {
+        const img = drop.querySelector(":scope > img"); if (!img || !caja) return;
+        const W = bmp.width, H = bmp.height, r = drop.getBoundingClientRect(), asp = r.width && r.height ? r.width / r.height : 0.8;
+        const fw = caja.x1 - caja.x0, fh = caja.y1 - caja.y0;
+        let ch = Math.max(fh * (perfil ? 1.9 : 1.75), fw * (perfil ? 1.5 : 1.9) / asp), cw = ch * asp;
+        if (cw > W) { cw = W; ch = cw / asp; } if (ch > H) { ch = H; cw = ch * asp; }
+        const cx = (caja.x0 + caja.x1) / 2, cy = (caja.y0 + caja.y1) / 2 + fh * 0.08;
+        const x0 = Math.max(0, Math.min(W - cw, cx - cw / 2)), y0 = Math.max(0, Math.min(H - ch, cy - ch / 2));
+        const c = document.createElement("canvas"), k = Math.min(1, 900 / cw); c.width = Math.round(cw * k); c.height = Math.round(ch * k);
+        c.getContext("2d").drawImage(bmp, x0, y0, cw, ch, 0, 0, c.width, c.height);
+        c.toBlob(b => { if (b) { const old = img.src; img.src = URL.createObjectURL(b); if (old.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(old), 1000); } }, "image/jpeg", 0.9);
+      } catch (e) { /* the full photo stays as the preview */ }
+    }
     function quitarFoto(drop) { const img = drop.querySelector(":scope > img"); if (img) img.remove(); drop.classList.remove("con-foto", "ok"); }
     async function subir(key, blob) {
       const path = `${user.id}/${order.id}/${key}.jpg`;
@@ -780,6 +795,7 @@
         if (key === "frente") { const { analizar } = await import("/assets/js/medidas.js?v=24"); medido.frente = await analizar(bmp, "hombre"); }
         else { const { analizarPerfil } = await import("/assets/js/perfil.js?v=26"); medido.perfil = await analizarPerfil(bmp, "hombre"); }
         bmps[key] = bmp; fotos[key] = blob; sexoMedido = "hombre";
+        centrarFoto(drop, bmp, (key === "frente" ? medido.frente : medido.perfil).caja, key !== "frente");
         etapa = "subir";
         if (order) await subir(key === "frente" ? "frente" : "perfil_izq", blob);
         drop.classList.add("ok"); boton.disabled = false;
