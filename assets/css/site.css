@@ -4451,3 +4451,18 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 .vps-ba .vps-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block}
 .vps-ba .vps-desp{position:absolute;inset:0}
 .vps-ba .vps-et,.vps-ba .vps-vista{background:rgba(0,0,0,.42);color:#fff;padding:4px 10px;border-radius:999px;backdrop-filter:blur(4px)}
+/* Apple iPhone 18 Pro bezel (Apple Design Resources) with the iOS camera screen inside */
+.o2-dev-w{aspect-ratio:438.75/897}
+.o2-ip{position:absolute;left:0;top:0;width:438.75px;height:897px;transform-origin:0 0;transform:scale(var(--s,.22))}
+.o2-ip-scr{position:absolute!important;left:24.375px;top:23.4px;width:390px;height:850.2px;border-radius:54px;overflow:hidden}
+.o2-ip-bz{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;user-select:none}
+.o2-ip-quieto .o2-cam-vf img,.o2-ip-quieto .o2-cam-vf .foco,.o2-ip-quieto .o2-cam-zoom *,.o2-ip-quieto .o2-cam-zoom .z{animation:none!important}
+.o2-ip-quieto .o2-cam-zoom .uno{transform:scale(1.16)}
+.o2-ip-quieto .o2-cam-zoom .uno .s{opacity:1}.o2-ip-quieto .o2-cam-zoom .uno .n{opacity:0}
+.o2-ip-quieto .o2-cam-zoom .dos .n{opacity:1}.o2-ip-quieto .o2-cam-zoom .dos .s{opacity:0}
+.o2-ip-quieto .o2-cam-vf .foco{opacity:0}
+.o2-dev-w.izq{margin-right:34%}
+.o2-esc .o2-dev-w{height:78%;margin-bottom:6%}
+.o2-dev-w .o2-call{transform:translateY(-50%);z-index:2}
+.o2-dev-w:not(.izq){margin-right:34%}
+@media (max-width:360px){.o2-dev-w.izq,.o2-dev-w:not(.izq){margin-right:44%}.o2-dev-w .o2-call span{font-size:11.5px;padding:4px 9px}.o2-dev-w .o2-call i{width:30px}}
