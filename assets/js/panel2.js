@@ -104,8 +104,8 @@ const SUPERA = {
   c_imp_mand: ["c_rel_mand"], c_rino: ["c_rinomod"], c_imp_pom: ["c_rel_pom"], c_lipo_papada: ["c_enzimas"],
   c_lift_ceja: ["c_btx_ceja"], c_injerto: ["c_caida"], c_lifting: ["c_hilos", "c_rf"], c_blefaro: ["c_rel_ojeras"],
 };
-function enPlan(ps) {
-  const vis = ps.filter(p => !p.fuera && enModo(p)), ids = new Set(vis.map(p => (p.cat || {}).id || p.id));
+function enPlan(ps, todo) {
+  const vis = ps.filter(p => !p.fuera && (todo || enModo(p))), ids = new Set(vis.map(p => (p.cat || {}).id || p.id));
   const fuera = new Set(); ids.forEach(id => (SUPERA[id] || []).forEach(x => fuera.add(x)));
   return vis.filter(p => !fuera.has((p.cat || {}).id || p.id));
 }
@@ -296,7 +296,8 @@ function mejorar() {
 
 function potencial() {
   const k = S.pil.pot, hoy = S.P[k], meta = potencialDe(k).max;
-  const act = enPlan(pasos());
+  // the summary always shows the whole plan, surgery included, whatever mode the Plan tab is in
+  const act = enPlan(pasos(), true);
   const top = act.filter(p => p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 3);
   const lista = top.length ? top : act.slice(0, 3);
   const X = t => `${Math.max(0, Math.min(10, t)) * 10}%`;
