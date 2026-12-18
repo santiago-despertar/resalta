@@ -246,8 +246,11 @@ export async function analizarPerfil(image, sexo) {
   const bx0 = pc(pxs, 0.02), bx1 = pc(pxs, 0.98), by0 = pc(pys, 0.02), by1 = pc(pys, 0.98);
   const k1x = W / p1.mw, k1y = Hh / p1.mh, hs = (by1 - by0) * k1y;
   let cy0 = Math.max(0, by0 * k1y - 0.22 * hs), cy1 = Math.min(Hh, by1 * k1y + 0.6 * hs);
-  let lado0 = cy1 - cy0, ccx = ((bx0 + bx1) / 2) * k1x;
-  let cx0 = Math.max(0, Math.min(W - Math.min(W, lado0), ccx - lado0 / 2)), cw = Math.min(W, lado0);
+  // the crop has to hold the whole width of the face too (a close-up is wider than it is tall)
+  const ancho0 = (bx1 - bx0) * k1x * 1.25, ccx = ((bx0 + bx1) / 2) * k1x;
+  if (ancho0 > cy1 - cy0) { const extra = Math.min(Hh, ancho0) - (cy1 - cy0); cy0 = Math.max(0, cy0 - extra / 2); cy1 = Math.min(Hh, cy0 + (cy1 - cy0) + extra); } // squarer when it can be
+  let lado0 = cy1 - cy0;
+  let cw = Math.min(W, Math.max(lado0, ancho0)), cx0 = Math.max(0, Math.min(W - cw, ccx - cw / 2));
   const lienzo = document.createElement("canvas"); const esc = Math.min(1, 1024 / Math.max(cw, lado0));
   lienzo.width = Math.round(cw * esc); lienzo.height = Math.round(lado0 * esc);
   lienzo.getContext("2d").drawImage(image, cx0, cy0, cw, lado0, 0, 0, lienzo.width, lienzo.height);
@@ -379,10 +382,9 @@ export async function analizarPerfil(image, sexo) {
   }
   if (yFin === null) throw new Error("perfil_no_claro");
   // the face must not touch the edge of the photo: a nose or chin cut by the frame gives a straight false edge
-  { const borde = d > 0 ? mw - 1 : 0, tocaFoto = d > 0 ? cx0 + cw >= W - 1 : cx0 <= 0;
+  { const borde = d > 0 ? mw - 1 : 0, tocaFoto = true; // the crop already holds the whole face, so its edge is the photo's
     const cerca = Math.max(2, Math.round(mw * 0.006));
     let n = 0; for (let y = Math.max(0, Math.round(yPrn - 0.1 * H)); y <= yFin; y++) if (frente[y] !== null && Math.abs(frente[y] - borde) <= cerca) n++;
-    globalThis.__cut = { borde, tocaFoto, n, cx0, cw, W, mw, d, fr: frente.slice(Math.round(yPrn), yFin).filter((_, i) => i % 5 === 0) };
     if (tocaFoto && n > 3) throw new Error("perfil_cortado"); }
   // provisional chin, only to find the contour under it: the most forward row just before the edge falls back
   const yC0 = max(Math.max(yIni, yFin - Math.round(0.08 * H)), yFin - 1);
