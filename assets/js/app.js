@@ -1566,11 +1566,11 @@
     let vpAnMontado = null;
     function vpTab(t) {
       if (t === "analisis" && vpOrder && !vpAnMontado) vpAnMontado = import("/assets/js/panel2.js?v=38").then(m => m.montarPrevia({ o: vpOrder, sb, user, fecha: fecha(vpOrder.created_at), box: $("#p2AnVP") })).catch(e => { console.warn("previa analisis", e); vpAnMontado = null; });
-      $("#vpRes").hidden = t !== "inicio"; $("#vpAn").hidden = t !== "analisis";
+      $("#vpRes").hidden = t !== "inicio"; $("#vpAn").hidden = t !== "analisis"; $("#vpPlan").hidden = t !== "plan";
       $$("#vp [data-vp-tab]").forEach(b => { if (b.closest(".vp-tabs")) b.classList.toggle("on", b.dataset.vpTab === t); });
       $$("#appTabs [data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
       window.scrollTo({ top: 0, behavior: "smooth" });
-      if (t === "analisis") registrar("vista_previa_analisis", {});
+      if (t === "analisis" || t === "plan") registrar("vista_previa_" + t, {});
     }
     // the blurred numbers of the preview keep changing value and color (red, amber, green), like FaceIQ, to make people
     // curious; they are random, never the real hidden score. Stopped for people who ask for less motion.
@@ -1723,7 +1723,7 @@
       tabs.onclick = e => {
         const b = e.target.closest("[data-t]"); if (!b) return;
         if (!$("#reportArea").hidden) irA(b.dataset.t);
-        else if (vpOrder) { if (b.dataset.t === "inicio" || b.dataset.t === "analisis") vpTab(b.dataset.t); else abrirMejora(1); } // preview: summary and front analysis open, the rest locked
+        else if (vpOrder) { if (["inicio", "analisis", "plan"].includes(b.dataset.t)) vpTab(b.dataset.t); else abrirMejora(1); } // preview: summary and front analysis open, the rest locked
       };
       const der = document.createElement("div"); der.className = "app-der";
       der.innerHTML = `<div class="app-w"><button type="button" class="app-an" id="appAn" hidden aria-haspopup="true"></button><div class="app-m app-an-m" id="appAnM" hidden></div></div>
