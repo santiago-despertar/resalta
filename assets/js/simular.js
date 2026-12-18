@@ -479,10 +479,10 @@ function aplicarTratamientos() {
     nota.textContent = `${nombres.join(", ")}: lo aplicamos como retoque sobre tu foto. No cambia las proporciones, así que tu armonía no se mueve.`;
   } else {
     // A treatment has to be seen: a change of half a millimetre is invisible and reads as "it doesn't work".
-    // Every movement it uses goes to at least a visible amount (35% of its range); when the best amount for the score
+    // Every movement it uses goes to at least a visible amount (70% of its range); when the best amount for the score
     // is bigger, that one. If on this face it does not raise the score, say it plainly with the number.
     const lado = (k, x) => { const [lo, hi] = util[k]; return x !== 0 ? Math.sign(x) : (Math.abs(hi) >= Math.abs(lo) ? 1 : -1); };
-    const minimo = k => { const [lo, hi] = util[k]; return 0.35 * Math.max(Math.abs(lo), Math.abs(hi)); };
+    const minimo = k => { const [lo, hi] = util[k]; return 0.7 * Math.max(Math.abs(lo), Math.abs(hi)); };
     const r5 = x => Math.round(x * 2) / 2;
     const base = o.gana >= 0.05 ? o.v : {};
     const usa = o.gana >= 0.05 ? Object.keys(util).filter(k => base[k]) : Object.keys(util);
