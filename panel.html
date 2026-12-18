@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/site.css?v=1797680006">
+<link rel="stylesheet" href="/assets/css/site.css?v=1797680007">
 <script>try{var _q=new URLSearchParams(location.search),_u={};["utm_source","utm_medium","utm_campaign","utm_content"].forEach(function(k){if(_q.get(k))_u[k]=_q.get(k).slice(0,80)});if(!_u.utm_source&&_q.get("fbclid")){_u.utm_source="facebook";_u.utm_medium=_u.utm_medium||"paid"}if(!_u.utm_source&&_q.get("gclid")){_u.utm_source="google";_u.utm_medium=_u.utm_medium||"cpc"}if(!_u.utm_source&&_q.get("ttclid")){_u.utm_source="tiktok";_u.utm_medium=_u.utm_medium||"paid"}if(_u.utm_source||_u.utm_campaign)sessionStorage.setItem("rs_utm",JSON.stringify(_u))}catch(e){}</script>
 <script>try{var _p=location.pathname;if(/\.html$/.test(_p))history.replaceState(null,"",((/\/index\.html$/.test(_p)?_p.slice(0,-10):_p.slice(0,-5))||"/")+location.search+location.hash)}catch(e){}</script>
 <script>try{var _d=document.documentElement;if(document.fonts&&document.fonts.load){_d.classList.add("fload");var _ok=function(){_d.classList.remove("fload")};Promise.all([document.fonts.load("300 40px Inter"),document.fonts.load("400 16px Inter"),document.fonts.load("600 16px Inter")]).then(_ok,_ok);setTimeout(_ok,900)}}catch(e){}</script>
@@ -79,7 +79,7 @@
     <!-- Beta 2: vista previa de un análisis sin pagar -->
     <section id="vp" class="vp" hidden>
       <div class="vp-tabs" role="tablist" aria-label="Secciones de tu análisis">
-        <button type="button" class="on" data-vp-tab="inicio">Resumen</button><button type="button" data-vp-tab="analisis">Análisis</button><button type="button" data-vp-tab="plan">Plan 🔒</button><button type="button" data-vp-lock>Simular 🔒</button><button type="button" data-vp-lock>Resalta GPT 🔒</button>
+        <button type="button" class="on" data-vp-tab="inicio">Resumen</button><button type="button" data-vp-tab="analisis">Análisis</button><button type="button" data-vp-tab="plan">Plan 🔒</button><button type="button" data-vp-tab="simular">Simular 🔒</button><button type="button" data-vp-tab="chat">Resalta GPT 🔒</button>
       </div>
       <div id="vpRes">
       <p class="label" id="vpFecha">Vista previa</p>
@@ -155,6 +155,62 @@
           <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">✓</span><b>Con seguimiento</b><p class="hint">Marca cada paso cuando lo hagas y ve cómo sube.</p></div>
         </div>
         <div class="vpl-fin"><h3>Tu plan ya está calculado para tu cara.</h3><p class="hint">Hecho con tus medidas de frente y de perfil. Lo ves al desbloquear tu análisis completo.</p><button type="button" class="btn btn-primary vpl-btn" data-vp-lock>Desbloquear mi plan <span aria-hidden="true">→</span></button></div>
+      </div>
+      <div id="vpSim" class="vpl vps" hidden>
+        <div class="vpl-hero">
+          <p class="vpl-eyebrow">Simulador <span class="vpl-pill">Completo</span></p>
+          <h2 class="vpl-t">Ve el resultado antes de agendarlo.</h2>
+          <p class="vpl-sub">35 tratamientos sobre tu propia foto, con el cambio de tu puntaje al lado de cada uno.</p>
+          <button type="button" class="btn btn-primary vpl-btn" data-vp-lock>Desbloquear el simulador <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="vps-seg" role="tablist"><button type="button" class="on" data-vps="0">Genioplastia <small>Perfil</small></button><button type="button" data-vps="1">Rinoplastia <small>Perfil</small></button></div>
+        <div class="vpl-demo vps-demo" aria-label="Ejemplo del simulador">
+          <div class="vpl-bar"><i></i><i></i><i></i><span>resalta.co / simular · ejemplo</span></div>
+          <div class="vps-in">
+            <div class="vps-ba" id="vpsBA">
+              <svg viewBox="0 0 400 500" class="vps-cara" aria-hidden="true"><path class="vps-antes" id="vpsAntes"/><g class="vps-det"><ellipse cx="150" cy="235" rx="22" ry="34"/><path d="M274 206 q12 -5 22 2" /></g></svg>
+              <div class="vps-desp" id="vpsDesp"><svg viewBox="0 0 400 500" class="vps-cara" aria-hidden="true"><path class="vps-despues" id="vpsDespues"/><path class="vps-fantasma" id="vpsFant"/><g class="vps-det"><ellipse cx="150" cy="235" rx="22" ry="34"/><path d="M274 206 q12 -5 22 2" /></g></svg></div>
+              <span class="vps-et vps-et1">Antes</span><span class="vps-et vps-et2">Después</span>
+              <div class="vps-linea" id="vpsLinea"><span>‹›</span></div>
+              <input type="range" min="0" max="100" value="50" id="vpsR" aria-label="Comparar antes y después">
+              <span class="vps-vista">Perfil</span>
+            </div>
+            <div class="vps-panel" id="vpsPanel"></div>
+          </div>
+        </div>
+        <div class="vps-lista"><p class="vps-lt"><b>35 tratamientos</b>, cada uno ajustado a los puntos de tu cara.</p>
+          <p class="label">Cirugía 24</p><ul><li>Lifting de cejas</li><li>Contorno de frente</li><li>Implantes supraorbitarios</li><li>Cantoplastia</li><li>Osteotomía de caja orbitaria</li><li>Rinoplastia</li><li>Implantes de pómulo</li><li>Reducción de pómulos</li><li>Bichectomía</li><li>Le Fort I</li><li>Expansión maxilar (SARPE)</li><li>Doble mandíbula (Bimax)</li><li>Trimax (Bimax + genioplastia)</li><li>Avance mandibular (BSSO)</li><li>Implantes de mandíbula</li><li>Reducción mandibular (V-line)</li><li>Genioplastia</li><li>Implante de mentón</li><li>Reducción de mentón</li><li>Lip lift</li><li>Comisuroplastia</li><li>Lipo de papada</li><li>Lifting de cuello</li><li>Otoplastia</li></ul>
+          <p class="label">Sin cirugía 11</p><ul><li>Bótox para levantar cejas</li><li>Relleno de sienes</li><li>Relleno de ojeras</li><li>Rinomodelación</li><li>Relleno de pómulos</li><li>Relleno de mandíbula</li><li>Bótox de maseteros</li><li>Relleno de mentón</li><li>Relleno de labios</li><li>Enzimas o Kybella</li><li>Hilos tensores</li></ul></div>
+        <div class="vpl-feat">
+          <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">≋</span><b>35 tratamientos</b><p class="hint">Con y sin cirugía, ya configurados.</p></div>
+          <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">◐</span><b>Frente y perfil</b><p class="hint">Tus dos fotos, una al lado de la otra.</p></div>
+          <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">↗</span><b>Con puntaje</b><p class="hint">General, de frente y de perfil, antes y después.</p></div>
+          <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">±</span><b>Al milímetro</b><p class="hint">Cada movimiento se ajusta con un control.</p></div>
+        </div>
+        <div class="vpl-fin"><h3>Tu cara ya está lista para simular.</h3><p class="hint">Usamos tus fotos y tus puntos de frente y de perfil. Lo abres al desbloquear tu análisis completo.</p><button type="button" class="btn btn-primary vpl-btn" data-vp-lock>Desbloquear el simulador <span aria-hidden="true">→</span></button></div>
+      </div>
+      <div id="vpGpt" class="vpl vpg" hidden>
+        <div class="vpl-hero">
+          <p class="vpl-eyebrow">Resalta GPT <span class="vpl-pill">Completo</span></p>
+          <h2 class="vpl-t">Una IA que ya leyó tu cara.</h2>
+          <p class="vpl-sub">Te responde con tus propias medidas y puede mostrarte la respuesta en tu foto.</p>
+          <button type="button" class="btn btn-primary vpl-btn" data-vp-lock>Desbloquear Resalta GPT <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="vps-seg" role="tablist"><button type="button" class="on" data-vpg="0">Pregunta</button><button type="button" data-vpg="1">Simular</button><button type="button" data-vpg="2">Plan</button></div>
+        <div class="vpl-demo vpg-demo" aria-label="Ejemplo de Resalta GPT">
+          <div class="vpl-bar"><i></i><i></i><i></i><span>resalta.co / resalta-gpt</span></div>
+          <div class="vpg-h"><span class="vpg-logo" aria-hidden="true">✦</span><b>Resalta GPT</b><span class="vpg-modo" id="vpgModo">Con tus medidas</span></div>
+          <div class="vpg-chat" id="vpgChat"></div>
+          <div class="vpg-sug" id="vpgSug"></div>
+          <button type="button" class="vpg-in" data-vp-lock><span>Pregunta lo que quieras sobre tu cara</span><i aria-hidden="true">🔒</i></button>
+        </div>
+        <div class="vpl-feat">
+          <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">#</span><b>Conoce tus números</b><p class="hint">Tus medidas, calificaciones y lo que te resta, ya cargados.</p></div>
+          <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">◐</span><b>Modo simular</b><p class="hint">Pide un tratamiento y velo en tu foto.</p></div>
+          <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">✓</span><b>Modo plan</b><p class="hint">Agrega pasos directo a tu plan.</p></div>
+          <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">✂</span><b>Cortes, barba y piel</b><p class="hint">Qué te queda según la forma de tu cara.</p></div>
+        </div>
+        <div class="vpl-fin"><h3>Pregúntale lo que quieras de tu cara.</h3><p class="hint">Responde con tu análisis completo, no con consejos genéricos.</p><button type="button" class="btn btn-primary vpl-btn" data-vp-lock>Desbloquear Resalta GPT <span aria-hidden="true">→</span></button></div>
       </div>
     </section>
 
@@ -431,7 +487,7 @@
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/assets/js/config.js?v=1797541434"></script>
-<script src="/assets/js/app.js?v=1797680006"></script>
+<script src="/assets/js/app.js?v=1797680007"></script>
 
 </body>
 </html>

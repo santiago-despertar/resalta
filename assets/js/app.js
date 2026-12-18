@@ -1563,14 +1563,79 @@
     // ---- Beta 2: preview of an unpaid analysis (Resumen en vista previa) and the upgrade screens
     let vpOrder = null;
     // preview tabs: Resumen and Análisis (front harmony) are open
+    // the Simular sales page: a drawn profile (not a real person) before and after, with a divider that sweeps until touched
+    const SIM_DEMOS = [
+      { n: "Genioplastia", tipo: "Cirugía", mov: [["Avance", "+6.0 mm"], ["Vertical", "+1.0 mm"]], arm: [6.42, 6.91], per: [5.88, 6.86],
+        med: [["Ángulo Z", "70.4°", "78.6°"], ["Convexidad facial", "165.9°", "171.2°"], ["Ángulo mentolabial", "136°", "124°"], ["Labio inferior a la línea E", "5.1 mm", "3.2 mm"]],
+        antes: { ch: 0, hump: 0, tip: 0 }, despues: { ch: 13, hump: 0, tip: 0 } },
+      { n: "Rinoplastia", tipo: "Cirugía", mov: [["Giba del dorso", "−2.5 mm"], ["Rotación de la punta", "+4°"]], arm: [6.42, 6.70], per: [5.88, 6.40],
+        med: [["Ángulo nasofrontal", "128°", "134°"], ["Ángulo nasolabial", "92°", "101°"], ["Proyección nasal", "0.71", "0.66"], ["Ángulo nasofacial", "39°", "35°"]],
+        antes: { ch: 6, hump: 9, tip: 0 }, despues: { ch: 6, hump: 0, tip: 5 } },
+    ];
+    const perfilD = ({ ch, hump, tip }) => `M120,40 C190,10 270,20 300,70 C315,100 318,140 312,170 C310,185 314,192 318,198 C${326 + hump * .3},212 ${334 + hump},${222 - hump * .2} ${338 + hump * .6},234 L${354 - tip * .4},${262 - tip} C${358 - tip * .3},${268 - tip} ${352 - tip * .2},276 340,278 C334,280 330,284 332,290 C338,296 344,302 342,310 C338,316 330,318 332,322 C340,328 340,338 334,344 C326,350 ${322 + ch * .4},356 ${326 + ch * .6},364 C${334 + ch},378 ${334 + ch},398 ${318 + ch * .8},410 C${300 + ch * .5},420 270,424 250,432 C240,440 236,470 238,500 L60,500 C70,440 60,380 70,330 C40,300 40,250 60,200 C60,120 80,60 120,40 Z`;
+    let simDemo = null;
+    function demoSim() {
+      if (!simDemo) {
+        simDemo = { i: 0, auto: !matchMedia("(prefers-reduced-motion: reduce)").matches, t0: performance.now() };
+        const r = $("#vpsR"), pon = v => { $("#vpsDesp").style.clipPath = `inset(0 0 0 ${v}%)`; $("#vpsLinea").style.left = v + "%"; };
+        simDemo.pon = pon;
+        r.addEventListener("input", () => { simDemo.auto = false; pon(+r.value); });
+        $$("#vpSim [data-vps]").forEach(b => b.addEventListener("click", () => { simDemo.i = +b.dataset.vps; $$("#vpSim [data-vps]").forEach(x => x.classList.toggle("on", x === b)); pintarDemoSim(); }));
+        const paso = now => { if (simDemo.auto && !$("#vpSim").hidden) { const v = 50 + 32 * Math.sin((now - simDemo.t0) / 1100); r.value = v; pon(v); } requestAnimationFrame(paso); };
+        requestAnimationFrame(paso); pon(50);
+      }
+      pintarDemoSim();
+    }
+    function pintarDemoSim() {
+      const d = SIM_DEMOS[simDemo.i], f2 = v => v.toFixed(2), sube = (a, b) => `+${(b - a).toFixed(2)}`;
+      $("#vpsAntes").setAttribute("d", perfilD(d.antes)); $("#vpsDespues").setAttribute("d", perfilD(d.despues)); $("#vpsFant").setAttribute("d", perfilD(d.antes));
+      $("#vpsPanel").innerHTML = `<div class="vps-b"><p class="vps-k">Tratamiento</p><h3>${esc(d.n)}</h3><p class="hint">${esc(d.tipo)}</p>${d.mov.map(([n, v]) => `<div class="vps-mov"><span>${esc(n)}</span><b>${esc(v)}</b></div>`).join("")}</div>
+        <div class="vps-b vps-b2"><p class="label">Armonía</p><p class="vps-sc"><span>${f2(d.arm[0])}</span> → <b>${f2(d.arm[1])}</b><em>${sube(...d.arm)}</em></p><p class="hint">Perfil ${f2(d.per[0])} → ${f2(d.per[1])} <b class="vps-ok">${sube(...d.per)}</b></p></div>
+        <div class="vps-b"><p class="label">Medidas que se mueven</p>${d.med.map(([n, a, b]) => `<div class="vps-m"><span>${esc(n)}</span><span class="mono"><s>${esc(a)}</s> → <b>${esc(b)}</b></span><i>Ideal</i></div>`).join("")}</div>`;
+    }
+    // the Resalta GPT sales page: the first answer uses the person's real weakest front measure (they already see it
+    // for free); the rest of the answer is blurred, and the other modes are fixed examples
+    let gptModo = null;
+    function demoGpt() {
+      if (gptModo == null) { gptModo = 0; $$("#vpGpt [data-vpg]").forEach(b => b.addEventListener("click", () => { gptModo = +b.dataset.vpg; $$("#vpGpt [data-vpg]").forEach(x => x.classList.toggle("on", x === b)); pintarGpt(); })); }
+      pintarGpt();
+    }
+    function pintarGpt() {
+      const b2 = vpOrder && vpOrder.medidas && vpOrder.medidas.beta2;
+      const m = ((b2 && b2.frente) || []).filter(x => x.valor != null && typeof x.puntaje === "number").sort((a, b) => a.puntaje - b.puntaje)[0];
+      const u = x => x.unidad === "°" ? "°" : x.unidad === "%" ? "%" : x.unidad === "mm" ? " mm" : "", nf = v => +(+v).toFixed(2);
+      const yo = q => `<div class="vpg-yo"><p>${esc(q)}</p></div>`, ia = h => `<div class="vpg-ia"><span class="vpg-logo" aria-hidden="true">✦</span><div>${h}</div></div>`;
+      const col = p => p < 5 ? "rojo" : p < 7 ? "ambar" : "verde";
+      let chat, sug, modo;
+      if (gptModo === 0) {
+        modo = "Con tus medidas";
+        chat = m ? yo(`¿Por qué me resta mi ${m.nombre.toLowerCase()}?`) + ia(`<p>Tu <b>${esc(m.nombre.toLowerCase())}</b> es <b>${esc(nf(m.valor))}${u(m)}</b> contra un ideal de <b>${esc(nf(m.ideal[0]))} a ${esc(nf(m.ideal[1]))}${u(m)}</b>${m.defecto ? ` (${esc(m.defecto.toLowerCase())})` : ""}. Sale en <b>${m.puntaje.toFixed(1)}/10</b>, tu medida de frente más baja.</p>
+            <div class="vpg-card"><span>${esc(m.nombre)} <em class="${col(m.puntaje)}">${esc(nf(m.valor))}${u(m)}</em></span><b class="${col(m.puntaje)}">${m.puntaje.toFixed(1)}<small>/10</small></b><i class="vpg-barra"><s style="left:${Math.max(4, Math.min(96, m.puntaje * 10))}%"></s></i></div>
+            <p class="borroso vpg-sigue">Lo primero que la mejora es un cambio que no requiere cirugía y te sube cerca de medio punto. ¿Quieres verlo en tu foto?</p>`)
+          : yo("¿Qué medida me baja más?") + ia(`<p class="borroso vpg-sigue">Tu medida más baja de frente sale en 3.1/10 y lo primero que la mejora es un cambio sin cirugía.</p>`);
+        sug = ["¿Hay opciones sin cirugía para esto?", "¿Cuánto costaría?", "¿Qué medida me baja más?"];
+      } else if (gptModo === 1) {
+        modo = "Modo simular";
+        chat = yo("Muéstrame una genioplastia.") + ia(`<p>Mentón <b>6 mm</b> hacia adelante y <b>1 mm</b> hacia abajo. Tu <b>ángulo Z</b> entra en rango y tu perfil pasa de <b>5.88 → 6.86</b>.</p>
+          <div class="vpg-sim"><span class="vpg-simi" aria-hidden="true">◐</span><div><b>Genioplastia</b><small>2 movimientos aplicados</small></div><em>+0.5</em><button type="button" class="btn btn-primary" data-vp-lock>Abrir 🔒</button></div>`);
+        sug = ["¿Y con relleno en vez de cirugía?", "Compárala con un implante", "¿Cuánto tarda la recuperación?"];
+      } else {
+        modo = "Modo plan";
+        chat = yo("Arma mi plan sin cirugía.") + ia(`<p>Listo. Agregué <b>3 pasos</b> a tu plan, ordenados por lo que más te sube:</p>
+          <ol class="vpg-pl"><li><span>Corte y barba para tu cara</span><em>+0.26</em></li><li><span>Rutina de piel de mañana y noche</span><em>+0.18</em></li><li><span>Relleno en mentón</span><em>+0.31</em></li></ol><p>Juntos te suben de <b>6.2 → 6.9</b>.</p>`);
+        sug = ["¿En qué orden los hago?", "¿Cuánto cuesta todo?", "Agrega opciones con cirugía"];
+      }
+      $("#vpgModo").textContent = modo; $("#vpgChat").innerHTML = chat;
+      $("#vpgSug").innerHTML = sug.map(q => `<button type="button" data-vp-lock>${esc(q)} <span aria-hidden="true">→</span></button>`).join("");
+    }
     let vpAnMontado = null;
     function vpTab(t) {
       if (t === "analisis" && vpOrder && !vpAnMontado) vpAnMontado = import("/assets/js/panel2.js?v=38").then(m => m.montarPrevia({ o: vpOrder, sb, user, fecha: fecha(vpOrder.created_at), box: $("#p2AnVP") })).catch(e => { console.warn("previa analisis", e); vpAnMontado = null; });
-      $("#vpRes").hidden = t !== "inicio"; $("#vpAn").hidden = t !== "analisis"; $("#vpPlan").hidden = t !== "plan";
+      $("#vpRes").hidden = t !== "inicio"; $("#vpAn").hidden = t !== "analisis"; $("#vpPlan").hidden = t !== "plan"; $("#vpSim").hidden = t !== "simular"; $("#vpGpt").hidden = t !== "chat"; if (t === "simular") demoSim(); if (t === "chat") demoGpt();
       $$("#vp [data-vp-tab]").forEach(b => { if (b.closest(".vp-tabs")) b.classList.toggle("on", b.dataset.vpTab === t); });
       $$("#appTabs [data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
       window.scrollTo({ top: 0, behavior: "smooth" });
-      if (t === "analisis" || t === "plan") registrar("vista_previa_" + t, {});
+      if (["analisis", "plan", "simular", "chat"].includes(t)) registrar("vista_previa_" + t, {});
     }
     // the blurred numbers of the preview keep changing value and color (red, amber, green), like FaceIQ, to make people
     // curious; they are random, never the real hidden score. Stopped for people who ask for less motion.
@@ -1723,7 +1788,7 @@
       tabs.onclick = e => {
         const b = e.target.closest("[data-t]"); if (!b) return;
         if (!$("#reportArea").hidden) irA(b.dataset.t);
-        else if (vpOrder) { if (["inicio", "analisis", "plan"].includes(b.dataset.t)) vpTab(b.dataset.t); else abrirMejora(1); } // preview: summary and front analysis open, the rest locked
+        else if (vpOrder) { if (["inicio", "analisis", "plan", "simular", "chat"].includes(b.dataset.t)) vpTab(b.dataset.t); else abrirMejora(1); } // preview: summary and front analysis open, the rest locked
       };
       const der = document.createElement("div"); der.className = "app-der";
       der.innerHTML = `<div class="app-w"><button type="button" class="app-an" id="appAn" hidden aria-haspopup="true"></button><div class="app-m app-an-m" id="appAnM" hidden></div></div>
