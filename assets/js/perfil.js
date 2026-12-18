@@ -9,7 +9,7 @@ async function getSegmenter() {
   const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
   seg = await ImageSegmenter.createFromOptions(fs, {
     baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite" },
-    runningMode: "IMAGE", outputCategoryMask: true, outputConfidenceMasks: false
+    runningMode: "IMAGE", outputCategoryMask: true, outputConfidenceMasks: true
   });
   return seg;
 }
@@ -227,8 +227,11 @@ export async function analizarPerfil(image, sexo) {
   const s = await getSegmenter();
   const W = image.naturalWidth || image.width, Hh = image.naturalHeight || image.height;
   const mascara = (src) => {
-    const res = s.segment(src); const m = res.categoryMask;
-    const o = { mw: m.width, mh: m.height, cat: m.getAsUint8Array().slice() }; m.close && m.close(); return o;
+    const res = s.segment(src); const m = res.categoryMask, cm = res.confidenceMasks || [];
+    // background confidence, for the sub-pixel edge between the person and the background
+    const fondo = cm[0] ? cm[0].getAsFloat32Array().slice() : null;
+    const o = { mw: m.width, mh: m.height, cat: m.getAsUint8Array().slice(), fondo };
+    m.close && m.close(); cm.forEach(c => c.close && c.close()); return o;
   };
   // First pass on the whole photo only to find the head, second pass on a close crop so the edge is finer.
   const p1 = mascara(image);
@@ -242,13 +245,13 @@ export async function analizarPerfil(image, sexo) {
   const pc = (arr, q) => arr[Math.min(arr.length - 1, Math.max(0, Math.round(q * (arr.length - 1))))];
   const bx0 = pc(pxs, 0.02), bx1 = pc(pxs, 0.98), by0 = pc(pys, 0.02), by1 = pc(pys, 0.98);
   const k1x = W / p1.mw, k1y = Hh / p1.mh, hs = (by1 - by0) * k1y;
-  let cy0 = Math.max(0, by0 * k1y - 0.35 * hs), cy1 = Math.min(Hh, by1 * k1y + 0.8 * hs);
+  let cy0 = Math.max(0, by0 * k1y - 0.22 * hs), cy1 = Math.min(Hh, by1 * k1y + 0.6 * hs);
   let lado0 = cy1 - cy0, ccx = ((bx0 + bx1) / 2) * k1x;
   let cx0 = Math.max(0, Math.min(W - Math.min(W, lado0), ccx - lado0 / 2)), cw = Math.min(W, lado0);
   const lienzo = document.createElement("canvas"); const esc = Math.min(1, 1024 / Math.max(cw, lado0));
   lienzo.width = Math.round(cw * esc); lienzo.height = Math.round(lado0 * esc);
   lienzo.getContext("2d").drawImage(image, cx0, cy0, cw, lado0, 0, 0, lienzo.width, lienzo.height);
-  const { mw, mh, cat } = mascara(lienzo);
+  const { mw, mh, cat, fondo } = mascara(lienzo);
   const sx = cw / mw, sy = lado0 / mh, ox = cx0, oy = cy0;
   const at = (x, y) => cat[y * mw + x];
   const persona = (x, y) => at(x, y) !== 0;
@@ -261,6 +264,14 @@ export async function analizarPerfil(image, sexo) {
     else if (c === 1) { hx += x; hn++; }
   }
   if (fn < mw * mh * 0.01) throw new Error("sin_cara");
+  // top and bottom of the face skin from the rows that really have it (a few stray pixels elsewhere, a hand or
+  // the neck read as face, used to stretch the face height and every search window after it)
+  { const filas = new Array(mh).fill(0);
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) if (at(x, y) === 3) filas[y]++;
+    const minimo = Math.max(2, 0.08 * Math.max(...filas));
+    let t = 0; while (t < mh && filas[t] < minimo) t++;
+    let b2 = mh - 1; while (b2 > t && filas[b2] < minimo) b2--;
+    if (b2 > t) { yTop = Math.max(yTop, t); yBotSkin = Math.min(yBotSkin, b2); } }
   const fcx = fx / fn;
   const d = hn > fn * 0.1 ? Math.sign(fcx - hx / hn) || 1 : (fcx > mw / 2 ? 1 : -1);
 
@@ -283,7 +294,43 @@ export async function analizarPerfil(image, sexo) {
     }
     let x = x0; while (x + d >= 0 && x + d < mw && persona(x + d, y)) x += d; frente[y] = x;
   }
-  const aRaw = frente.map(x => x === null ? null : d * x);
+  // Sub-pixel edge. The model sees the crop at 256 px, so its edge alone is off by up to a couple of millimetres.
+  // First the point where the person confidence crosses one half, then the strongest colour change in the
+  // full-resolution photo close to it (the skin against the wall), when there is a clear one.
+  const nat = document.createElement("canvas");
+  const kn = Math.min(1, 1600 / Math.max(cw, lado0)); nat.width = Math.max(1, Math.round(cw * kn)); nat.height = Math.max(1, Math.round(lado0 * kn));
+  const gn = nat.getContext("2d", { willReadFrequently: true }); gn.drawImage(image, cx0, cy0, cw, lado0, 0, 0, nat.width, nat.height);
+  const px = gn.getImageData(0, 0, nat.width, nat.height).data, NW = nat.width, NH = nat.height;
+  const nx = nat.width / mw, ny = nat.height / mh; // native pixels per mask pixel
+  const cambio = (X, Y) => { // colour change across X in native row Y, averaged over 3 rows
+    let t = 0;
+    for (let yy = Math.max(0, Y - 1); yy <= Math.min(NH - 1, Y + 1); yy++) {
+      const i0 = (yy * NW + Math.max(0, X - 1)) * 4, i1 = (yy * NW + Math.min(NW - 1, X + 1)) * 4;
+      t += Math.abs(px[i1] - px[i0]) + Math.abs(px[i1 + 1] - px[i0 + 1]) + Math.abs(px[i1 + 2] - px[i0 + 2]);
+    }
+    return t / 3;
+  };
+  const ventana = Math.max(2, Math.round(0.9 * Math.max(cw, lado0) * kn / 256)); // about one model pixel, in native px
+  const fina = frente.map((x, y) => {
+    if (x === null) return null;
+    let xf = x;
+    if (fondo) {
+      const p0 = 1 - fondo[y * mw + x], x1 = x + d, p1 = x1 >= 0 && x1 < mw ? 1 - fondo[y * mw + x1] : 0;
+      if (p0 >= 0.5 && p1 < 0.5 && p0 > p1) xf = x + d * Math.min(1, (p0 - 0.5) / (p0 - p1));
+    }
+    const Xe = (xf + 0.5) * nx, Y = Math.round((y + 0.5) * ny);
+    let mejorX = null, mejor = 0;
+    for (let X = Math.round(Xe - ventana); X <= Math.round(Xe + ventana); X++) {
+      if (X < 1 || X >= NW - 1) continue;
+      const g = cambio(X, Y) * Math.exp(-0.5 * ((X - Xe) / (ventana * 0.7)) ** 2);
+      if (g > mejor) { mejor = g; mejorX = X; }
+    }
+    // a clear edge only: on a wall the colour of the skin there is none, and the confidence edge stays
+    return mejorX !== null && mejor > 36 ? mejorX / nx - 0.5 : xf;
+  });
+  // the refined edge, lightly smoothed so one noisy row doesn't make a bump
+  const fs2 = fina.map((v, y) => { if (v === null) return null; const w = [fina[y - 1], v, fina[y + 1]].filter(q => q != null).sort((p, q) => p - q); return w[Math.floor(w.length / 2)]; });
+  const aRaw = fs2.map(x => x === null ? null : d * x);
   // light smoothing of the edge
   const k = Math.max(1, Math.round(mh * 0.004));
   const a = aRaw.map((v, y) => {
@@ -292,7 +339,7 @@ export async function analizarPerfil(image, sexo) {
     for (let j = y - k; j <= y + k; j++) if (j >= 0 && j < mh && aRaw[j] !== null) { s2 += aRaw[j]; n++; }
     return s2 / n;
   });
-  const P = (y) => ({ x: ox + frente[y] * sx + sx / 2, y: oy + y * sy + sy / 2 });
+  const P = (y) => ({ x: ox + (fs2[y] ?? frente[y]) * sx + sx / 2, y: oy + y * sy + sy / 2 });
   const arg = (y0, y1, fn2) => {
     y0 = Math.max(0, Math.round(y0)); y1 = Math.min(mh - 1, Math.round(y1));
     let best = null;
@@ -306,25 +353,48 @@ export async function analizarPerfil(image, sexo) {
   let H = Math.max(10, (yBotSkin - yTop) * 1.05);
   const yPrn = max(yTop + 0.25 * H, yTop + 0.72 * H);
   if (yPrn === null) throw new Error("perfil_no_claro");
-  const ySn = min(yPrn + 0.01 * H, yPrn + 0.14 * H);
-  const yLs = max(ySn + 0.01 * H, ySn + 0.13 * H);
-  const yLi = max(yLs + 0.04 * H, yLs + 0.17 * H);
-  const ySto = min(yLs, yLi);
-  const yB = min(yLi + 0.01 * H, yLi + 0.14 * H);
-  const yPog = max(yB + 0.01 * H, yB + 0.16 * H);
-  if ([ySn, yLs, yLi, yB, yPog].some(v => v === null)) throw new Error("perfil_no_claro");
-
+  // How far in front of the straight line between two rows each row in between sits (positive = in front).
+  // The soft-tissue points between the nose and the chin are the bumps and dips relative to their neighbours,
+  // which holds whatever the size of the lips or the tilt of the head; fixed windows did not.
+  const fuera = (y1, y2, sgn) => {
+    if (y1 === null || y2 === null || y2 - y1 < 2) return null;
+    let best = null, bv = -1e9;
+    for (let y = y1 + 1; y < y2; y++) { if (a[y] === null || a[y1] === null || a[y2] === null) continue;
+      const v = sgn * (a[y] - (a[y1] + (a[y2] - a[y1]) * (y - y1) / (y2 - y1))); if (v > bv) { bv = v; best = y; } }
+    return best;
+  };
+  // the chin: the most forward point before the edge falls back to the neck
+  const yIni = Math.round(yPrn + 0.2 * H);
+  let yFin = null, tope = -1e9;
+  for (let y = yIni; y < mh; y++) {
+    if (a[y] === null) continue; if (a[y] > tope) tope = a[y];
+    if (a[y] < tope - 0.05 * H) {
+      // a dip that comes forward again (between the lower lip and the chin) is not the end of the chin
+      let vuelve = false, fondo2 = a[y];
+      for (let j = y + 1; j < Math.min(mh, y + 0.15 * H); j++) { if (a[j] === null) continue; if (a[j] < fondo2) fondo2 = a[j]; else if (a[j] > fondo2 + 0.03 * H) { vuelve = true; break; } }
+      // a deep fall is the end of the chin even if something further down comes forward again (a hand, the phone)
+      if (!vuelve || tope - fondo2 > 0.1 * H) { yFin = y; break; }
+      tope = -1e9; // measure the next drop from the chin, not from the lips
+    }
+  }
+  if (yFin === null) throw new Error("perfil_no_claro");
+  // the face must not touch the edge of the photo: a nose or chin cut by the frame gives a straight false edge
+  { const borde = d > 0 ? mw - 1 : 0, tocaFoto = d > 0 ? cx0 + cw >= W - 1 : cx0 <= 0;
+    let n = 0; for (let y = Math.max(0, Math.round(yPrn - 0.1 * H)); y <= yFin; y++) if (frente[y] === borde) n++;
+    if (tocaFoto && n > 3) throw new Error("perfil_cortado"); }
+  // provisional chin, only to find the contour under it: the most forward row just before the edge falls back
+  const yC0 = max(Math.max(yIni, yFin - Math.round(0.08 * H)), yFin - 1);
+  if (yC0 === null) throw new Error("perfil_no_claro");
+  const xC0 = frente[yC0];
   // contour under the chin: bottom of the person in every column, walking from the chin back to the neck
-  const xPog = frente[yPog];
   const sub = [];
   for (let i = 0; i < mw; i++) {
-    const x = xPog - d * i; if (x < 0 || x >= mw) break;
-    let y = yPog; while (y < mh && persona(x, y)) y++;
-    if (y >= mh || y - yPog > 0.6 * H) break;
+    const x = xC0 - d * i; if (x < 0 || x >= mw) break;
+    let y = yC0; while (y < mh && persona(x, y)) y++;
+    if (y >= mh || y - yC0 > 0.6 * H) break;
     sub.push({ x, y });
   }
   if (sub.length < 6) throw new Error("perfil_no_claro");
-  // menton: the point of the chin furthest down and forward
   let me = sub[0], mejor = -1e9;
   sub.forEach(p => { const v = p.y * sy + d * p.x * sx; if (v > mejor) { mejor = v; me = p; } });
   const ne = sub[sub.length - 1];
@@ -335,6 +405,45 @@ export async function analizarPerfil(image, sexo) {
       const t = Math.abs((p.x - me.x) * sx * dy * sy - (p.y - me.y) * sy * dx * sx) / L;
       if (t > prof) { prof = t; c = p; } }); }
   if (!c) throw new Error("perfil_no_claro");
+  // menton: the bottom of the chin, the point furthest below the straight line from the chin to the cervical point
+  { const p0 = { x: xC0, y: yC0 }, dx = (c.x - p0.x) * sx, dy = (c.y - p0.y) * sy, L = Math.hypot(dx, dy) || 1;
+    let lejos = -1e9;
+    sub.forEach(p => { if (d * (p0.x - p.x) < 0 || d * (p.x - c.x) < 0) return;
+      const t = ((p.x - p0.x) * sx * dy - (p.y - p0.y) * sy * dx) / L * d;
+      if (t > lejos) { lejos = t; me = p; } }); }
+
+  // Lips and chin: how far in front of the straight line from the base of the nose to the menton each row sits.
+  // The upper lip, the lower lip and the chin are the bumps of that curve and the mouth line and the dip above the
+  // chin are the dips, whatever the size of the lips, a receding chin or the tilt of the head.
+  const ySn = min(yPrn + 0.01 * H, yPrn + 0.14 * H);
+  if (ySn === null) throw new Error("perfil_no_claro");
+  const yMe = me.y, aMe = d * me.x, yTope = Math.min(yMe, yFin) - 1;
+  const D = y => a[y] === null || a[ySn] === null ? null : a[y] - (a[ySn] + (aMe - a[ySn]) * (y - ySn) / Math.max(1, yMe - ySn));
+  const ext = [];
+  { const delta = Math.max(0.5, 0.004 * H); let tend = 1, e = { y: ySn, v: 0 };
+    for (let y = ySn + 1; y <= yTope; y++) { const v = D(y); if (v === null) continue;
+      if (tend === 1) { if (v > e.v) e = { y, v }; else if (e.v - v > delta) { ext.push({ ...e, t: 1 }); tend = -1; e = { y, v }; } }
+      else { if (v < e.v) e = { y, v }; else if (v - e.v > delta) { ext.push({ ...e, t: -1 }); tend = 1; e = { y, v }; } } }
+    if (tend === 1 && e.y > ySn) ext.push({ ...e, t: 1 }); }
+  const cimas = ext.filter(q => q.t === 1);
+  const valle = (y1, y2) => { let b = null; for (let y = y1 + 1; y < y2; y++) { const v = D(y); if (v !== null && (b === null || v < D(b))) b = y; } return b; };
+  let yLs, yLi, yPog, ySto, yB;
+  if (cimas.length >= 3) {
+    yLs = cimas[0].y; yPog = cimas[cimas.length - 1].y; yLi = cimas[cimas.length - 2].y;
+    ySto = valle(yLs, yLi); yB = valle(yLi, yPog);
+  } else if (cimas.length === 2) {
+    // the two lips read as one bump: upper lip and chin, and the lower lip as the bump between them
+    yLs = cimas[0].y; yPog = cimas[1].y;
+    const yB0 = valle(yLs, yPog);
+    yLi = fuera(yLs, yB0, 1) ?? yB0; ySto = fuera(yLs, yLi, -1) ?? yLi; yB = valle(yLi, yPog) ?? yB0;
+  } else {
+    // very small or flat profiles: plain windows
+    yPog = max(Math.max(yIni, yFin - Math.round(0.12 * H)), yFin - 1);
+    yLs = max(ySn + 1, Math.min(ySn + 0.13 * H, yPog - 2));
+    const yB0 = fuera(yLs, yPog, -1) ?? (yLs === null ? null : min(yLs + 1, yPog - 1));
+    yLi = fuera(yLs, yB0, 1) ?? yB0; ySto = fuera(yLs, yLi, -1) ?? yLi; yB = fuera(yLi, yPog, -1) ?? yB0;
+  }
+  if ([yLs, yLi, yB, yPog, ySto].some(v => v === null || v === undefined)) throw new Error("perfil_no_claro");
   const toImg = (p) => ({ x: ox + p.x * sx + sx / 2, y: oy + p.y * sy + sy / 2 });
   const Me = toImg(me), C = toImg(c), Ne = prof > 0.02 * H * sy ? toImg(ne) : null;
 
@@ -381,6 +490,7 @@ export async function analizarPerfil(image, sexo) {
   if ((yPog - yTop) < mh * 0.25) avisos.push("La cara se ve pequeña en la foto de perfil. Acércate un poco más.");
   return {
     tipo: "perfil", mira: d > 0 ? "derecha" : "izquierda", d, ancho: W, alto: Hh, caja, puntos,
+    contorno: fs2.map((x, y) => x === null ? null : { x: ox + x * sx + sx / 2, y: oy + y * sy + sy / 2 }).filter((q, i) => q && i % 2 === 0),
     zonas: ZONAS_PERFIL.filter(([id]) => zonas.some(z => z.id === id)),
     medidas: out, avisos,
     resumen: { zonas, general: Math.round(zonas.reduce((t, z) => t + z.puntaje, 0) / zonas.length) }
@@ -393,21 +503,38 @@ export async function extrasFrente(image, L) {
   try {
     const s = await getSegmenter();
     const W = image.naturalWidth || image.width, Hh = image.naturalHeight || image.height;
-    const res = s.segment(image); const m = res.categoryMask;
-    const mw = m.width, mh = m.height, cat = m.getAsUint8Array().slice(); m.close && m.close();
-    const kx = mw / W, ky = mh / Hh, at = (x, y) => cat[Math.round(y) * mw + Math.round(x)];
+    // segment a square crop around the face, not the whole photo: the model sees 256 px, so on a whole photo
+    // taken from a metre away the hairline and the neck were a few model pixels each
     const top = L[10], nas = L[168], men = L[152];
-    // hairline: walk up the middle of the forehead while it is still face skin; there must be hair right above
-    let x = top.x * kx, y = top.y * ky, trY = null;
-    for (let yy = y; yy > 1; yy--) { if (at(x, yy) === 3) trY = yy; else break; }
+    const fw = Math.hypot(L[454].x - L[234].x, L[454].y - L[234].y), fh = Math.abs(men.y - top.y);
+    const lado = Math.min(Math.max(W, Hh), Math.max(2.2 * fw, 2.3 * fh));
+    const cx = (L[234].x + L[454].x) / 2, cy = (top.y + men.y) / 2 + 0.05 * fh;
+    const x0 = Math.max(0, Math.min(W - Math.min(W, lado), cx - lado / 2)), y0 = Math.max(0, Math.min(Hh - Math.min(Hh, lado), cy - lado / 2));
+    const cw = Math.min(W, lado), ch = Math.min(Hh, lado);
+    const c = document.createElement("canvas"); const k0 = Math.min(1, 768 / Math.max(cw, ch)); c.width = Math.round(cw * k0); c.height = Math.round(ch * k0);
+    c.getContext("2d").drawImage(image, x0, y0, cw, ch, 0, 0, c.width, c.height);
+    const res = s.segment(c); const m = res.categoryMask;
+    const mw = m.width, mh = m.height, cat = m.getAsUint8Array().slice(); m.close && m.close(); (res.confidenceMasks || []).forEach(q => q.close && q.close());
+    const kx = mw / cw, ky = mh / ch;
+    const at = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi < 0 || yi < 0 || xi >= mw || yi >= mh ? 0 : cat[yi * mw + xi]; };
+    const aM = p => ({ x: (p.x - x0) * kx, y: (p.y - y0) * ky });
+    // hairline: walk up the middle of the forehead while it is still face skin, in five columns across the
+    // forehead, and keep the median: one column can stop at a stray hair or run up a parting
+    const tops = [];
+    for (const t of [-0.12, -0.06, 0, 0.06, 0.12]) {
+      const base = aM({ x: top.x + t * fw, y: top.y });
+      let trY = null;
+      for (let yy = base.y; yy > 1; yy--) { if (at(base.x, yy) === 3) trY = yy; else break; }
+      if (trY !== null && trY > 2 && at(base.x, trY - 2) === 1) tops.push(trY);
+    }
     let Tr = null;
-    if (trY !== null && trY > 2) { const arriba = at(x, trY - 2); if (arriba === 1) Tr = { x: top.x, y: trY / ky }; }
+    if (tops.length >= 3) { tops.sort((p, q) => p - q); Tr = { x: top.x, y: y0 + tops[tops.length >> 1] / ky }; }
     // neck: a row a third of the nose-to-chin length below the chin, the width of the skin run under the chin
-    const ny = (men.y + 0.35 * (men.y - nas.y)) * ky, nx = men.x * kx;
+    const nyI = men.y + 0.35 * (men.y - nas.y), np = aM({ x: men.x, y: nyI });
     let cuello = null;
-    if (ny < mh - 1) {
-      const piel = (xx) => { const c = at(xx, ny); return c === 2 || c === 3; };
-      if (piel(nx)) { let a = nx, b = nx; while (a > 0 && piel(a - 1)) a--; while (b < mw - 1 && piel(b + 1)) b++; cuello = (b - a + 1) / kx; }
+    if (np.y < mh - 1) {
+      const piel = (xx) => { const q = at(xx, np.y); return q === 2 || q === 3; };
+      if (piel(np.x)) { let a2 = np.x, b2 = np.x; while (a2 > 0 && piel(a2 - 1)) a2--; while (b2 < mw - 1 && piel(b2 + 1)) b2++; cuello = (b2 - a2 + 1) / kx; }
     }
     return { Tr, cuello };
   } catch (e) { return {}; }
