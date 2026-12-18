@@ -91,9 +91,12 @@ function hayBarba(image, L, w, h) {
         const d = g.getImageData(x - 1, y - 1, 3, 3).data; for (let i = 0; i < d.length; i += 4) { t += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; } }
       return n ? t / n : null; };
     const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-    const frente = media([L[151], L[9], L[108], L[337], lerp(L[151], L[10], 0.5)]);
-    const barba = media([lerp(L[17], L[152], 0.5), lerp(L[17], L[152], 0.75), lerp(L[148], L[176], 0.5), lerp(L[377], L[400], 0.5), lerp(L[172], L[136], 0.5), lerp(L[397], L[365], 0.5)]);
-    return frente && barba ? barba < frente * 0.62 : false;
+    // reference: the nose bridge and the middle of the forehead, which a beard never covers; then the centre of the
+    // chin, where a beard is darkest (the sides of the jaw go into shadow even without one)
+    const ref = media([L[6], L[197], L[195], L[9], L[151]]);
+    const bw = Math.abs(L[291].x - L[61].x) * 0.18, ch = (t, dx) => { const p = lerp(L[17], L[152], t); return { x: p.x + dx, y: p.y }; };
+    const barba = media([ch(0.35, 0), ch(0.55, 0), ch(0.75, 0), ch(0.55, -bw), ch(0.55, bw)]);
+    return ref && barba ? barba < ref * 0.55 : false;
   } catch (e) { return false; }
 }
 
