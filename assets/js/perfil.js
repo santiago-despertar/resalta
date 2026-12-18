@@ -378,6 +378,10 @@ export async function analizarPerfil(image, sexo) {
     }
   }
   if (yFin === null) throw new Error("perfil_no_claro");
+  // the face must not touch the edge of the photo: a nose or chin cut by the frame gives a straight false edge
+  { const borde = d > 0 ? mw - 1 : 0, tocaFoto = d > 0 ? cx0 + cw >= W - 1 : cx0 <= 0;
+    let n = 0; for (let y = Math.max(0, Math.round(yPrn - 0.1 * H)); y <= yFin; y++) if (frente[y] === borde) n++;
+    if (tocaFoto && n > 3) throw new Error("perfil_cortado"); }
   // provisional chin, only to find the contour under it: the most forward row just before the edge falls back
   const yC0 = max(Math.max(yIni, yFin - Math.round(0.08 * H)), yFin - 1);
   if (yC0 === null) throw new Error("perfil_no_claro");
@@ -470,7 +474,6 @@ export async function analizarPerfil(image, sexo) {
   let yTr = yG; for (let y = yG; y >= 0 && frente[y] !== null; y--) { const c2 = at(Math.max(0, Math.min(mw - 1, frente[y] - d)), y); if (c2 === 3) yTr = y; else if (yG - y > 2 && c2 !== 3 && yTr - y > 3) break; }
   const Tr = yG - yTr > 0.3 * Lf ? P(yTr) : null;
   const out = medirPuntos({ G, N, Prn, Cm, Sn, Ls, Sto, Li, B, Pog, Me, C, Ne, Tr }, d, sexo);
-  globalThis.__dbg = { yPrn, yIni, yFin, yPog, ySn, yLs, yLi, yB, H, ext: JSON.stringify(ext) };
   // Last guard: when most measures land far outside the normal range at once, it is the photo, not the face.
   const conValor = out.filter(x => x.valor != null);
   if (conValor.length >= 8 && conValor.filter(x => x.estado === "fuera").length / conValor.length > 0.6) throw new Error("perfil_no_claro");
@@ -500,21 +503,38 @@ export async function extrasFrente(image, L) {
   try {
     const s = await getSegmenter();
     const W = image.naturalWidth || image.width, Hh = image.naturalHeight || image.height;
-    const res = s.segment(image); const m = res.categoryMask;
-    const mw = m.width, mh = m.height, cat = m.getAsUint8Array().slice(); m.close && m.close();
-    const kx = mw / W, ky = mh / Hh, at = (x, y) => cat[Math.round(y) * mw + Math.round(x)];
+    // segment a square crop around the face, not the whole photo: the model sees 256 px, so on a whole photo
+    // taken from a metre away the hairline and the neck were a few model pixels each
     const top = L[10], nas = L[168], men = L[152];
-    // hairline: walk up the middle of the forehead while it is still face skin; there must be hair right above
-    let x = top.x * kx, y = top.y * ky, trY = null;
-    for (let yy = y; yy > 1; yy--) { if (at(x, yy) === 3) trY = yy; else break; }
+    const fw = Math.hypot(L[454].x - L[234].x, L[454].y - L[234].y), fh = Math.abs(men.y - top.y);
+    const lado = Math.min(Math.max(W, Hh), Math.max(2.2 * fw, 2.3 * fh));
+    const cx = (L[234].x + L[454].x) / 2, cy = (top.y + men.y) / 2 + 0.05 * fh;
+    const x0 = Math.max(0, Math.min(W - Math.min(W, lado), cx - lado / 2)), y0 = Math.max(0, Math.min(Hh - Math.min(Hh, lado), cy - lado / 2));
+    const cw = Math.min(W, lado), ch = Math.min(Hh, lado);
+    const c = document.createElement("canvas"); const k0 = Math.min(1, 768 / Math.max(cw, ch)); c.width = Math.round(cw * k0); c.height = Math.round(ch * k0);
+    c.getContext("2d").drawImage(image, x0, y0, cw, ch, 0, 0, c.width, c.height);
+    const res = s.segment(c); const m = res.categoryMask;
+    const mw = m.width, mh = m.height, cat = m.getAsUint8Array().slice(); m.close && m.close(); (res.confidenceMasks || []).forEach(q => q.close && q.close());
+    const kx = mw / cw, ky = mh / ch;
+    const at = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi < 0 || yi < 0 || xi >= mw || yi >= mh ? 0 : cat[yi * mw + xi]; };
+    const aM = p => ({ x: (p.x - x0) * kx, y: (p.y - y0) * ky });
+    // hairline: walk up the middle of the forehead while it is still face skin, in five columns across the
+    // forehead, and keep the median: one column can stop at a stray hair or run up a parting
+    const tops = [];
+    for (const t of [-0.12, -0.06, 0, 0.06, 0.12]) {
+      const base = aM({ x: top.x + t * fw, y: top.y });
+      let trY = null;
+      for (let yy = base.y; yy > 1; yy--) { if (at(base.x, yy) === 3) trY = yy; else break; }
+      if (trY !== null && trY > 2 && at(base.x, trY - 2) === 1) tops.push(trY);
+    }
     let Tr = null;
-    if (trY !== null && trY > 2) { const arriba = at(x, trY - 2); if (arriba === 1) Tr = { x: top.x, y: trY / ky }; }
+    if (tops.length >= 3) { tops.sort((p, q) => p - q); Tr = { x: top.x, y: y0 + tops[tops.length >> 1] / ky }; }
     // neck: a row a third of the nose-to-chin length below the chin, the width of the skin run under the chin
-    const ny = (men.y + 0.35 * (men.y - nas.y)) * ky, nx = men.x * kx;
+    const nyI = men.y + 0.35 * (men.y - nas.y), np = aM({ x: men.x, y: nyI });
     let cuello = null;
-    if (ny < mh - 1) {
-      const piel = (xx) => { const c = at(xx, ny); return c === 2 || c === 3; };
-      if (piel(nx)) { let a = nx, b = nx; while (a > 0 && piel(a - 1)) a--; while (b < mw - 1 && piel(b + 1)) b++; cuello = (b - a + 1) / kx; }
+    if (np.y < mh - 1) {
+      const piel = (xx) => { const q = at(xx, np.y); return q === 2 || q === 3; };
+      if (piel(np.x)) { let a2 = np.x, b2 = np.x; while (a2 > 0 && piel(a2 - 1)) a2--; while (b2 < mw - 1 && piel(b2 + 1)) b2++; cuello = (b2 - a2 + 1) / kx; }
     }
     return { Tr, cuello };
   } catch (e) { return {}; }

@@ -48,6 +48,55 @@ function buscarCaras(lm, image, w, h) {
   return [];
 }
 
+// Refinement: the model is run again on upright crops around the face at a few sizes and positions, and every
+// point is the median of those runs. One run moves a point by a fraction of a millimetre from one crop to the
+// next (more on the chin and the jaw); the median removes that jitter and also measures small faces at a good size.
+function afinar(lm, image, L0) {
+  let pL = L0[468], pR = L0[473]; if (pL.x > pR.x) [pL, pR] = [pR, pL];
+  const ang = Math.atan2(pR.y - pL.y, pR.x - pL.x), co = Math.cos(ang), si = Math.sin(ang);
+  const xs = L0.map(p => p.x), ys = L0.map(p => p.y);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const T = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  const lado = 768, corridas = [L0];
+  for (const [f, dx, dy] of [[1.7, 0, 0], [2.0, 0.03, -0.02], [2.0, -0.03, 0.02], [2.35, 0, 0.03]]) {
+    const S = T * f, ox = cx + dx * T, oy = cy + dy * T, k = S / lado;
+    const c = document.createElement("canvas"); c.width = c.height = lado;
+    const g = c.getContext("2d");
+    // the crop, turned so the eyes are level: canvas point (u,v) is image point o + R(ang)·((u,v) - centre)·k
+    g.translate(lado / 2, lado / 2); g.rotate(-ang); g.scale(1 / k, 1 / k); g.translate(-ox, -oy);
+    g.drawImage(image, 0, 0);
+    let caras; try { caras = lm.detect(c).faceLandmarks || []; } catch (e) { continue; }
+    if (caras.length !== 1 || caras[0].length < 478) continue;
+    corridas.push(caras[0].map(p => { const u = (p.x * lado - lado / 2) * k, v = (p.y * lado - lado / 2) * k; return { x: ox + u * co - v * si, y: oy + u * si + v * co }; }));
+  }
+  if (corridas.length < 3) return L0;
+  // drop a run that disagrees with the rest (a different face read in one crop): its eyes far from the median
+  const med = (arr) => { const a = arr.slice().sort((p, q) => p - q), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+  const ipd = Math.hypot(pR.x - pL.x, pR.y - pL.y);
+  const ojo = i => ({ x: med(corridas.map(r => r[i].x)), y: med(corridas.map(r => r[i].y)) });
+  const e1 = ojo(468), e2 = ojo(473);
+  const buenas = corridas.filter(r => Math.hypot(r[468].x - e1.x, r[468].y - e1.y) < 0.08 * ipd && Math.hypot(r[473].x - e2.x, r[473].y - e2.y) < 0.08 * ipd);
+  const usar = buenas.length >= 3 ? buenas : corridas;
+  return L0.map((_, i) => ({ x: med(usar.map(r => r[i].x)), y: med(usar.map(r => r[i].y)) }));
+}
+
+// A beard covers the chin and the jaw line, so the points there are the model's guess. Compares the skin under
+// the lower lip with the forehead: much darker means hair. Only used to warn that those measures may vary.
+function hayBarba(image, L, w, h) {
+  try {
+    const c = document.createElement("canvas"), W = Math.min(w, 640), k = W / w; c.width = W; c.height = Math.round(h * k);
+    const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(image, 0, 0, c.width, c.height);
+    const media = (pts) => { let t = 0, n = 0;
+      for (const p of pts) { const x = Math.round(p.x * k), y = Math.round(p.y * k); if (x < 1 || y < 1 || x >= c.width - 1 || y >= c.height - 1) continue;
+        const d = g.getImageData(x - 1, y - 1, 3, 3).data; for (let i = 0; i < d.length; i += 4) { t += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; } }
+      return n ? t / n : null; };
+    const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    const frente = media([L[151], L[9], L[108], L[337], lerp(L[151], L[10], 0.5)]);
+    const barba = media([lerp(L[17], L[152], 0.5), lerp(L[17], L[152], 0.75), lerp(L[148], L[176], 0.5), lerp(L[377], L[400], 0.5), lerp(L[172], L[136], 0.5), lerp(L[397], L[365], 0.5)]);
+    return frente && barba ? barba < frente * 0.62 : false;
+  } catch (e) { return false; }
+}
+
 // Starts loading the model ahead of time so the first measurement is not the one that waits for it.
 export function precargar() { return getLandmarker().catch(() => {}); }
 
@@ -420,10 +469,12 @@ export async function analizar(image, sexo) {
   const faces = buscarCaras(lm, image, w, h);
   if (!faces.length) throw new Error("sin_cara");
   if (faces.length > 1) throw new Error("varias_caras");
-  const L = faces[0];
-  if (L.length < 478) throw new Error("sin_iris");
+  if (faces[0].length < 478) throw new Error("sin_iris");
+  const L = afinar(lm, image, faces[0]);
   const medidas = medir(L, sexo);
   const xs = L.map(p => p.x), ys = L.map(p => p.y);
   const caja = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
-  return { ancho: w, alto: h, puntos: L, caja, medidas, resumen: resumen(medidas), avisos: calidad(L, w, h) };
+  const avisos = calidad(L, w, h), barba = hayBarba(image, L, w, h);
+  if (barba) avisos.push("Tu barba tapa parte del mentón y de la mandíbula, así que las medidas de esa zona son aproximadas.");
+  return { ancho: w, alto: h, puntos: L, caja, medidas, resumen: resumen(medidas), avisos, barba };
 }
