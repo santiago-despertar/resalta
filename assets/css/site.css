@@ -4150,3 +4150,26 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 }
 .vpm .vpm-s{padding:0}
 @media (max-width:760px){.vpm-box{padding-top:66px}.vpm-x{top:14px;right:14px}}
+/* free preview teasers: strengths, what takes points away and the plan, top rows locked */
+#vpTeas .vt{margin-bottom:14px;padding:26px 26px 22px}
+.vt-h{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.vt-h h3{font-size:24px;font-weight:400;margin:0}
+.vt-h .hint{margin:4px 0 0}
+.vt-b{height:42px;padding:0 18px;font-size:14px}
+.vt-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}
+.vt-tabs button{font:inherit;font-size:14px;border:0;background:none;padding:8px 14px;border-radius:10px;color:var(--ink-muted);cursor:pointer}
+.vt-tabs button.on{background:var(--ink);color:#fff}
+.vt-l,.vt-pasos{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.vt-f,.vt-pasos li{display:flex;align-items:center;gap:14px;padding:16px 18px;border-top:1px solid var(--line);background:var(--surface-raised)}
+.vt-f:first-child,.vt-pasos li:first-child{border-top:0}
+.vt-lock,.vt-pasos li{cursor:pointer}
+.vt-f b,.vt-pasos b{flex:1;font-weight:400;font-size:15.5px;min-width:0}
+.vt-tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;border-radius:7px;font-weight:500;flex:none}
+.vt-tag.ok{background:#E3F3EA;color:#2E6B4A}.vt-tag.sev{background:#F7E6E2;color:#9A3B2E}.vt-tag.mod{background:#FBEBDD;color:#A65A1E}.vt-tag.lev{background:#FBF4DC;color:#8A6A12}
+.vt-cand{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--ink);display:grid;place-items:center;font-size:12px;flex:none}
+.vt-p{font-size:16px;flex:none}.vt-p.ok{color:var(--ok)}.vt-p.no{color:var(--bad)}
+.vt-mas{display:block;width:100%;margin-top:12px;border:0;border-radius:12px;padding:14px;font:inherit;font-size:15px;cursor:pointer}
+.vt-mas.ok{background:#EAF4EE;color:#2E6B4A}.vt-mas.no{background:#F8ECE8;color:#9A3B2E}
+.vt-i{width:28px;height:28px;border-radius:50%;background:var(--azul-deep);color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+.vt-pasos{list-style:none;margin:0;padding:0}
+@media (max-width:560px){#vpTeas .vt{padding:20px 16px}.vt-f,.vt-pasos li{gap:10px;padding:14px 12px}.vt-b{width:100%}.vt-pasos .vt-tag{display:none}}

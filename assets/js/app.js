@@ -1688,6 +1688,25 @@
       // the free analysis: every front harmony measure, worst first; the profile and the other pillars stay locked
       const fr = (b2.frente || []).filter(m => m.valor != null && typeof m.puntaje === "number").sort((p, q) => p.puntaje - q.puntaje);
       $("#vpMas").textContent = fr.length ? `Ver tus ${fr.length} medidas de frente →` : "Ver tu análisis →";
+      // teasers like FaceIQ: strengths, what takes points away and the plan, with the top rows blurred and locked.
+      // Blurred rows carry placeholder text, never the real names, so nothing leaks from the page source.
+      {
+        const todas = [...(b2.frente || []), ...(b2.perfil || [])].filter(m => m.valor != null && typeof m.puntaje === "number");
+        const buenas = todas.filter(m => m.puntaje >= 7).sort((p, q) => q.puntaje - p.puntaje), malas = todas.filter(m => m.puntaje < 7).sort((p, q) => p.puntaje - q.puntaje);
+        const tabs = `<div class="vt-tabs"><button type="button" class="on">Armonía</button>${["Angularidad", "Dimorfismo", "Rasgos"].map(n => `<button type="button" data-vp-lock>${n} <span class="lk" aria-hidden="true">🔒</span></button>`).join("")}</div>`;
+        const oculto = ["Proporción que se desbloquea", "Ángulo que se desbloquea", "Medida de tu perfil"];
+        const fila = (m, i, buena) => {
+          const vis = i === 2 && m.vista === "frente", tag = buena ? (m.puntaje >= 9.5 ? ["Ideal", "ok"] : ["Bien", "ok"]) : m.puntaje < 3 ? ["Severo", "sev"] : m.puntaje < 5 ? ["Moderado", "mod"] : ["Leve", "lev"];
+          return `<div class="vt-f${vis ? "" : " vt-lock"}"${vis ? "" : " data-vp-lock"}><span class="vt-tag ${tag[1]}">${tag[0]}</span><b class="${vis ? "" : "borroso"}">${vis ? esc(buena ? m.nombre : (m.defecto || m.nombre)) : oculto[i % 3]}</b>${vis ? "" : '<i class="vt-cand" aria-hidden="true">🔒</i>'}<span class="mono vt-p ${buena ? "ok" : "no"}">${m.puntaje.toFixed(1)}</span></div>`;
+        };
+        // the third row shows a real front measure; the first two stay locked
+        const tres = xs => { const fr = xs.find((m, i) => i >= 2 && m.vista === "frente"); const top = xs.filter(m => m !== fr).slice(0, 2); return fr ? [...top, fr] : xs.slice(0, 3); };
+        const caja = (t, xs, buena, txt) => xs.length ? `<section class="card vt"><div class="vt-h"><h3>${t}</h3><button type="button" class="btn btn-primary vt-b" data-vp-lock>🔒 ${txt}</button></div>${tabs}<div class="vt-l">${tres(xs).map((m, i) => fila(m, i, buena)).join("")}</div>${xs.length > 3 ? `<button type="button" class="vt-mas ${buena ? "ok" : "no"}" data-vp-lock>Ver ${xs.length - 3} más ⌄</button>` : ""}</section>` : "";
+        const PASOS = [["Básico", "Cambio de arreglo para la forma de tu cara"], ["Sin cirugía", "Tratamiento para la zona que más te resta"], ["Cirugía", "Procedimiento que se suele considerar en tu caso"]];
+        const plan = `<section class="card vt"><div class="vt-h"><div><h3>Tu plan</h3><p class="hint">Tus pasos en orden, con lo que te sube cada uno.</p></div><button type="button" class="btn btn-primary vt-b" data-vp-tab="plan">🔒 Ver tu plan</button></div>
+          <ol class="vt-pasos">${PASOS.map(([n, x], i) => `<li data-vp-lock><span class="vt-i">${i + 1}</span><span class="vt-tag ${i === 2 ? "sev" : "ok"}">${n}</span><b class="borroso">${x}</b><span class="mono borroso vt-p ok">+0.${3 + i}0</span></li>`).join("")}</ol></section>`;
+        $("#vpTeas").innerHTML = caja("Tus fortalezas", buenas, true, `Ver tus ${buenas.length} fortalezas`) + caja("Lo que puedes mejorar", malas, false, `Ver lo que te resta (${malas.length})`) + plan;
+      }
       // the free analysis is the paid Análisis tab (panel2.js) with only the front harmony numbers open
       $("#vpAn").innerHTML = '<div class="p2" id="p2AnVP"></div>'; vpAnMontado = null;
       pintarFotoVP(o, b2);
