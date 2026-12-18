@@ -494,9 +494,11 @@ function pintarZonas() {
 function pintarTratCtl() {
   const box = $("#smTratCtl"); if (!box) return;
   const ids = new Set(); [...activos].forEach(i => Object.keys(TRAT[i][3]).forEach(k => ids.add(k)));
-  const ms = MOV.filter(m => ids.has(m.id) && ((m.f && V.frente) || (m.p && V.perfil)));
+  // every movement of the treatment shows (a double jaw is four movements); one that only shows from the side says so
+  // when there is no profile photo loaded, instead of disappearing
+  const ms = MOV.filter(m => ids.has(m.id));
   box.hidden = !ms.length;
-  box.innerHTML = ms.length ? `<p class="sm-tc-h">${activos.size === 1 ? "Movimientos de " + esc(TRAT[[...activos][0]][0]) : "Movimientos de tus tratamientos"}</p>${ms.map(control).join("")}` : "";
+  box.innerHTML = ms.length ? `<p class="sm-tc-h">${activos.size === 1 ? "Movimientos de " + esc(TRAT[[...activos][0]][0]) : "Movimientos de tus tratamientos"}</p>${ms.map(m => (m.f && V.frente) || (m.p && V.perfil) ? control(m) : `<div class="sm-c sm-c-perfil"><span class="sm-c-t"><span>${esc(m.n)}</span><em class="mono">de perfil</em></span><small class="hint">Este movimiento se ve de lado. ${V.perfil ? "" : "Carga tu foto de perfil para verlo y moverlo."}</small></div>`).join("")}` : "";
 }
 function pintarExtras() {
   const box = $("#smExtras"); if (!box) return;
