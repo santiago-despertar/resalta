@@ -382,6 +382,7 @@ export async function analizarPerfil(image, sexo) {
   { const borde = d > 0 ? mw - 1 : 0, tocaFoto = d > 0 ? cx0 + cw >= W - 1 : cx0 <= 0;
     const cerca = Math.max(2, Math.round(mw * 0.006));
     let n = 0; for (let y = Math.max(0, Math.round(yPrn - 0.1 * H)); y <= yFin; y++) if (frente[y] !== null && Math.abs(frente[y] - borde) <= cerca) n++;
+    globalThis.__cut = { borde, tocaFoto, n, cx0, cw, W, mw, d, fr: frente.slice(Math.round(yPrn), yFin).filter((_, i) => i % 5 === 0) };
     if (tocaFoto && n > 3) throw new Error("perfil_cortado"); }
   // provisional chin, only to find the contour under it: the most forward row just before the edge falls back
   const yC0 = max(Math.max(yIni, yFin - Math.round(0.08 * H)), yFin - 1);
