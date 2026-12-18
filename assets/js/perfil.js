@@ -378,37 +378,19 @@ export async function analizarPerfil(image, sexo) {
     }
   }
   if (yFin === null) throw new Error("perfil_no_claro");
-  // the chin's own bump: walk up from where the edge falls back while it keeps coming forward; with a receding chin
-  // the lower lip is further forward than the chin, so the plain maximum would land on the lip
-  let ySube = yFin - 1, cima = -1e9, yCima = null;
-  for (let y = yFin - 1; y > yIni; y--) {
-    if (a[y] === null) continue;
-    if (a[y] > cima) { cima = a[y]; yCima = y; }
-    else if (a[y] < cima - 0.005 * H) break; // past the chin and into the dip above it
-    ySube = y;
-  }
-  const yPog = yCima ?? max(ySube, yFin - 1);
-  const ySn = min(yPrn + 0.01 * H, yPrn + 0.14 * H);
-  const yLs = ySn === null ? null : (max(ySn + 0.01 * H, Math.max(ySn + 0.01 * H + 2, Math.min(ySn + 0.13 * H, yPog - 0.12 * H))) ?? max(ySn + 1, ySn + 0.13 * H));
-  // the dip between the lower lip and the chin, then the lower lip as the bump between the upper lip and that dip,
-  // then the mouth line as the dip between the two lips (each with a plain fallback for very small faces)
-  const yB0 = fuera(yLs, yPog, -1) ?? (yLs === null ? null : min(yLs + 1, yPog - 1));
-  const yLi = fuera(yLs, yB0, 1) ?? (yLs === null || yB0 === null ? null : max(yLs + 1, yB0 - 1));
-  const ySto = fuera(yLs, yLi, -1) ?? yLi;
-  const yB = fuera(yLi, yPog, -1) ?? yB0;
-  if ([ySn, yLs, yLi, yB, yPog].some(v => v === null)) throw new Error("perfil_no_claro");
-
+  // provisional chin, only to find the contour under it: the most forward row just before the edge falls back
+  const yC0 = max(Math.max(yIni, yFin - Math.round(0.08 * H)), yFin - 1);
+  if (yC0 === null) throw new Error("perfil_no_claro");
+  const xC0 = frente[yC0];
   // contour under the chin: bottom of the person in every column, walking from the chin back to the neck
-  const xPog = frente[yPog];
   const sub = [];
   for (let i = 0; i < mw; i++) {
-    const x = xPog - d * i; if (x < 0 || x >= mw) break;
-    let y = yPog; while (y < mh && persona(x, y)) y++;
-    if (y >= mh || y - yPog > 0.6 * H) break;
+    const x = xC0 - d * i; if (x < 0 || x >= mw) break;
+    let y = yC0; while (y < mh && persona(x, y)) y++;
+    if (y >= mh || y - yC0 > 0.6 * H) break;
     sub.push({ x, y });
   }
   if (sub.length < 6) throw new Error("perfil_no_claro");
-  // menton: the point of the chin furthest down and forward
   let me = sub[0], mejor = -1e9;
   sub.forEach(p => { const v = p.y * sy + d * p.x * sx; if (v > mejor) { mejor = v; me = p; } });
   const ne = sub[sub.length - 1];
@@ -420,11 +402,44 @@ export async function analizarPerfil(image, sexo) {
       if (t > prof) { prof = t; c = p; } }); }
   if (!c) throw new Error("perfil_no_claro");
   // menton: the bottom of the chin, the point furthest below the straight line from the chin to the cervical point
-  { const p0 = { x: xPog, y: yPog }, dx = (c.x - p0.x) * sx, dy = (c.y - p0.y) * sy, L = Math.hypot(dx, dy) || 1;
+  { const p0 = { x: xC0, y: yC0 }, dx = (c.x - p0.x) * sx, dy = (c.y - p0.y) * sy, L = Math.hypot(dx, dy) || 1;
     let lejos = -1e9;
-    sub.forEach(p => { if (d * (p0.x - p.x) < 0 || d * (p.x - c.x) < 0) return; // between the chin and the cervical point
-      const t = ((p.x - p0.x) * sx * dy - (p.y - p0.y) * sy * dx) / L * d; // below the line
+    sub.forEach(p => { if (d * (p0.x - p.x) < 0 || d * (p.x - c.x) < 0) return;
+      const t = ((p.x - p0.x) * sx * dy - (p.y - p0.y) * sy * dx) / L * d;
       if (t > lejos) { lejos = t; me = p; } }); }
+
+  // Lips and chin: how far in front of the straight line from the base of the nose to the menton each row sits.
+  // The upper lip, the lower lip and the chin are the bumps of that curve and the mouth line and the dip above the
+  // chin are the dips, whatever the size of the lips, a receding chin or the tilt of the head.
+  const ySn = min(yPrn + 0.01 * H, yPrn + 0.14 * H);
+  if (ySn === null) throw new Error("perfil_no_claro");
+  const yMe = me.y, aMe = d * me.x, yTope = Math.min(yMe, yFin) - 1;
+  const D = y => a[y] === null || a[ySn] === null ? null : a[y] - (a[ySn] + (aMe - a[ySn]) * (y - ySn) / Math.max(1, yMe - ySn));
+  const ext = [];
+  { const delta = Math.max(0.5, 0.004 * H); let tend = 1, e = { y: ySn, v: 0 };
+    for (let y = ySn + 1; y <= yTope; y++) { const v = D(y); if (v === null) continue;
+      if (tend === 1) { if (v > e.v) e = { y, v }; else if (e.v - v > delta) { ext.push({ ...e, t: 1 }); tend = -1; e = { y, v }; } }
+      else { if (v < e.v) e = { y, v }; else if (v - e.v > delta) { ext.push({ ...e, t: -1 }); tend = 1; e = { y, v }; } } }
+    if (tend === 1 && e.y > ySn) ext.push({ ...e, t: 1 }); }
+  const cimas = ext.filter(q => q.t === 1);
+  const valle = (y1, y2) => { let b = null; for (let y = y1 + 1; y < y2; y++) { const v = D(y); if (v !== null && (b === null || v < D(b))) b = y; } return b; };
+  let yLs, yLi, yPog, ySto, yB;
+  if (cimas.length >= 3) {
+    yLs = cimas[0].y; yPog = cimas[cimas.length - 1].y; yLi = cimas[cimas.length - 2].y;
+    ySto = valle(yLs, yLi); yB = valle(yLi, yPog);
+  } else if (cimas.length === 2) {
+    // the two lips read as one bump: upper lip and chin, and the lower lip as the bump between them
+    yLs = cimas[0].y; yPog = cimas[1].y;
+    const yB0 = valle(yLs, yPog);
+    yLi = fuera(yLs, yB0, 1) ?? yB0; ySto = fuera(yLs, yLi, -1) ?? yLi; yB = valle(yLi, yPog) ?? yB0;
+  } else {
+    // very small or flat profiles: plain windows
+    yPog = max(Math.max(yIni, yFin - Math.round(0.12 * H)), yFin - 1);
+    yLs = max(ySn + 1, Math.min(ySn + 0.13 * H, yPog - 2));
+    const yB0 = fuera(yLs, yPog, -1) ?? (yLs === null ? null : min(yLs + 1, yPog - 1));
+    yLi = fuera(yLs, yB0, 1) ?? yB0; ySto = fuera(yLs, yLi, -1) ?? yLi; yB = fuera(yLi, yPog, -1) ?? yB0;
+  }
+  if ([yLs, yLi, yB, yPog, ySto].some(v => v === null || v === undefined)) throw new Error("perfil_no_claro");
   const toImg = (p) => ({ x: ox + p.x * sx + sx / 2, y: oy + p.y * sy + sy / 2 });
   const Me = toImg(me), C = toImg(c), Ne = prof > 0.02 * H * sy ? toImg(ne) : null;
 
@@ -455,7 +470,7 @@ export async function analizarPerfil(image, sexo) {
   let yTr = yG; for (let y = yG; y >= 0 && frente[y] !== null; y--) { const c2 = at(Math.max(0, Math.min(mw - 1, frente[y] - d)), y); if (c2 === 3) yTr = y; else if (yG - y > 2 && c2 !== 3 && yTr - y > 3) break; }
   const Tr = yG - yTr > 0.3 * Lf ? P(yTr) : null;
   const out = medirPuntos({ G, N, Prn, Cm, Sn, Ls, Sto, Li, B, Pog, Me, C, Ne, Tr }, d, sexo);
-  globalThis.__dbg = { yPrn, yIni, yFin, yPog, ySn, yLs, yLi, yB, H, aa: a.slice(yPrn, Math.min(mh, yFin + 30)).map(v => v == null ? null : Math.round(v * 10) / 10) };
+  globalThis.__dbg = { yPrn, yIni, yFin, yPog, ySn, yLs, yLi, yB, H, ext: JSON.stringify(ext) };
   // Last guard: when most measures land far outside the normal range at once, it is the photo, not the face.
   const conValor = out.filter(x => x.valor != null);
   if (conValor.length >= 8 && conValor.filter(x => x.estado === "fuera").length / conValor.length > 0.6) throw new Error("perfil_no_claro");
