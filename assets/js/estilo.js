@@ -183,3 +183,19 @@ const FOTO = {
   gato: "1766228609859-4678b87ea373",
 };
 export const fotoDe = (k, w = 480) => FOTO[k] ? `https://images.unsplash.com/photo-${FOTO[k]}?w=${w}&h=${Math.round(w * 1.25)}&fit=crop&crop=faces&q=70&auto=format` : "";
+
+// approximate price of each action in Mexico, in MXN [low, high] (clinics vary a lot by city; shown as a range)
+export const PRECIO = {
+  c_corte: [150, 500], c_peinado: [150, 400], c_barba: [150, 400], c_maquillaje: [400, 1500], c_cejas: [150, 600], c_piel: [600, 2000],
+  c_spf: [250, 600], c_grasa: [0, 0], c_sodio: [0, 0], c_sueno: [0, 0], c_postura: [0, 0], c_mewing: [0, 0], c_patillas: [0, 150],
+  c_lentes: [1500, 6000], c_labios: [80, 250], c_masaje: [0, 0], c_cuello_gym: [0, 800], c_retinol: [300, 900], c_fumar: [0, 0],
+  c_dientes: [600, 1500], c_autobronceador: [250, 600], c_guasha: [200, 600], c_chicle: [100, 300], c_caida: [700, 1800],
+  c_laser: [3000, 12000], c_peeling: [2500, 9000], c_rf: [5000, 20000], c_blanq: [3000, 8000], c_orto: [25000, 80000],
+  c_microneedling: [3000, 10000], c_rel_menton: [6000, 14000], c_rel_mand: [12000, 30000], c_rel_labios: [5000, 10000],
+  c_rel_pom: [8000, 20000], c_rel_ojeras: [6000, 12000], c_rinomod: [6000, 12000], c_btx_mas: [5000, 10000], c_btx_ceja: [3000, 6000],
+  c_enzimas: [4000, 12000], c_lipo_papada: [25000, 50000], c_hilos: [12000, 35000], c_microblading: [3500, 8000], c_glp1: [3500, 7000],
+  c_rino: [70000, 150000], c_genio: [60000, 120000], c_imp_menton: [40000, 80000], c_imp_mand: [90000, 180000], c_bich: [20000, 40000],
+  c_canto: [40000, 90000], c_blefaro: [35000, 70000], c_lift_ceja: [50000, 100000], c_liplift: [30000, 60000], c_oto: [30000, 60000],
+  c_imp_pom: [70000, 140000], c_red_pom: [90000, 180000], c_bimax: [180000, 350000], c_bsso: [120000, 250000], c_lifting: [120000, 250000],
+  c_injerto: [45000, 120000], c_injerto_barba: [40000, 90000],
+};

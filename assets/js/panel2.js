@@ -2,7 +2,7 @@
 // Resumen, Análisis, Plan, Simular and Preguntar for Básico and Completo. The data is the report the AI wrote
 // (pillars, items, plan, procedures) plus the harmony pillar measured with Matías's 66 measurements.
 
-import { NIVELES, EF, COSTO, CATALOGO, corteDe, barbaDe, cejasDe, lentesDe, evita, dibujoCorte, dibujoBarba, dibujoCejas, dibujoLentes, nombreDe, peinarDe, fotoDe } from "/assets/js/estilo.js?v=4";
+import { NIVELES, EF, COSTO, CATALOGO, corteDe, barbaDe, cejasDe, lentesDe, evita, dibujoCorte, dibujoBarba, dibujoCejas, dibujoLentes, nombreDe, peinarDe, fotoDe, PRECIO } from "/assets/js/estilo.js?v=5";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const f1 = v => (typeof v === "number" && isFinite(v) ? v.toFixed(1) : "–");
 const f2 = v => (typeof v === "number" && isFinite(v) ? v.toFixed(2) : "–");
@@ -92,7 +92,8 @@ const potencialDe = k => {
 };
 // three plans: only habits, habits and needles (treatments, fillers, botox, GLP-1), or everything with surgery
 const kModo = () => "rs_modo3_" + S.o.id;
-function modoPlan() { try { const v = localStorage.getItem(kModo()); return v === "habitos" || v === "todo" ? v : "agujas"; } catch (e) { return "agujas"; } }
+// like FaceIQ there is one plan with everything (the levels show on each action)
+function modoPlan() { return "todo"; }
 const enModo = p => { const m = modoPlan(); return m === "todo" || (m === "agujas" ? p.tipo !== "cirugia" : p.tipo === "basico"); };
 // with the plan as it is now: today plus what the actions in it take back, never past the maximum for the mode
 function conPlan(k) {
@@ -352,7 +353,7 @@ function pasos() {
   // Like FaceIQ: the plan is a set of named actions from the library (no free-text advice from the AI), chosen by
   // what actually takes points away from this face. The look (haircut, beard, glasses, skin routine) has its own
   // section above, so it is not repeated here.
-  const EN_LOOK = new Set(["c_corte", "c_peinado", "c_barba", "c_patillas", "c_lentes", "c_piel", "c_maquillaje"]);
+  const EN_LOOK = new Set(["c_peinado", "c_patillas", "c_maquillaje", "c_lentes"]);
   const it = id => { for (const xs of Object.values(S.items)) { const x = xs.find(q => q.id === id); if (x) return x.puntaje; } return null; };
   const bajo = (id, lim) => { const v = it(id); return v != null && v < lim; };
   // triggers: a face with more fat than its structure shows → GLP-1 with a doctor; hair thinning → hair-loss protocol
@@ -458,52 +459,65 @@ function filaRasgo(x, g) {
 }
 
 // ---------- 9.3 Plan
+// prices: MXN ranges from the library, in the visitor's currency (same ratio as our own prices), short like "$6k"
+const RATIO = () => { const M = (window.RESALTA || {}).MONEDAS || {}, mo = S.moneda || "MXN"; return M[mo] && M.MXN ? M[mo].n.hard / M.MXN.n.hard : 1; };
+const dinero = v => { const mo = S.moneda || "MXN"; try { return new Intl.NumberFormat("es-MX", { style: "currency", currency: mo, notation: "compact", maximumFractionDigits: 1 }).format(v).replace(/\s?mil/, "k").replace(/\s+(?=k)/, "").replace("MXN", "").trim(); } catch (e) { return "$" + Math.round(v); } };
+const rango = id => { const r = PRECIO[id]; if (!r) return ""; if (!r[1]) return "Gratis"; const k = RATIO(); return `${dinero(r[0] * k)} – ${dinero(r[1] * k)}`; };
+const TIPO5 = { basico: ["HÁBITO", "t-hab"], no_inv: ["SIN AGUJAS", "t-sin"], min_inv: ["CON AGUJA", "t-agu"], cirugia: ["CIRUGÍA", "t-cir"] };
+function curvaPlan(hoy, plan) {
+  const [m, sd] = (A.POBLACION || {}).general || [6, 1], W = 600, H = 200, x = v => 20 + (v - 1) / 9 * (W - 40), y = v => H - 34 - Math.exp(-((v - m) ** 2) / (2 * sd * sd)) * (H - 70);
+  let d = ""; for (let i = 0; i <= 90; i++) { const v = 1 + i / 10; d += (i ? "L" : "M") + x(v).toFixed(1) + "," + y(v).toFixed(1); }
+  const sep = hoy != null && plan != null ? Math.max(0, 70 - (x(plan) - x(hoy))) / 2 : 0, lh = v => x(v) - sep, lp = v => x(v) + sep;
+  let zona = ""; if (hoy != null && plan != null && plan > hoy) { zona = `M${x(hoy).toFixed(1)},${H - 34}`; for (let v = hoy; v <= plan + 1e-6; v += 0.05) zona += `L${x(v).toFixed(1)},${y(v).toFixed(1)}`; zona += `L${x(plan).toFixed(1)},${H - 34}Z`; }
+  return `<svg class="p5-curva" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tu lugar en la población hoy y con tu plan"><defs><linearGradient id="p5g" x1="0" x2="1"><stop offset="0" stop-color="#CFE4FF"/><stop offset="1" stop-color="#4F82BC"/></linearGradient></defs>
+    <path d="${d}L${x(10)},${H - 34}L${x(1)},${H - 34}Z" class="p5-a"/>${zona ? `<path d="${zona}" fill="url(#p5g)" opacity=".85"/>` : ""}<path d="${d}" class="p5-l"/>
+    ${hoy != null ? `<line x1="${x(hoy)}" x2="${x(hoy)}" y1="34" y2="${H - 34}" class="p5-hoy"/><g class="p5-t1"><rect x="${lh(hoy) - 30}" y="10" width="60" height="24" rx="12"/><text x="${lh(hoy)}" y="26">Hoy</text></g>` : ""}
+    ${plan != null && plan > (hoy ?? 0) ? `<line x1="${x(plan)}" x2="${x(plan)}" y1="34" y2="${H - 34}" class="p5-pl"/><g class="p5-t2"><rect x="${lp(plan) - 32}" y="10" width="64" height="24" rx="12"/><text x="${lp(plan)}" y="26">Plan</text></g>` : ""}
+    ${[2, 4, 6, 8, 10].map(v => `<text x="${x(v)}" y="${H - 10}" class="p5-e">${v}</text>`).join("")}</svg>`;
+}
+function tarjeta5(p, i, basico) {
+  const bloqueado = basico && p.tipo !== "basico", c = p.cat || catDe(p), H = hechos(), hecho = H.has(p.id), [tn, tc] = TIPO5[p.tipo] || TIPO5.basico;
+  const linea = [c && c.t, c && c.rec && c.rec !== "Ninguna" ? `recuperación: ${c.rec.toLowerCase()}` : ""].filter(Boolean).join(" · ");
+  return `<li class="p2-step p5-c ${bloqueado ? "borroso" : ""}${hecho ? " hecho" : ""}" draggable="${bloqueado ? "false" : "true"}" data-paso="${esc(p.id)}">
+    <div class="p5-c-h"><button type="button" class="p5-n" ${bloqueado ? "" : `data-hecho="${esc(p.id)}"`} aria-pressed="${hecho}" aria-label="Marcar como hecho">${hecho ? "✓" : i + 1}</button><span class="p5-tipo ${tc}">${tn}</span>${bloqueado ? "" : `<button type="button" class="p5-x" data-quitar="${esc(p.id)}" aria-label="Quitar del plan">×</button>`}</div>
+    <div class="p5-c-t"><b>${esc(p.titulo)}</b>${p.sube > 0 ? `<em>+${f2(p.sube)}</em>` : ""}</div>
+    ${c ? `<p class="p5-precio">${esc(rango(c.id))}</p>` : ""}
+    ${linea ? `<p class="p5-linea">${esc(linea)}</p>` : ""}
+    ${p.areas && p.areas.length ? `<ul class="p5-ok">${p.areas.slice(0, 3).map(x => `<li>${esc(problema(x))}</li>`).join("")}</ul>` : c && c.que ? `<p class="p5-linea">${esc(c.que)}</p>` : ""}
+    ${!bloqueado && S.o.tier === "hard" && (p.tipo === "min_inv" || p.tipo === "cirugia") && c && c.sim ? `<button type="button" class="p2-link p5-sim" data-ir="simular" data-sim="${esc(c.sim)}">◐ Verlo en mi cara →</button>` : ""}
+    ${!bloqueado && c && c.ojo ? `<p class="p5-ojo">${esc(c.ojo)}</p>` : ""}
+  </li>`;
+}
 function pintarPlan() {
   const box = $("#p2Plan"); if (!box) return;
   const basico = S.o.tier !== "hard";
   if (basico && !aceptoAviso()) { box.innerHTML = avisoPlan(); return; }
-  // Like FaceIQ: one timeline with every action (from a haircut to surgery), each tagged with its level and what it
-  // takes back; the score with the plan moves as actions are added or removed. Above it, the look that suits the
-  // face, drawn, not named.
-  const k = S.pil.plan, m = conPlan(k), ps = pasos(), H = hechos();
-  // plan advice that only talks about a procedure or a doctor ("decide after the beard…", "see a dermatologist if…")
-  // is not an action: with the procedures themselves in the plan it goes in its own short list
-  const hayProc = ps.some(p => p.proc), consejo = p => hayProc && !p.proc && !p.cat && p.tipo !== "basico";
-  const modo = modoPlan(), con = modo !== "habitos";
-  const consejos = ps.filter(p => !p.fuera && consejo(p) && enModo(p)), act = ps.filter(p => !p.fuera && !consejo(p) && enModo(p));
-  const cubre = (() => { const zs = new Set(act.flatMap(p => p.cat ? p.cat.z : zonasDe(`${p.titulo} ${p.texto}`))), iss = problemas(), tot = iss.reduce((t, q) => t + q.resta, 0) || 1; return Math.round(iss.filter(q => q.zs.some(z => zs.has(z))).reduce((t, q) => t + q.resta, 0) / tot * 100); })();
-  const gratis = act.filter(p => { const c = catDe(p); return c && c.costo === 0; }).length;
-  const listos = act.filter(p => H.has(p.id)).length;
-  const X = t => `${Math.max(0, Math.min(10, t ?? 0)) * 10}%`;
-  S._top = new Set(act.filter(p => p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 3).map(p => p.id));
-  const resumen = `<section class="card p2-card p3-res">
-      <div class="p2-h"><h3><span aria-hidden="true">↗</span> Tu plan</h3>
-        <div class="p3-modo p3-modo3" role="tablist" aria-label="Tipo de plan">${[["habitos", "Hábitos"], ["agujas", "+ Agujas"], ["todo", "Todo"]].map(([v, n]) => `<button type="button" role="tab" aria-selected="${modo === v}" class="${modo === v ? "on" : ""}" data-modo2="${v}">${n}</button>`).join("")}</div></div>
-      <p class="hint p3-modo-d">${{ habitos: "Solo hábitos y arreglo: lo que puedes hacer tú, sin consultorio.", agujas: "Hábitos más tratamientos, rellenos, bótox y medicamentos con médico. Nada de quirófano.", todo: "Todo lo que te puede ayudar, incluidas las cirugías." }[modo]}</p>
-      ${tabs("plan", k, [["general", "General"], ...PIL])}
-      <div class="p3-res-b">
-        <div class="p2-hmp p3-hmp">
-          <div><small>HOY</small><b class="p2-num md ${color(m.hoy)}">${f1(m.hoy)}</b><small class="hint">${esc(topTxt(m.hoy, k).split(" · ")[0])}</small></div><span class="p2-flecha" aria-hidden="true">→</span>
-          <div><small>CON TU PLAN</small><b class="p2-num md verde">${f1(m.plan)}</b>${m.plan != null && m.hoy != null && m.plan > m.hoy ? `<span class="p2-delta">+${(m.plan - m.hoy).toFixed(1)}</span>` : ""}<small class="hint">${m.plan != null ? esc(topTxt(m.plan, k).split(" · ")[0]) : ""}</small></div>
-          <div class="p3-max"><small>⚡ MÁXIMO ${modo === "todo" ? "POSIBLE" : modo === "agujas" ? "SIN CIRUGÍA" : "CON HÁBITOS"}</small><b class="p2-num sm verde">${f1(m.max)}</b></div>
-        </div>
-        <div class="p3-rango"><div class="p2-rango"><i class="hoy" style="left:${X(m.hoy)}"></i>${m.plan != null ? `<b style="left:${X(m.hoy)};width:calc(${X(Math.max(0, m.plan - (m.hoy ?? 0)))})"></b><i class="meta" style="left:${X(m.plan)}"></i>` : ""}${m.max != null ? `<i class="max" style="left:${X(m.max)}"></i>` : ""}</div><div class="p2-escala"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div></div>
+  const m = conPlan("general"), ps = pasos(), H = hechos();
+  const act = ps.filter(p => !p.fuera);
+  const flaws = new Set(act.flatMap(p => (p.areas || []).map(x => problema(x)))).size;
+  const lo = act.reduce((t, p) => t + ((PRECIO[(p.cat || {}).id] || [0, 0])[0]), 0) * RATIO(), hi = act.reduce((t, p) => t + ((PRECIO[(p.cat || {}).id] || [0, 0])[1]), 0) * RATIO();
+  const F = act.reduce((t, p) => t + (p.F || 0), 0), Pf = act.reduce((t, p) => t + (p.Pf || 0), 0);
+  const vista = S.vistaPlan || "linea";
+  const lista = vista === "impacto" ? [...act].sort((a, b) => (b.sube || 0) - (a.sube || 0)) : act;
+  const maxS = Math.max(0.01, ...act.map(p => p.sube || 0));
+  box.innerHTML = `<section class="card p5-plan">
+      <div class="p5-h"><h3>Tu plan</h3><span class="p5-chip">${act.length} acciones</span></div>
+      <div class="p5-nums">
+        <div><p class="label">Hoy</p><b class="p5-v">${f2(m.hoy)}</b><small>${esc(topTxt(m.hoy, "general").split(" · ")[0])}</small></div>
+        <div><p class="label">Con tu plan</p><b class="p5-v p5-v2">${f2(m.plan)}</b><small>Frente +${f2(F)} · Perfil +${f2(Pf)}</small>${m.plan != null && m.hoy != null && m.plan > m.hoy ? `<span class="p5-delta">+${(m.plan - m.hoy).toFixed(1)}</span>` : ""}</div>
+        <div><p class="label">Potencial</p><b class="p5-v">${f2(m.max)}</b><small>Con todo lo recomendado</small></div>
       </div>
-      <div class="p3-stats"><span><b>${act.length}</b> acciones</span><span><b>${cubre}%</b> de lo que te resta, cubierto</span>${gratis ? `<span><b>${gratis}</b> gratis</span>` : ""}${listos ? `<span><b>${listos}</b> hechas</span>` : ""}</div>
+      ${curvaPlan(m.hoy, m.plan)}
+      <div class="p5-pie"><span>▤ <b>${act.length}</b> acciones</span>${hi ? `<span>◎ <b>${esc(dinero(lo))} – ${esc(dinero(hi))}</b> aprox.</span>` : ""}<span>◈ <b>${flaws}</b> cosas que corrige</span></div>
+    </section>
+    <section class="p5-tl">
+      <div class="p5-tl-h"><div><h2 class="p2-t">Tu línea de tiempo</h2><p class="hint">Primero lo no invasivo, la cirugía al final. Arrastra una tarjeta para cambiar el orden y marca el número cuando la hagas.</p></div><button type="button" class="btn btn-primary p2-btn-s" data-agregar="1">+ Agregar acciones</button></div>
+      <div class="p5-tabs" role="tablist"><button type="button" data-vista-plan="linea" class="${vista === "linea" ? "on" : ""}">Línea de tiempo</button><button type="button" data-vista-plan="impacto" class="${vista === "impacto" ? "on" : ""}">Impacto</button></div>
+      ${vista === "impacto" ? `<div class="p5-imp">${lista.map(p => `<div class="p5-imp-r"><span>${esc(p.titulo)}</span><i><b style="width:${Math.round((p.sube || 0) / maxS * 100)}%"></b></i><em>+${f2(p.sube || 0)}</em></div>`).join("")}</div>`
+        : act.length ? `<ol class="p2-tl p5-grid" id="p2Tl">${lista.map((p, i) => tarjeta5(p, i, basico)).join("")}</ol>` : `<p class="hint p2-nota">Tu plan está vacío. Usa Agregar acciones para armarlo.</p>`}
+      ${basico ? ventaInline("plan") : ""}
+      <p class="hint p5-nota">Precios aproximados de clínicas en México; cambian por ciudad y por médico. Los procedimientos y medicamentos con receta se deciden con un médico certificado.</p>
     </section>`;
-  // timeline, grouped by level: the easy things first, surgery last
-  let n = 0;
-  const grupos = NIVELES.map(([nv, nom, desc]) => {
-    const xs = act.filter(p => p.tipo === nv); if (!xs.length) return "";
-    return `<li class="p3-nivel"><b>${esc(nom)}</b><span class="hint">${esc(desc)}</span></li>${xs.map(p => pasoHTML(p, n++, basico)).join("")}`;
-  }).join("");
-  const nota = (S.avisosFoto || []).length ? `<p class="hint p2-nota">📷 ${esc(S.avisosFoto[0])}</p>` : "";
-  box.innerHTML = `${lookHTML()}${resumen}
-    <section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Tu línea de tiempo</h2><p class="hint">Primero lo sencillo. Marca cada acción cuando la hagas; arrastra para cambiar el orden.</p></div><button type="button" class="btn btn-primary p2-btn-s" data-agregar="1">+ Agregar acciones</button></div>
-      ${nota}${con && basico ? ventaInline("hard") : ""}${act.length ? `<ol class="p2-tl" id="p2Tl">${grupos}</ol>` : `<p class="hint p2-nota">Tu plan está vacío. Usa Agregar acciones para armarlo.</p>`}
-      ${basico ? ventaInline("plan") : ""}</section>
-    ${consejos.length ? `<section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Antes de decidir</h2><p class="hint">Lo que tu reporte aconseja antes de cualquier procedimiento.</p></div></div><div class="card p3-cons">${consejos.map(p => `<p><span aria-hidden="true">→</span>${esc(p.titulo)}</p>`).join("")}</div></section>` : ""}
-    <p class="hint p2-nota">Los procedimientos los decide un médico certificado contigo. Esto es información general para que llegues mejor preparado a una consulta.</p>`;
   arrastre();
 }
 // what they marked as done, kept on this device
@@ -601,7 +615,7 @@ function arrastreEn(ol) {
   ol.addEventListener("dragend", () => { if (arr) arr.classList.remove("drag"); arr = null; reordenar(); });
   ol.addEventListener("dragover", e => {
     e.preventDefault(); if (!arr) return;
-    const sig = [...ol.querySelectorAll(".p2-step:not(.drag)")].find(li => e.clientY < li.getBoundingClientRect().top + li.offsetHeight / 2);
+    const sig = [...ol.querySelectorAll(".p2-step:not(.drag)")].find(li => { const r = li.getBoundingClientRect(); return e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2); });
     if (sig) ol.insertBefore(arr, sig); else ol.appendChild(arr);
   });
 }
@@ -707,6 +721,7 @@ document.addEventListener("click", async e => {
   const q = t.closest("[data-quitar]");
   if (q) { e.preventDefault(); const i = S._pasos.findIndex(x => x.id === q.dataset.quitar); if (i >= 0) { if (S._pasos[i].cat) S._pasos.splice(i, 1); else S._pasos[i].fuera = true; guardarOrden(); pintarPlan(); potencial(); } return; }
   if (t.closest("[data-agregar]")) { agregar(); return; }
+  const vp = t.closest("[data-vista-plan]"); if (vp) { S.vistaPlan = vp.dataset.vistaPlan; pintarPlan(); return; }
   const m2 = t.closest("[data-modo2]"); if (m2) { try { localStorage.setItem(kModo(), m2.dataset.modo2); } catch (er) {} pintarPlan(); return; }
   const na = t.closest("[data-nivel-ag]"); if (na) { agregar(na.dataset.nivelAg); return; }
   const su = t.closest("[data-sumar]"); if (su) { sumar(su.dataset.sumar); return; }
