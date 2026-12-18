@@ -4369,7 +4369,7 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 .p2-curva .band{opacity:.14}
 .p5-modo{margin:18px 0 16px}
 /* the plan's sections are <section>: no inherited 96px padding; one even gap between the card and the timeline */
-#p2Plan section,#p2Res section,#p2An section{padding-top:0;padding-bottom:0}
+#p2Plan section:not(.card),#p2Res section:not(.card),#p2An section:not(.card){padding-top:0;padding-bottom:0}
 #p2Plan .p5-tl{margin-top:40px}
 .p5-tl-h h2{margin:0}
 .p5-tl-h .hint{margin:8px 0 0}
