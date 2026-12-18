@@ -496,7 +496,7 @@ function aplicarTratamientos() {
     } else Object.keys(util).forEach(k => { v[k] = r5(lado(k, 0) * minimo(k)); });
     Object.assign(mov, v);
     const g = gananciaDe(v), quien = ids.length === 1 ? nombres[0] : "Esta combinación", quienMin = ids.length === 1 ? nombres[0].toLowerCase() : "esta combinación";
-    nota.textContent = g >= 0.05 ? (ids.length === 1 ? `Calculado para tu cara: ${quien}. Ajusta los milímetros de cada movimiento arriba, o suma otro tratamiento.` : `Combinando ${nombres.join(", ")}. Toca uno para quitarlo.`)
+    nota.textContent = g >= 0.05 ? (ids.length === 1 ? `Calculado para tu cara: ${quien}. Ajusta los milímetros de cada movimiento arriba, o suma otro tratamiento.` : `Combinando ${nombres.join(", ")}. Ajusta cada uno arriba o quítalo con su botón.`)
       : g <= -0.05 ? `Así se vería ${quienMin}. En tu cara bajaría tu armonía (${(g).toFixed(1).replace("-", "−")}) porque esa zona ya está en su rango ideal. Ajusta los milímetros arriba.`
       : `Así se vería ${quienMin}. En tu cara casi no cambia tu armonía. Ajusta los milímetros arriba.`;
   }
