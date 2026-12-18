@@ -343,7 +343,7 @@ function problemas() {
 // how much a step takes back: what the issues it works on take away, per pillar and per view
 function impacto(p, zs, forma, factor = 1) {
   const por = {}; let F = 0, Pf = 0; const areas = [];
-  for (const q of problemas()) if ((forma || !q.medida) && q.zs.some(z => zs.includes(z))) {
+  for (const q of problemas()) if ((forma || !q.medida) && q.zs.some(z => zs.includes(z)) && !(q.x.grupo === "Piel" && !zs.includes("piel"))) {
     const r = q.resta * factor; por[q.k] = (por[q.k] || 0) + r;
     if (q.vista === "perfil") Pf += r / 4; else F += r / 4;
     areas.push(q.x);
@@ -568,7 +568,7 @@ function verAccion(id) {
     ${c && c.como ? `<p class="label p2-sub">Cómo funciona</p><p class="hint p5d-p">${esc(c.como)}</p>` : ""}
     ${p.considerar ? `<p class="label p2-sub">Antes de decidir</p><p class="hint p5d-p">${esc(p.considerar)}</p>` : ""}
     ${c && c.ojo ? `<p class="label p2-sub">Ten en cuenta</p><p class="hint p5d-p">${esc(c.ojo)}</p>` : ""}
-    <div class="p5d-b">${S.o.tier === "hard" && proc && c && c.sim ? `<button type="button" class="btn btn-primary" data-ir="simular" data-sim="${esc(c.sim)}" data-cerrar-modal>◐ Verlo en mi cara</button>` : ""}
+    <div class="p5d-b">${S.o.tier === "hard" && proc && c && c.sim ? `<button type="button" class="btn btn-primary" data-ir="simular" data-sim="${esc(c.sim)}">◐ Verlo en mi cara</button>` : ""}
       <button type="button" class="btn btn-ghost" data-hecho-m="${esc(p.id)}">${hecho ? "✓ Hecho" : "Marcar como hecho"}</button>
       <button type="button" class="btn btn-ghost" data-preguntar="Háblame de ${esc(p.titulo.toLowerCase())} para mi cara">✦ Pregúntale a Resalta GPT</button>
       <button type="button" class="p2-link p5d-q" data-quitar="${esc(p.id)}" data-cerrar-modal>Quitar del plan</button></div>
