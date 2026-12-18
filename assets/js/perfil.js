@@ -392,6 +392,12 @@ export async function analizarPerfil(image, sexo) {
       const t = Math.abs((p.x - me.x) * sx * dy * sy - (p.y - me.y) * sy * dx * sx) / L;
       if (t > prof) { prof = t; c = p; } }); }
   if (!c) throw new Error("perfil_no_claro");
+  // menton: the bottom of the chin, the point furthest below the straight line from the chin to the cervical point
+  { const p0 = { x: xPog, y: yPog }, dx = (c.x - p0.x) * sx, dy = (c.y - p0.y) * sy, L = Math.hypot(dx, dy) || 1;
+    let lejos = -1e9;
+    sub.forEach(p => { if (d * (p0.x - p.x) < 0 || d * (p.x - c.x) < 0) return; // between the chin and the cervical point
+      const t = ((p.x - p0.x) * sx * dy - (p.y - p0.y) * sy * dx) / L * -d; // below the line
+      if (t > lejos) { lejos = t; me = p; } }); }
   const toImg = (p) => ({ x: ox + p.x * sx + sx / 2, y: oy + p.y * sy + sy / 2 });
   const Me = toImg(me), C = toImg(c), Ne = prof > 0.02 * H * sy ? toImg(ne) : null;
 
