@@ -4393,3 +4393,5 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 .sm-tb-v{margin:4px 0 8px;font-size:13px}
 .sm-tb .sm-c{border-top:0}
 .sm-tb .sm-c + .sm-c{border-top:1px dashed var(--line);padding-top:10px}
+/* the movement chips under the photos repeat the controls on the left: removed */
+#smActivos{display:none!important}
