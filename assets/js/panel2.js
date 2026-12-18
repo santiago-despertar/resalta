@@ -95,10 +95,23 @@ const kModo = () => "rs_modo3_" + S.o.id;
 // three plans to toggle between: only habits, habits and needles, or everything with surgery
 function modoPlan() { try { const v = localStorage.getItem(kModo()); return v === "habitos" || v === "agujas" ? v : "todo"; } catch (e) { return "todo"; } }
 const enModo = p => { const m = modoPlan(); return m === "todo" || (m === "agujas" ? p.tipo !== "cirugia" : p.tipo === "basico"); };
+// One action per problem, the best one the mode allows (Matías: for the chin, genioplasty, not filler). When the
+// stronger option is in the plan, the weaker ones for the same thing step aside; without surgery they come back.
+const SUPERA = {
+  c_bimax: ["c_genio", "c_bsso", "c_imp_menton", "c_rel_menton", "c_rel_mand", "c_imp_mand"],
+  c_genio: ["c_rel_menton", "c_imp_menton"], c_imp_menton: ["c_rel_menton"], c_bsso: ["c_rel_mand", "c_rel_menton"],
+  c_imp_mand: ["c_rel_mand"], c_rino: ["c_rinomod"], c_imp_pom: ["c_rel_pom"], c_lipo_papada: ["c_enzimas"],
+  c_lift_ceja: ["c_btx_ceja"], c_injerto: ["c_caida"], c_lifting: ["c_hilos", "c_rf"], c_blefaro: ["c_rel_ojeras"],
+};
+function enPlan(ps) {
+  const vis = ps.filter(p => !p.fuera && enModo(p)), ids = new Set(vis.map(p => (p.cat || {}).id || p.id));
+  const fuera = new Set(); ids.forEach(id => (SUPERA[id] || []).forEach(x => fuera.add(x)));
+  return vis.filter(p => !fuera.has((p.cat || {}).id || p.id));
+}
 // with the plan as it is now: today plus what the actions in it take back, never past the maximum for the mode
 function conPlan(k) {
   const pd = potencialDe(k), hoy = S.P[k], max = modoPlan() === "todo" ? pd.max : modoPlan() === "habitos" ? (pd.meta ?? pd.max) : +(((pd.meta ?? pd.max) + (pd.max ?? pd.meta)) / 2).toFixed(1); if (hoy == null) return { hoy, plan: null, max };
-  const ps0 = pasos().filter(enModo), hayProc = pasos().some(p => p.proc);
+  const ps0 = enPlan(pasos()), hayProc = pasos().some(p => p.proc);
   const act = ps0.filter(p => !p.fuera && !(hayProc && !p.proc && !p.cat && p.tipo !== "basico"));
   // the share of everything that could be done (the report's steps and the whole library) that the plan covers,
   // applied to the distance between today and the maximum: adding an action always moves it, never past the maximum
@@ -494,7 +507,7 @@ function pintarPlan() {
   const basico = S.o.tier !== "hard";
   if (basico && !aceptoAviso()) { box.innerHTML = avisoPlan(); return; }
   const m = conPlan("general"), ps = pasos(), H = hechos();
-  const act = ps.filter(p => !p.fuera && enModo(p)), modo = modoPlan();
+  const act = enPlan(ps), modo = modoPlan();
   const flaws = new Set(act.flatMap(p => (p.areas || []).map(x => problema(x)))).size;
   const lo = act.reduce((t, p) => t + ((PRECIO[(p.cat || {}).id] || [0, 0])[0]), 0) * RATIO(), hi = act.reduce((t, p) => t + ((PRECIO[(p.cat || {}).id] || [0, 0])[1]), 0) * RATIO();
   const F = act.reduce((t, p) => t + (p.F || 0), 0), Pf = act.reduce((t, p) => t + (p.Pf || 0), 0);
