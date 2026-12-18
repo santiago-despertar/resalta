@@ -248,7 +248,8 @@ export async function analizarPerfil(image, sexo) {
   let cy0 = Math.max(0, by0 * k1y - 0.22 * hs), cy1 = Math.min(Hh, by1 * k1y + 0.6 * hs);
   // the crop has to hold the whole width of the face too (a close-up is wider than it is tall)
   const ancho0 = (bx1 - bx0) * k1x * 1.25, ccx = ((bx0 + bx1) / 2) * k1x;
-  if (ancho0 > cy1 - cy0) { const extra = Math.min(Hh, ancho0) - (cy1 - cy0); cy0 = Math.max(0, cy0 - extra / 2); cy1 = Math.min(Hh, cy0 + (cy1 - cy0) + extra); } // squarer when it can be
+  if (ancho0 > cy1 - cy0) { // squarer when the photo allows it
+    const h0 = cy1 - cy0, meta = Math.min(Hh, ancho0); cy0 = Math.max(0, Math.min(Hh - meta, cy0 - (meta - h0) / 2)); cy1 = Math.min(Hh, cy0 + meta); }
   let lado0 = cy1 - cy0;
   let cw = Math.min(W, Math.max(lado0, ancho0)), cx0 = Math.max(0, Math.min(W - cw, ccx - cw / 2));
   const lienzo = document.createElement("canvas"); const esc = Math.min(1, 1024 / Math.max(cw, lado0));
