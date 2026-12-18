@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/site.css?v=1797680011">
+<link rel="stylesheet" href="/assets/css/site.css?v=1797680012">
 <script>try{var _q=new URLSearchParams(location.search),_u={};["utm_source","utm_medium","utm_campaign","utm_content"].forEach(function(k){if(_q.get(k))_u[k]=_q.get(k).slice(0,80)});if(!_u.utm_source&&_q.get("fbclid")){_u.utm_source="facebook";_u.utm_medium=_u.utm_medium||"paid"}if(!_u.utm_source&&_q.get("gclid")){_u.utm_source="google";_u.utm_medium=_u.utm_medium||"cpc"}if(!_u.utm_source&&_q.get("ttclid")){_u.utm_source="tiktok";_u.utm_medium=_u.utm_medium||"paid"}if(_u.utm_source||_u.utm_campaign)sessionStorage.setItem("rs_utm",JSON.stringify(_u))}catch(e){}</script>
 <script>try{var _p=location.pathname;if(/\.html$/.test(_p))history.replaceState(null,"",((/\/index\.html$/.test(_p)?_p.slice(0,-10):_p.slice(0,-5))||"/")+location.search+location.hash)}catch(e){}</script>
 <script>try{var _d=document.documentElement;if(document.fonts&&document.fonts.load){_d.classList.add("fload");var _ok=function(){_d.classList.remove("fload")};Promise.all([document.fonts.load("300 40px Inter"),document.fonts.load("400 16px Inter"),document.fonts.load("600 16px Inter")]).then(_ok,_ok);setTimeout(_ok,900)}}catch(e){}</script>
@@ -155,7 +155,17 @@
           <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">≡</span><b>En orden</b><p class="hint">Primero lo que no es invasivo, la cirugía al final.</p></div>
           <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">✓</span><b>Con seguimiento</b><p class="hint">Marca cada paso cuando lo hagas y ve cómo sube.</p></div>
         </div>
-        <div class="vpl-fin"><h3>Tu plan ya está calculado para tu cara.</h3><p class="hint">Hecho con tus medidas de frente y de perfil. Lo ves al desbloquear tu análisis completo.</p><button type="button" class="btn btn-primary vpl-btn" data-vp-lock>Desbloquear mi plan <span aria-hidden="true">→</span></button></div>
+        <div class="vpl-precio card">
+          <div class="vpl-pr-a">
+            <p class="vpl-eyebrow">Resalta Completo <span class="vpl-pill">Completo</span></p>
+            <p class="vpl-pr-n"><span data-price="hard">$499</span> <small><span data-moneda>MXN</span> · pago único</small></p>
+            <p class="vpl-pr-o">o el Básico por <b data-price="soft">$199</b>, solo con tu análisis completo</p>
+            <div class="vpl-pr-b"><button type="button" class="btn btn-primary" data-vpm-pagar="hard">Desbloquear Completo <span aria-hidden="true">→</span></button><button type="button" class="btn btn-ghost" data-vp-lock>Comparar planes</button></div>
+            <div class="msg" data-pago-msg></div>
+            <p class="vpl-pr-pie">Un solo pago, sin suscripción. Tu análisis se queda en tu cuenta para siempre.</p>
+          </div>
+          <ul class="vpl-pr-l"><li>Tu plan completo, en orden y con lo que te sube</li><li>Simulador con 35 tratamientos</li><li>Resalta GPT con tus medidas</li><li>Qué procedimientos sí tienen sentido para ti</li><li>Tu potencial y tu edad visual</li><li>Reporte en PDF</li></ul>
+        </div>
       </div>
       <div id="vpSim" class="vpl vps" hidden>
         <div class="vpl-hero">
@@ -188,7 +198,17 @@
           <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">↗</span><b>Con puntaje</b><p class="hint">General, de frente y de perfil, antes y después.</p></div>
           <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">±</span><b>Al milímetro</b><p class="hint">Cada movimiento se ajusta con un control.</p></div>
         </div>
-        <div class="vpl-fin"><h3>Tu cara ya está lista para simular.</h3><p class="hint">Usamos tus fotos y tus puntos de frente y de perfil. Lo abres al desbloquear tu análisis completo.</p><button type="button" class="btn btn-primary vpl-btn" data-vp-lock>Desbloquear el simulador <span aria-hidden="true">→</span></button></div>
+        <div class="vpl-precio card">
+          <div class="vpl-pr-a">
+            <p class="vpl-eyebrow">Resalta Completo <span class="vpl-pill">Completo</span></p>
+            <p class="vpl-pr-n"><span data-price="hard">$499</span> <small><span data-moneda>MXN</span> · pago único</small></p>
+            <p class="vpl-pr-o">o el Básico por <b data-price="soft">$199</b>, solo con tu análisis completo</p>
+            <div class="vpl-pr-b"><button type="button" class="btn btn-primary" data-vpm-pagar="hard">Desbloquear Completo <span aria-hidden="true">→</span></button><button type="button" class="btn btn-ghost" data-vp-lock>Comparar planes</button></div>
+            <div class="msg" data-pago-msg></div>
+            <p class="vpl-pr-pie">Un solo pago, sin suscripción. Tu análisis se queda en tu cuenta para siempre.</p>
+          </div>
+          <ul class="vpl-pr-l"><li>Tu plan completo, en orden y con lo que te sube</li><li>Simulador con 35 tratamientos</li><li>Resalta GPT con tus medidas</li><li>Qué procedimientos sí tienen sentido para ti</li><li>Tu potencial y tu edad visual</li><li>Reporte en PDF</li></ul>
+        </div>
       </div>
       <div id="vpGpt" class="vpl vpg" hidden>
         <div class="vpl-hero">
@@ -211,7 +231,17 @@
           <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">✓</span><b>Modo plan</b><p class="hint">Agrega pasos directo a tu plan.</p></div>
           <div class="vpl-f"><span class="vpl-fi" aria-hidden="true">✂</span><b>Cortes, barba y piel</b><p class="hint">Qué te queda según la forma de tu cara.</p></div>
         </div>
-        <div class="vpl-fin"><h3>Pregúntale lo que quieras de tu cara.</h3><p class="hint">Responde con tu análisis completo, no con consejos genéricos.</p><button type="button" class="btn btn-primary vpl-btn" data-vp-lock>Desbloquear Resalta GPT <span aria-hidden="true">→</span></button></div>
+        <div class="vpl-precio card">
+          <div class="vpl-pr-a">
+            <p class="vpl-eyebrow">Resalta Completo <span class="vpl-pill">Completo</span></p>
+            <p class="vpl-pr-n"><span data-price="hard">$499</span> <small><span data-moneda>MXN</span> · pago único</small></p>
+            <p class="vpl-pr-o">o el Básico por <b data-price="soft">$199</b>, solo con tu análisis completo</p>
+            <div class="vpl-pr-b"><button type="button" class="btn btn-primary" data-vpm-pagar="hard">Desbloquear Completo <span aria-hidden="true">→</span></button><button type="button" class="btn btn-ghost" data-vp-lock>Comparar planes</button></div>
+            <div class="msg" data-pago-msg></div>
+            <p class="vpl-pr-pie">Un solo pago, sin suscripción. Tu análisis se queda en tu cuenta para siempre.</p>
+          </div>
+          <ul class="vpl-pr-l"><li>Tu plan completo, en orden y con lo que te sube</li><li>Simulador con 35 tratamientos</li><li>Resalta GPT con tus medidas</li><li>Qué procedimientos sí tienen sentido para ti</li><li>Tu potencial y tu edad visual</li><li>Reporte en PDF</li></ul>
+        </div>
       </div>
     </section>
 
@@ -510,7 +540,7 @@
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/assets/js/config.js?v=1797541434"></script>
-<script src="/assets/js/app.js?v=1797680011"></script>
+<script src="/assets/js/app.js?v=1797680012"></script>
 
 </body>
 </html>

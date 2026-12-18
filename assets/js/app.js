@@ -1767,7 +1767,7 @@
     });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#vpm").hidden) cerrarMejora(); });
     async function pagarPlan(b) {
-      const tier = b.dataset.vpmPagar, m = $("#vpmMsg"); clearMsg(m);
+      const tier = b.dataset.vpmPagar, m = (b.closest(".vpl-precio") || document).querySelector("[data-pago-msg]") || $("#vpmMsg"); clearMsg(m);
       if (!vpOrder) return;
       track("begin_checkout", { currency: moneda, value: precio(tier), items: [{ item_id: tier, item_name: (C.PLAN_NAMES || {})[tier] }] });
       const txt = b.textContent; b.disabled = true; b.textContent = "Abriendo el pago…";

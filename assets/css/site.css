@@ -4173,3 +4173,18 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .vt-i{width:28px;height:28px;border-radius:50%;background:var(--azul-deep);color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
 .vt-pasos{list-style:none;margin:0;padding:0}
 @media (max-width:560px){#vpTeas .vt{padding:20px 16px}.vt-f,.vt-pasos li{gap:10px;padding:14px 12px}.vt-b{width:100%}.vt-pasos .vt-tag{display:none}}
+/* the closing price card of the Plan, Simular and Resalta GPT sales pages */
+.vpl-precio{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:36px;align-items:center;max-width:900px;margin:56px auto 8px;padding:40px 44px;border-radius:24px;box-shadow:0 30px 70px -45px rgba(22,25,29,.35)}
+.vpl-pr-n{margin:18px 0 6px;font:300 64px/1 var(--font-display);letter-spacing:-.035em}
+.vpl-pr-n small{font:400 16px var(--font-sans);color:var(--ink-muted);letter-spacing:0}
+.vpl-pr-o{margin:0 0 24px;color:var(--ink-muted);font-size:15px}
+.vpl-pr-o b{color:var(--ink);font-weight:500}
+.vpl-pr-b{display:flex;gap:10px;flex-wrap:wrap}
+.vpl-pr-b .btn{height:52px;padding:0 26px;font-size:15.5px}
+.vpl-pr-b .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.vpl-pr-pie{margin:16px 0 0;font-size:13px;color:var(--ink-muted)}
+.vpl-precio [data-pago-msg]:not(:empty){margin-top:12px}
+.vpl-pr-l{list-style:none;margin:0;padding:0;font-size:16px}
+.vpl-pr-l li{display:flex;gap:12px;align-items:center;padding:8px 0}
+.vpl-pr-l li::before{content:"✓";flex:none;width:22px;height:22px;border-radius:50%;background:var(--azul-deep);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600}
+@media (max-width:760px){.vpl-precio{grid-template-columns:1fr;gap:24px;padding:28px 22px}.vpl-pr-n{font-size:52px}.vpl-pr-b .btn{flex:1 1 100%}}
