@@ -30,6 +30,7 @@ export async function montar(ctx) {
   S = { ...ctx, b2, P: puntajes(r, b2), pil: { res: "general", fort: "armonia", mej: "armonia", pot: "general", an: "armonia", anVista: "frente", plan: "general" }, abiertos: {} };
   S.items = itemsPorPilar(r, b2);
   pintarResumen(); pintarAnalisis(); pintarPlan(); ventas();
+  const rgCtx = $("#rgCtx"); if (rgCtx && S.P.general != null) rgCtx.textContent = `Con tu análisis · ${f1(S.P.general)}`;
   fotos();
   if (!b2 && o.medidas) completarArmonia(); // reports from before Beta 2: measure the 66 now, once
 }

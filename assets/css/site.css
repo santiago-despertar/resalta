@@ -4395,3 +4395,38 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 .sm-tb .sm-c + .sm-c{border-top:1px dashed var(--line);padding-top:10px}
 /* the movement chips under the photos repeat the controls on the left: removed */
 #smActivos{display:none!important}
+/* Resalta GPT, pro: the chat lives in one window like FaceGPT (header, conversation, suggestions, input) */
+.rg{max-width:880px;min-height:76vh;padding:0;background:#fff;border:1px solid var(--line);border-radius:26px;box-shadow:0 30px 70px -48px rgba(22,25,29,.4);overflow:hidden}
+.rg-bar{position:sticky;top:0;padding:14px 18px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.rg-marca{display:flex;align-items:center;gap:10px;min-width:0}
+.rg-logo{width:32px;height:32px;border-radius:10px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:15px;flex:none}
+.rg-marca b{font-weight:600;font-size:16px}
+.rg-marca small{font:500 12px var(--font-mono);color:var(--ink-muted)}
+.rg-ctx{font-style:normal;font-size:12.5px;background:#EAF4EE;color:#2E6B4A;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.rg-pill{height:34px;padding:0 14px;background:#F2F4F6}
+.rg-historia,.rg .chat-log,.rg-vacio,.rg-mas,.rg .chat-sug{padding-left:28px;padding-right:28px}
+.rg .chat-log{padding-top:24px;gap:22px}
+.rg.vacia{justify-content:flex-start}
+.rg-vacio{padding-top:72px;padding-bottom:10px}
+.rg-logo-xl{width:56px;height:56px;border-radius:16px;font-size:24px;margin:0 auto 20px}
+.rg-vacio h3{font-size:38px;margin:0 0 10px}
+.rg-vsub{margin:0 auto;max-width:440px;color:var(--ink-muted);font-size:16px}
+.rg .chat-sug{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:640px;margin:30px auto 0;width:100%;box-sizing:border-box}
+.rg .chat-sug button{border-radius:14px;padding:14px 16px;text-align:left;font-size:14.5px;line-height:1.35;background:#F7F8FA;border:1px solid var(--line);transition:border-color .15s,background .15s}
+.rg .chat-sug button::after{content:" →";color:var(--ink-muted)}
+.rg .chat-sug button:hover{background:#fff;border-color:var(--ink)}
+.rg .chat-form{margin:auto 20px 0;border:1px solid var(--line);background:#F7F8FA;border-radius:20px;padding:8px 8px 8px 18px;box-shadow:0 8px 24px -18px rgba(22,25,29,.3)}
+.rg.vacia .chat-form{margin-top:28px}
+.rg .chat-form:focus-within{border-color:var(--ink-muted);background:#fff}
+.rg-enviar{width:40px;height:40px}
+.rg-ver{margin:10px 0 16px}
+.rg-yo{background:var(--slate-deep);border-radius:20px 20px 6px 20px;padding:11px 18px;font-size:15px}
+.rg .chat-m.re::before{background:var(--ink);color:#fff;border:0;width:30px;height:30px;border-radius:10px}
+.rg .chat-m.re{padding-left:46px}
+.rg-txt{font-size:15.5px;line-height:1.65}
+.rg-txt strong,.rg-txt b{font-weight:600}
+.rg-card{border-radius:14px;padding:12px 16px 12px 12px;box-shadow:0 6px 18px -14px rgba(22,25,29,.35);background:#fff}
+.rg-sigue button{border-radius:999px;padding:11px 18px;font-size:14.5px;background:#fff;border:1px solid var(--line)}
+.rg-sigue button:hover{border-color:var(--ink)}
+.rg-mas{border-top:1px solid var(--line);padding-top:14px;margin-top:8px}
+@media (max-width:640px){.rg{border-radius:20px;min-height:80vh}.rg-historia,.rg .chat-log,.rg-vacio,.rg-mas,.rg .chat-sug{padding-left:14px;padding-right:14px}.rg .chat-sug{grid-template-columns:1fr}.rg .chat-form{margin-left:10px;margin-right:10px}.rg-vacio h3{font-size:30px}.rg-ctx{display:none}.rg .chat-m.re{padding-left:0;padding-top:38px}.rg .chat-m.re::before{top:0}}
