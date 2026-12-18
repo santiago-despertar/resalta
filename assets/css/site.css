@@ -4218,3 +4218,37 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .vpl-vt{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-muted);margin:0 0 16px;font-weight:500}
 .vpl-video .vpl-demo{max-width:none}
 .vpl-vid{display:block;width:100%;height:auto;aspect-ratio:1080/674;background:#fff}
+.p3-modo3 button{min-width:84px}
+/* paid plan: Tu look first, with real photos and why each one suits the face */
+.p4-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.p4-lk{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:0;padding:0;overflow:hidden;border-radius:20px}
+.p4-lk-f{position:relative;background:var(--mist)}
+.p4-lk-f img{display:block;width:100%;height:100%;min-height:230px;object-fit:cover}
+.p4-lk-d{position:absolute;right:8px;bottom:8px;width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.92);display:grid;place-items:center;padding:4px}
+.p4-lk-d .ilu{width:100%;height:100%}
+.p4-lk-b{padding:20px 20px 18px}
+.p4-lk-b .label{margin:0 0 4px}
+.p4-lk-b h3{font-size:21px;font-weight:500;margin:0 0 10px;letter-spacing:-.01em}
+.p4-pq{margin:0 0 12px;font-size:14.5px;line-height:1.5;color:var(--ink)}
+.p4-pq b{font-weight:600}
+.p4-pt{margin:0 0 4px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-muted)}
+.p4-l{margin:0 0 10px;padding-left:18px;font-size:14px;color:var(--ink-muted);line-height:1.45}
+.p4-l li{margin:3px 0}
+.p4-piel{grid-column:1/-1;grid-template-columns:1fr}
+.p4-rut{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 10px}
+.p4-rut>div{background:#F6F8FA;border-radius:14px;padding:14px 16px}
+.p4-rut-t{margin:0 0 6px;font-weight:600;font-size:14px}
+.p4-rut p:not(.p4-rut-t){margin:0;font-size:14px;line-height:1.5}
+.p4-extra{margin:0 0 8px;padding-left:18px;font-size:14px;line-height:1.5}
+.p4-nota{margin:6px 0 0;font-size:12.5px}
+.p4-chicos{margin-top:14px}
+.p4-lk-mf{width:140px;height:175px;object-fit:cover;border-radius:14px;flex:none}
+@media (max-width:860px){.p4-grid{grid-template-columns:1fr}.p4-rut{grid-template-columns:1fr}}
+@media (max-width:480px){.p4-lk{grid-template-columns:120px minmax(0,1fr)}.p4-lk-f img{min-height:190px}.p4-lk-b{padding:16px 14px}.p4-lk-b h3{font-size:18px}}
+.p4-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card.p4-lk{padding:0;display:flex;flex-direction:column}
+.p4-lk-f{aspect-ratio:1/1}
+.p4-lk-f img{min-height:0;height:100%}
+.p4-piel .p4-lk-b{padding:24px}
+@media (max-width:980px){.p4-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:620px){.p4-grid{grid-template-columns:1fr}.card.p4-lk:not(.p4-piel){display:grid;grid-template-columns:130px minmax(0,1fr)}.p4-lk-f{aspect-ratio:auto}.p4-lk-f img{min-height:200px}}

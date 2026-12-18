@@ -2,7 +2,7 @@
 // Resumen, Análisis, Plan, Simular and Preguntar for Básico and Completo. The data is the report the AI wrote
 // (pillars, items, plan, procedures) plus the harmony pillar measured with Matías's 66 measurements.
 
-import { NIVELES, EF, COSTO, CATALOGO, corteDe, barbaDe, cejasDe, lentesDe, evita, dibujoCorte, dibujoBarba, dibujoCejas, dibujoLentes, nombreDe, peinarDe } from "/assets/js/estilo.js?v=2";
+import { NIVELES, EF, COSTO, CATALOGO, corteDe, barbaDe, cejasDe, lentesDe, evita, dibujoCorte, dibujoBarba, dibujoCejas, dibujoLentes, nombreDe, peinarDe, fotoDe } from "/assets/js/estilo.js?v=4";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const f1 = v => (typeof v === "number" && isFinite(v) ? v.toFixed(1) : "–");
 const f2 = v => (typeof v === "number" && isFinite(v) ? v.toFixed(2) : "–");
@@ -90,13 +90,13 @@ const potencialDe = k => {
   const tope = (v, lim) => +Math.max(hoy, Math.min(9.6, hoy + Math.min(lim, v))).toFixed(1);
   return { meta: tope(suma(p => p.tipo === "basico" || p.tipo === "no_inv"), 0.8), max: tope(suma(() => true), 1.5) };
 };
-// "Sin cirugía" (habits, treatments, fillers and botox) or "Con cirugía" (everything): the plan shows one or the other
-const kModo = () => "rs_modo2_" + S.o.id;
-function modoPlan() { try { return localStorage.getItem(kModo()) === "con" ? "con" : "sin"; } catch (e) { return "sin"; } }
-const enModo = p => modoPlan() === "con" || p.tipo !== "cirugia";
+// three plans: only habits, habits and needles (treatments, fillers, botox, GLP-1), or everything with surgery
+const kModo = () => "rs_modo3_" + S.o.id;
+function modoPlan() { try { const v = localStorage.getItem(kModo()); return v === "habitos" || v === "todo" ? v : "agujas"; } catch (e) { return "agujas"; } }
+const enModo = p => { const m = modoPlan(); return m === "todo" || (m === "agujas" ? p.tipo !== "cirugia" : p.tipo === "basico"); };
 // with the plan as it is now: today plus what the actions in it take back, never past the maximum for the mode
 function conPlan(k) {
-  const pd = potencialDe(k), hoy = S.P[k], max = modoPlan() === "con" ? pd.max : (pd.meta ?? pd.max); if (hoy == null) return { hoy, plan: null, max };
+  const pd = potencialDe(k), hoy = S.P[k], max = modoPlan() === "todo" ? pd.max : modoPlan() === "habitos" ? (pd.meta ?? pd.max) : +(((pd.meta ?? pd.max) + (pd.max ?? pd.meta)) / 2).toFixed(1); if (hoy == null) return { hoy, plan: null, max };
   const ps0 = pasos().filter(enModo), hayProc = pasos().some(p => p.proc);
   const act = ps0.filter(p => !p.fuera && !(hayProc && !p.proc && !p.cat && p.tipo !== "basico"));
   // the share of everything that could be done (the report's steps and the whole library) that the plan covers,
@@ -349,19 +349,31 @@ function catalogo() {
 const catDe = p => p.cat || CATALOGO.find(c => { const t = `${p.titulo}`.toLowerCase(); return [c.n, c.sim].filter(Boolean).some(n => t.includes(n.toLowerCase().replace(/\s*\(.*\)/, ""))); });
 function pasos() {
   if (S._pasos) return S._pasos;
-  const r = S.r, out = [];
-  (r.plan || []).forEach((f, fi) => (f.pasos || []).forEach((p, i) => out.push({ id: `p${fi}_${i}`, titulo: p.accion, texto: p.porque, fase: f.fase, tipo: tipoDe(p.accion) })));
-  if (S.o.tier === "hard") (r.avanzado || []).forEach((a, i) => out.push({ id: `a${i}`, titulo: a.nombre, texto: a.que_hace, considerar: a.considerar, fase: "Procedimiento", tipo: tipoDe(a.nombre) === "cirugia" ? "cirugia" : "min_inv", proc: true }));
-  // "Retake the photo" is advice about the photo, not an improvement: it leaves the plan and shows as a notice.
-  const esFoto = t => /\bfoto|fotograf/i.test(t || "");
-  S.avisosFoto = out.filter(p => esFoto(p.titulo)).map(p => p.titulo);
-  for (let i = out.length - 1; i >= 0; i--) if (esFoto(out[i].titulo)) out.splice(i, 1);
-  // Impact in points: each step adds up what the issues it works on take away (the same "te resta" shown in
-  // "Lo que puedes mejorar"), per pillar. A step that works on no measured issue has no number.
-  // A measured proportion (lip to S-line, chin projection...) only moves with something that changes shape:
-  // a procedure, or grooming that changes the outline (beard, brows, hair) or body fat. A lip balm does not.
-  const cambiaForma = p => p.tipo !== "basico" || /barba|ceja|cabello|corte|peinad|grasa|peso|postura|mewing|lengua/i.test(`${p.titulo} ${p.texto}`);
-  for (const p of out) impacto(p, zonasDe(`${p.titulo} ${p.texto}`), cambiaForma(p));
+  // Like FaceIQ: the plan is a set of named actions from the library (no free-text advice from the AI), chosen by
+  // what actually takes points away from this face. The look (haircut, beard, glasses, skin routine) has its own
+  // section above, so it is not repeated here.
+  const EN_LOOK = new Set(["c_corte", "c_peinado", "c_barba", "c_patillas", "c_lentes", "c_piel", "c_maquillaje"]);
+  const it = id => { for (const xs of Object.values(S.items)) { const x = xs.find(q => q.id === id); if (x) return x.puntaje; } return null; };
+  const bajo = (id, lim) => { const v = it(id); return v != null && v < lim; };
+  // triggers: a face with more fat than its structure shows → GLP-1 with a doctor; hair thinning → hair-loss protocol
+  const trig = { grasa: bajo("ang_mejillas", 5.5) || bajo("ang_submenton", 5) || bajo("ang_mandibula", 4.5), caida: bajo("cab_densidad", 5.5) || bajo("cab_linea", 5) };
+  S.trig = trig;
+  // never suggested on its own: we do not ask whether someone smokes, and the rest are weak or cosmetic extras
+  // (they stay in "Agregar acciones")
+  const NO_AUTO = new Set(["c_fumar", "c_autobronceador", "c_chicle", "c_guasha", "c_masaje"]);
+  const cat = catalogo().filter(c => !EN_LOOK.has(c.id) && !NO_AUTO.has(c.id));
+  const out = [];
+  const toma = (xs, n) => xs.filter(c => !out.includes(c)).sort((x, y) => (y.sube || 0) - (x.sube || 0)).slice(0, n).forEach(c => out.push(c));
+  // the triggered protocols go first in their level
+  cat.filter(c => c.cat.trig && trig[c.cat.trig]).forEach(c => out.push(c));
+  const util = c => (c.sube || 0) >= 0.02 && !c.cat.trig;
+  toma(cat.filter(c => c.tipo === "basico" && util(c) && c.cat.ef !== "limitada"), 4);
+  toma(cat.filter(c => (c.tipo === "no_inv" || c.tipo === "min_inv") && util(c)), 4);
+  // surgery: what the report recommends (Completo) when it is in the library, then the library by impact
+  if (S.o.tier === "hard") (S.r.avanzado || []).forEach(a => { const c0 = catDe({ titulo: a.nombre }); const c = c0 && cat.find(x => x.id === c0.id); if (c && c.tipo === "cirugia" && !out.includes(c)) { c.considerar = a.considerar; out.push(c); } });
+  toma(cat.filter(c => c.tipo === "cirugia" && (c.sube || 0) >= 0.05), Math.max(0, 3 - out.filter(c => c.tipo === "cirugia").length));
+  S.avisosFoto = [];
+  for (let i = 0; i < out.length; i++) out[i] = { ...out[i] };
   // actions they added from the library
   const guardado0 = leerOrden();
   for (const id of (guardado0 && guardado0.cat) || []) { const c = catalogo().find(x => x.id === id); if (c && !out.some(p => p.id === id)) out.push({ ...c }); }
@@ -457,7 +469,7 @@ function pintarPlan() {
   // plan advice that only talks about a procedure or a doctor ("decide after the beard…", "see a dermatologist if…")
   // is not an action: with the procedures themselves in the plan it goes in its own short list
   const hayProc = ps.some(p => p.proc), consejo = p => hayProc && !p.proc && !p.cat && p.tipo !== "basico";
-  const con = modoPlan() === "con";
+  const modo = modoPlan(), con = modo !== "habitos";
   const consejos = ps.filter(p => !p.fuera && consejo(p) && enModo(p)), act = ps.filter(p => !p.fuera && !consejo(p) && enModo(p));
   const cubre = (() => { const zs = new Set(act.flatMap(p => p.cat ? p.cat.z : zonasDe(`${p.titulo} ${p.texto}`))), iss = problemas(), tot = iss.reduce((t, q) => t + q.resta, 0) || 1; return Math.round(iss.filter(q => q.zs.some(z => zs.has(z))).reduce((t, q) => t + q.resta, 0) / tot * 100); })();
   const gratis = act.filter(p => { const c = catDe(p); return c && c.costo === 0; }).length;
@@ -466,14 +478,14 @@ function pintarPlan() {
   S._top = new Set(act.filter(p => p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 3).map(p => p.id));
   const resumen = `<section class="card p2-card p3-res">
       <div class="p2-h"><h3><span aria-hidden="true">↗</span> Tu plan</h3>
-        <div class="p3-modo" role="tablist" aria-label="Tipo de plan"><button type="button" role="tab" aria-selected="${!con}" class="${con ? "" : "on"}" data-modo2="sin">Sin cirugía</button><button type="button" role="tab" aria-selected="${con}" class="${con ? "on" : ""}" data-modo2="con">Con cirugía</button></div></div>
-      <p class="hint p3-modo-d">${con ? "Todo lo que te puede ayudar, incluidas las cirugías." : "Hábitos, arreglo, tratamientos, rellenos y bótox. Nada de quirófano."}</p>
+        <div class="p3-modo p3-modo3" role="tablist" aria-label="Tipo de plan">${[["habitos", "Hábitos"], ["agujas", "+ Agujas"], ["todo", "Todo"]].map(([v, n]) => `<button type="button" role="tab" aria-selected="${modo === v}" class="${modo === v ? "on" : ""}" data-modo2="${v}">${n}</button>`).join("")}</div></div>
+      <p class="hint p3-modo-d">${{ habitos: "Solo hábitos y arreglo: lo que puedes hacer tú, sin consultorio.", agujas: "Hábitos más tratamientos, rellenos, bótox y medicamentos con médico. Nada de quirófano.", todo: "Todo lo que te puede ayudar, incluidas las cirugías." }[modo]}</p>
       ${tabs("plan", k, [["general", "General"], ...PIL])}
       <div class="p3-res-b">
         <div class="p2-hmp p3-hmp">
           <div><small>HOY</small><b class="p2-num md ${color(m.hoy)}">${f1(m.hoy)}</b><small class="hint">${esc(topTxt(m.hoy, k).split(" · ")[0])}</small></div><span class="p2-flecha" aria-hidden="true">→</span>
           <div><small>CON TU PLAN</small><b class="p2-num md verde">${f1(m.plan)}</b>${m.plan != null && m.hoy != null && m.plan > m.hoy ? `<span class="p2-delta">+${(m.plan - m.hoy).toFixed(1)}</span>` : ""}<small class="hint">${m.plan != null ? esc(topTxt(m.plan, k).split(" · ")[0]) : ""}</small></div>
-          <div class="p3-max"><small>⚡ MÁXIMO ${con ? "POSIBLE" : "SIN CIRUGÍA"}</small><b class="p2-num sm verde">${f1(m.max)}</b></div>
+          <div class="p3-max"><small>⚡ MÁXIMO ${modo === "todo" ? "POSIBLE" : modo === "agujas" ? "SIN CIRUGÍA" : "CON HÁBITOS"}</small><b class="p2-num sm verde">${f1(m.max)}</b></div>
         </div>
         <div class="p3-rango"><div class="p2-rango"><i class="hoy" style="left:${X(m.hoy)}"></i>${m.plan != null ? `<b style="left:${X(m.hoy)};width:calc(${X(Math.max(0, m.plan - (m.hoy ?? 0)))})"></b><i class="meta" style="left:${X(m.plan)}"></i>` : ""}${m.max != null ? `<i class="max" style="left:${X(m.max)}"></i>` : ""}</div><div class="p2-escala"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div></div>
       </div>
@@ -486,7 +498,7 @@ function pintarPlan() {
     return `<li class="p3-nivel"><b>${esc(nom)}</b><span class="hint">${esc(desc)}</span></li>${xs.map(p => pasoHTML(p, n++, basico)).join("")}`;
   }).join("");
   const nota = (S.avisosFoto || []).length ? `<p class="hint p2-nota">📷 ${esc(S.avisosFoto[0])}</p>` : "";
-  box.innerHTML = `${resumen}${lookHTML()}
+  box.innerHTML = `${lookHTML()}${resumen}
     <section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Tu línea de tiempo</h2><p class="hint">Primero lo sencillo. Marca cada acción cuando la hagas; arrastra para cambiar el orden.</p></div><button type="button" class="btn btn-primary p2-btn-s" data-agregar="1">+ Agregar acciones</button></div>
       ${nota}${con && basico ? ventaInline("hard") : ""}${act.length ? `<ol class="p2-tl" id="p2Tl">${grupos}</ol>` : `<p class="hint p2-nota">Tu plan está vacío. Usa Agregar acciones para armarlo.</p>`}
       ${basico ? ventaInline("plan") : ""}</section>
@@ -501,45 +513,69 @@ function marcarHecho(id) { const h = hechos(); if (h.has(id)) h.delete(id); else
 
 // ---------- the look that suits the face, drawn (from the report's haircut, beard, brows, glasses and colors)
 function look() {
-  const cb = S.r.cabello_barba || {}, col = S.r.color || {}, m = esMujer();
+  const cb = S.r.cabello_barba || {}, col = S.r.color || {}, piel = S.r.piel || {}, m = esMujer();
   const txt = xs => (Array.isArray(xs) ? xs : []).map(String);
   const cortes = txt(cb.cortes), barba = txt(cb.barba), cejas = txt(cb.cejas), lentes = txt(cb.lentes);
+  // why it suits this face: the reason the report gives ("…para alargar un poco la cara"), else one from the face shape
+  const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1).replace(/[.\s]*$/, ".") : "";
+  const razon = t => { const r = String(t || "").match(/(?:,\s*|\s)(para|que|porque|as[ií])\s(.+)$/i); return r ? cap(r[1].toLowerCase() === "que" ? "Porque " + r[2] : r[1] + " " + r[2]) : ""; };
+  const forma = (() => { const f = ((S.b2 && S.b2.frente) || []).find(x => x.id === "fwhr"); return f && f.valor != null ? (f.valor > f.ideal[1] ? "larga" : f.valor < f.ideal[0] ? "ancha" : "media") : "media"; })();
+  const FORMA = { larga: "tu cara es más larga que ancha", ancha: "tu cara es más ancha que larga", media: "tu cara tiene proporciones equilibradas" };
   const out = [];
-  if (cortes.length) { const kk = corteDe(cortes[0], m); out.push({ id: "corte", t: "Tu corte", k: kk, dib: dibujoCorte(kk), nombre: nombreDe(kk), pide: cortes, tips: peinarDe(kk), pideT: m ? "Pídele a tu estilista" : "Pídele a tu barbero" }); }
-  if (barba.length && !m) { const kk = barbaDe(barba[0]); out.push({ id: "barba", t: "Tu barba", k: kk, dib: dibujoBarba(kk), nombre: nombreDe(kk), pide: barba, pideT: "Cómo llevarla" }); }
-  if (barba.length && m) out.push({ id: "barba", t: "Tu maquillaje", dib: `<span class="p3-look-ic" aria-hidden="true">◐</span>`, nombre: barba[0].split(/[.,;:]/)[0], pide: barba, pideT: "Cómo hacerlo" });
-  if (cejas.length) { const kk = cejasDe(cejas.join(" ")); out.push({ id: "cejas", t: "Tus cejas", k: kk, dib: dibujoCejas(kk), nombre: nombreDe(kk), pide: cejas, pideT: "Cómo arreglarlas" }); }
+  if (cortes.length) { const kk = corteDe(cortes[0], m); out.push({ id: "corte", t: "Tu corte", k: kk, foto: fotoDe(kk), dib: dibujoCorte(kk), nombre: nombreDe(kk), porque: razon(cortes[0]) || cap(`Como ${FORMA[forma]}, este corte equilibra el largo y el ancho`), pide: cortes, tips: peinarDe(kk), pideT: m ? "Pídele a tu estilista" : "Pídele a tu barbero" }); }
+  if (barba.length && !m) { const kk = barbaDe(barba[0]); out.push({ id: "barba", t: "Tu barba", k: kk, foto: fotoDe(kk), dib: dibujoBarba(kk), nombre: nombreDe(kk), porque: razon(barba[0]) || "Le da peso a la parte de abajo de tu cara y marca la mandíbula.", pide: barba, pideT: "Cómo llevarla" }); }
   if (lentes.length) {
     const si = lentes.filter(x => !evita(x)), no = lentes.filter(evita);
     const kk = lentesDe(si.join(" ")) || "rectangular", nk = no.map(lentesDe).filter(Boolean)[0];
-    out.push({ id: "lentes", t: "Tus lentes", k: kk, dib: dibujoLentes(kk), nombre: nombreDe(kk), pide: si.length ? si : lentes, pideT: "Qué buscar", evita: nk ? { dib: dibujoLentes(nk, true), nombre: nombreDe(nk), txt: no } : no.length ? { txt: no } : null });
+    const pq = { larga: "Como tu cara es más larga que ancha, un marco ancho y con algo de altura la equilibra.", ancha: "Como tu cara es más ancha que larga, un marco con ángulos y un poco más ancho que tu cara la afina.", media: "Tu cara está equilibrada: un marco con líneas marcadas le da carácter sin cambiar sus proporciones." }[forma];
+    out.push({ id: "lentes", t: "Tus lentes", k: kk, foto: fotoDe(kk), dib: dibujoLentes(kk), nombre: nombreDe(kk), porque: razon(si[0]) || pq, pide: si.length ? si : lentes, pideT: "Qué buscar", evita: nk ? { dib: dibujoLentes(nk, true), nombre: nombreDe(nk), txt: no } : no.length ? { txt: no } : null });
   }
+  // the skin routine the report wrote for this skin, split into morning and night, with what it read in the skin
+  const acc = txt(piel.acciones);
+  if (acc.length) {
+    const man = acc.filter(t => /^ma[ñn]ana/i.test(t)), noc = acc.filter(t => /^noche/i.test(t)), otras = acc.filter(t => !/^(ma[ñn]ana|noche)/i.test(t));
+    const limpia = t => cap(t.replace(/^(ma[ñn]ana|noche)\s*:\s*/i, ""));
+    out.push({ id: "piel", t: "Tu rutina de piel", nombre: "Para tu tipo de piel", porque: String(piel.lectura || "").split(/(?<=\.)\s/).slice(0, 2).join(" "), rutina: { man: man.map(limpia), noc: noc.map(limpia), otras: otras.map(limpia) }, pide: acc, pideT: "Tu rutina" });
+  }
+  if (cejas.length) { const kk = cejasDe(cejas.join(" ")); out.push({ id: "cejas", t: "Tus cejas", k: kk, dib: dibujoCejas(kk), nombre: nombreDe(kk), porque: razon(cejas[0]), pide: cejas, pideT: "Cómo arreglarlas", chico: true }); }
+  if (barba.length && m) out.push({ id: "barba", t: "Tu maquillaje", dib: `<span class="p3-look-ic" aria-hidden="true">◐</span>`, nombre: barba[0].split(/[.,;:]/)[0], pide: barba, pideT: "Cómo hacerlo", chico: true });
   const pal = Array.isArray(col.paleta) ? col.paleta : [];
-  if (pal.length) out.push({ id: "color", t: "Tus colores", dib: `<span class="p3-sws-g">${pal.slice(0, 6).map(c => `<i style="background:${/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : "#ccc"}"></i>`).join("")}</span>`, nombre: col.subtono ? `Subtono ${col.subtono}` : pal.slice(0, 2).map(c => c.nombre).join(" y "), pal, evitaC: Array.isArray(col.evitar) ? col.evitar : [] });
+  if (pal.length) out.push({ id: "color", t: "Tus colores", chico: true, dib: `<span class="p3-sws-g">${pal.slice(0, 6).map(c => `<i style="background:${/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : "#ccc"}"></i>`).join("")}</span>`, nombre: col.subtono ? `Subtono ${col.subtono}` : "Tu paleta", pal, evitaC: Array.isArray(col.evitar) ? col.evitar : [] });
   return out;
 }
 function lookHTML() {
   const xs = look(); if (!xs.length) return "";
-  return `<section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Tu look</h2><p class="hint">Lo que le va a tu cara. Toca uno para ver cómo pedirlo.</p></div></div>
-    <div class="p3-look">${xs.map(x => `<button type="button" class="card p3-look-c" data-look="${x.id}"><span class="p3-look-d">${x.dib}</span><small>${esc(x.t)}</small><b>${esc(x.nombre)}</b></button>`).join("")}</div></section>`;
+  const grande = xs.filter(x => !x.chico), chico = xs.filter(x => x.chico);
+  const tarjeta = x => x.rutina ? `<article class="card p4-lk p4-piel">
+      <div class="p4-lk-b"><p class="label">${esc(x.t)}</p><h3>${esc(x.nombre)}</h3>${x.porque ? `<p class="p4-pq"><b>Por qué.</b> ${esc(x.porque)}</p>` : ""}
+        <div class="p4-rut">${x.rutina.man.length ? `<div><p class="p4-rut-t">☀ Mañana</p>${x.rutina.man.map(t => `<p>${esc(t)}</p>`).join("")}</div>` : ""}${x.rutina.noc.length ? `<div><p class="p4-rut-t">☾ Noche</p>${x.rutina.noc.map(t => `<p>${esc(t)}</p>`).join("")}</div>` : ""}</div>
+        ${x.rutina.otras.length ? `<ul class="p4-extra">${x.rutina.otras.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+        <p class="hint p4-nota">Productos de venta libre. Si tienes acné fuerte o una mancha que cambia, ve con un dermatólogo.</p></div></article>`
+    : `<article class="card p4-lk">${x.foto ? `<div class="p4-lk-f"><img src="${esc(x.foto)}" alt="${esc(x.nombre)}" loading="lazy"><span class="p4-lk-d">${x.dib}</span></div>` : ""}
+      <div class="p4-lk-b"><p class="label">${esc(x.t)}</p><h3>${esc(x.nombre)}</h3>${x.porque ? `<p class="p4-pq"><b>Por qué te va.</b> ${esc(x.porque)}</p>` : ""}
+        ${x.pide && x.pide.length > 1 ? `<p class="p4-pt">${esc(x.pideT)}</p><ul class="p4-l">${x.pide.slice(1, 3).map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+        <button type="button" class="p2-link" data-look="${x.id}">Ver cómo pedirlo →</button></div></article>`;
+  return `<section class="p3-sec p4-look"><div class="p3-sec-h"><div><h2 class="p2-t">Tu look</h2><p class="hint">Lo primero, y lo que más rápido cambia cómo te ves: elegido para la forma de tu cara.</p></div></div>
+    <div class="p4-grid">${grande.map(tarjeta).join("")}</div>
+    ${chico.length ? `<div class="p3-look p4-chicos">${chico.map(x => `<button type="button" class="card p3-look-c" data-look="${x.id}"><span class="p3-look-d">${x.dib}</span><small>${esc(x.t)}</small><b>${esc(x.nombre)}</b></button>`).join("")}</div>` : ""}</section>`;
 }
 function verLook(id) {
   const x = look().find(q => q.id === id); if (!x) return;
   const sw = cs => cs.map(c => `<span class="p2-sw"><i style="background:${/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : "#ccc"}"></i>${esc(c.nombre)}</span>`).join("");
   const c = $("#p2Modal .p2-modal-c");
   c.innerHTML = `<div class="p2-h"><h3>${esc(x.t)}</h3><button type="button" class="p2-x" data-cerrar-modal aria-label="Cerrar">×</button></div>
-    <div class="p3-lk"><div class="p3-lk-d">${x.dib}</div><div><b class="p3-lk-n">${esc(x.nombre)}</b>
+    <div class="p3-lk">${x.foto ? `<img class="p4-lk-mf" src="${esc(x.foto)}" alt="${esc(x.nombre)}">` : x.dib ? `<div class="p3-lk-d">${x.dib}</div>` : ""}<div><b class="p3-lk-n">${esc(x.nombre)}</b>${x.porque ? `<p class="hint">${esc(x.porque)}</p>` : ""}
       ${x.pal ? `<div class="p2-sws">${sw(x.pal)}</div>${x.evitaC.length ? `<p class="label p2-sub">Mejor evita</p><div class="p2-sws">${sw(x.evitaC)}</div>` : ""}` : ""}
     </div></div>
     ${x.pide ? `<p class="label p2-sub">${esc(x.pideT)}</p><ul class="p3-lk-l">${x.pide.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
     ${x.tips ? `<p class="label p2-sub">Cómo peinarlo cada día</p><ul class="p3-lk-l">${x.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
     ${x.evita ? `<p class="label p2-sub">Mejor evita</p><div class="p3-lk p3-lk-no">${x.evita.dib ? `<div class="p3-lk-d sm">${x.evita.dib}</div>` : ""}<ul class="p3-lk-l">${x.evita.txt.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
-    ${x.id === "corte" ? `<p class="hint p3-lk-tip">Tip: enséñale este dibujo y lo de arriba a tu ${esMujer() ? "estilista" : "barbero"}; es más fácil que explicar el nombre.</p>` : ""}`;
+    ${x.id === "corte" ? `<p class="hint p3-lk-tip">Tip: enséñale esta foto y lo de arriba a tu ${esMujer() ? "estilista" : "barbero"}; es más fácil que explicar el nombre.</p>` : ""}`;
   $("#p2Modal").hidden = false;
 }
 
 function pasoHTML(p, i, basico) {
-  const bloqueado = basico && i >= 2 && !p.cat, H = hechos(), hecho = H.has(p.id), c = catDe(p);
+  const bloqueado = basico && p.tipo !== "basico", H = hechos(), hecho = H.has(p.id), c = catDe(p);
   const fp = (p.F > 0.005 || p.Pf > 0.005) ? `<span class="p3-fp mono">F +${f2(p.F)} · P +${f2(p.Pf)}</span>` : "";
   const meta = [c ? `<span title="Costo">${COSTO[c.costo]}${c.costo ? "" : ""}</span>` : "", c && c.t ? `<span>◷ ${esc(c.t)}</span>` : "", c && c.rec ? `<span>Recuperación: ${esc(c.rec)}</span>` : ""].filter(Boolean).join("");
   const proc = p.tipo === "min_inv" || p.tipo === "cirugia";

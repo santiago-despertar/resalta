@@ -38,6 +38,7 @@ export const CATALOGO = [
   { id: "c_autobronceador", n: "Autobronceador ligero", nivel: "basico", z: ["piel"], ef: "bajo", forma: false, costo: 1, t: "Horas", que: "Un tono más parejo sin exponerte al sol.", como: "Tiñe la capa de arriba de la piel por unos días.", ojo: "Un tono más que el tuyo; más se nota." },
   { id: "c_guasha", n: "Gua sha o rodillo facial", nivel: "basico", z: ["grasa", "ojos"], ef: "limitada", forma: true, costo: 1, t: "Minutos", que: "Baja un poco la hinchazón de la mañana.", como: "Mueve el líquido retenido; no cambia la grasa ni el hueso.", ojo: "El efecto dura horas." },
   { id: "c_chicle", n: "Masticar chicle firme", nivel: "basico", z: ["mandibula"], ef: "limitada", forma: true, costo: 1, t: "Meses", sexo: "h", que: "Puede marcar un poco el músculo de la mandíbula.", como: "Trabaja el masetero, que se ve en el ángulo de la mandíbula.", ojo: "Si te duele la mandíbula o te truena al abrir la boca, no lo hagas." },
+  { id: "c_caida", n: "Protocolo contra la caída del cabello", nivel: "basico", z: ["cabello", "tercios"], ef: "alto", forma: true, costo: 2, t: "3 a 6 meses", trig: "caida", que: "Minoxidil al 5% en el cuero cabelludo y champú con ketoconazol, los dos de venta libre.", como: "El minoxidil alarga la fase de crecimiento del cabello y el ketoconazol baja la inflamación del cuero cabelludo. Funciona mejor entre más pronto empieces.", ojo: "Los primeros 2 meses puede caerse un poco más: es normal. Si la línea sigue subiendo, un dermatólogo puede valorar finasterida, que es con receta." },
   // sin agujas
   { id: "c_laser", n: "Láser o luz pulsada para manchas", nivel: "no_inv", z: ["piel"], ef: "alto", forma: false, costo: 2, t: "2 a 4 sesiones", rec: "1 a 3 días de rojez", que: "Quita manchas y empareja el tono.", como: "La luz rompe el pigmento de las manchas y el cuerpo lo elimina.", ojo: "Evita el sol antes y después." },
   { id: "c_peeling", n: "Peeling químico", nivel: "no_inv", z: ["piel"], ef: "medio", forma: false, costo: 2, t: "3 a 6 sesiones", rec: "3 a 7 días de descamación", que: "Mejora textura, marcas de acné y poros.", como: "Un ácido retira las capas de arriba de la piel para que salga piel nueva.", ojo: "Que lo haga un dermatólogo." },
@@ -58,6 +59,7 @@ export const CATALOGO = [
   { id: "c_lipo_papada", n: "Lipo de papada", nivel: "min_inv", z: ["cuello", "grasa", "mandibula"], ef: "alto", forma: true, costo: 3, t: "1 a 3 meses", rec: "1 semana", sim: "Lipo de papada", que: "Define el cuello y la línea de la mandíbula.", como: "Una cánula fina saca la grasa de bajo el mentón.", ojo: "No sirve si lo que sobra es piel." },
   { id: "c_hilos", n: "Hilos tensores", nivel: "min_inv", z: ["cuello", "mandibula", "cejas"], ef: "bajo", forma: true, costo: 3, t: "Inmediato · dura 12 a 18 meses", rec: "Unos días", sim: "Hilos tensores", que: "Levanta un poco el contorno.", como: "Hilos que se absorben levantan la piel y estimulan colágeno.", ojo: "El efecto es moderado." },
   { id: "c_microblading", n: "Microblading de cejas", nivel: "min_inv", z: ["cejas"], ef: "medio", forma: true, costo: 2, t: "Dura 12 a 24 meses", rec: "1 a 2 semanas", que: "Cejas más llenas y con forma.", como: "Trazos finos de pigmento que imitan vellos.", ojo: "Elige un diseño natural; es semipermanente." },
+  { id: "c_glp1", n: "GLP-1 con tu médico", nivel: "min_inv", z: ["grasa", "cuello", "mandibula", "pomulos"], ef: "alto", forma: true, costo: 3, t: "3 a 6 meses", rec: "Ninguna", trig: "grasa", que: "Semaglutida o tirzepatida para bajar la grasa que esconde tu estructura, con receta y seguimiento médico.", como: "Es una inyección semanal que baja el apetito. Al bajar de peso, la cara es de lo primero que se afina: se marcan la mandíbula, los pómulos y el cuello.", ojo: "Es con receta: solo con un médico que valore si es para ti y te dé seguimiento. No la uses por tu cuenta." },
   // cirugía
   { id: "c_rino", n: "Rinoplastia", nivel: "cirugia", z: ["nariz"], ef: "alto", forma: true, costo: 4, t: "Resultado final a los 12 meses", rec: "1 a 2 semanas", sim: "Rinoplastia", que: "Cambia la forma, el tamaño y la punta de la nariz.", como: "Se remodelan el hueso y el cartílago de la nariz.", ojo: "La hinchazón tarda meses en irse." },
   { id: "c_genio", n: "Genioplastia", nivel: "cirugia", z: ["menton", "tercios"], ef: "alto", forma: true, costo: 4, t: "3 a 6 meses", rec: "2 a 4 semanas", sim: "Genioplastia", que: "Mueve el hueso del mentón hacia adelante, arriba o abajo.", como: "Se corta y se reposiciona el hueso del mentón.", ojo: "Más control que un implante para cambios grandes." },
@@ -137,8 +139,9 @@ const PEINAR = {
 // which drawing each text describes
 const pick = (t, reglas, def) => { for (const [k, re] of reglas) if (re.test(t)) return k; return def; };
 export function corteDe(t, mujer) {
+  // the name of the cut wins over a description ("crop texturizado… con volumen arriba" is a crop)
   return pick(t, [["rapado", /rapad|buzz|militar|al ras|a m[aá]quina/i], ["cortinas", /cortina|curtain|raya (en|al) medio|middle part/i], ["rizos", /rizo|chino|ondul|curly/i],
-    ["copete", /quiff|tup[eé]|pompadour|copete|volumen arriba|altura|hacia arriba/i], ["atras", /hacia atr[aá]s|slick|peinado atr/i], ["raya", /raya|side part|ivy|cl[aá]sico/i],
+    ["crop", /\bcrop\b|french crop/i], ["copete", /quiff|tup[eé]|pompadour|copete/i], ["copete", /volumen arriba|altura|hacia arriba/i], ["atras", /hacia atr[aá]s|slick|peinado atr/i], ["raya", /raya|side part|ivy|cl[aá]sico/i],
     ["bob", /bob|altura de la mand[ií]bula|a la mand[ií]bula/i], ["largo", /largo|melena|capas|hombro/i], ["crop", /crop|flequillo|textur/i]], mujer ? "largo" : "crop");
 }
 export const barbaDe = t => pick(t, [["limpio", /afeit|sin barba|rasurad/i], ["candado", /candado|goatee|perilla/i], ["sombra", /d[ií]as|incipiente|sombra|stubble|3 a 5 mm/i], ["completa", /completa|larga|full/i], ["bigote", /bigote/i], ["corta", /box|corta|recortad|pareja|mm/i]], "corta");
@@ -153,3 +156,30 @@ export const dibujoCejas = k => svg(CEJAS[k] || CEJAS.arco, "0 0 120 80", "ilu-a
 export const dibujoLentes = (k, tachado) => svg((LENTES[k] || LENTES.rectangular) + PUENTE + (tachado ? `<path class="ilu-x" d="M14 72L106 12"/>` : ""), "0 0 120 80", "ilu-ancho");
 export const nombreDe = k => NOMBRE[k] || "";
 export const peinarDe = k => PEINAR[k] || PEINAR.crop;
+
+// real photos of each style (Unsplash, free licence, linked from their image server)
+const FOTO = {
+  rapado: "1645857196258-0cfa436b38db",
+  crop: "1673118306669-ba0aa4189636",
+  copete: "1456327102063-fb5054efe647",
+  raya: "1692643365655-20c69b993785",
+  atras: "1584029307290-2acd5258bde4",
+  rizos: "1790270577185-4b7680364174",
+  cortinas: "1741352423933-43ce171ea6ed",
+  largo: "1678567535515-e23d231697a1",
+  bob: "1608347183661-cbc3ecf769ce",
+  sombra: "1545996124-0501ebae84d0",
+  corta: "1618049049816-43a00d5b0c3d",
+  completa: "1607346256330-dee7af15f7c5",
+  candado: "1563241838-1734b7a0aba4",
+  bigote: "1600364768707-1385e68a48f6",
+  limpio: "1600603406200-5b2a104684ac",
+  rectangular: "1752486268217-7c925730663b",
+  redondo: "1568602471122-7832951cc4c5",
+  aviador: "1578773729191-61366a60b850",
+  cuadrado: "1723607741190-53c0e24077bf",
+  browline: "1772009288423-96090d2998c7",
+  ovalado: "1552942361-b4aaa841ac5e",
+  gato: "1766228609859-4678b87ea373",
+};
+export const fotoDe = (k, w = 480) => FOTO[k] ? `https://images.unsplash.com/photo-${FOTO[k]}?w=${w}&h=${Math.round(w * 1.25)}&fit=crop&crop=faces&q=70&auto=format` : "";
