@@ -1650,8 +1650,8 @@
             el.classList.add("rl-cambia");
             setTimeout(() => {
               t.textContent = v.toFixed(dec);
-              el.classList.remove("rl-rojo", "rl-ambar", "rl-verde");
-              el.classList.add(v < 5 ? "rl-rojo" : v < 7 ? "rl-ambar" : "rl-verde");
+              el.classList.remove("rl-rojo", "rl-naranja", "rl-amarillo", "rl-verde");
+              el.classList.add(v < 4.6 ? "rl-rojo" : v < 5.8 ? "rl-naranja" : v < 7 ? "rl-amarillo" : "rl-verde");
               el.classList.remove("rl-cambia");
             }, 160);
           }, i * 90);

@@ -4096,3 +4096,7 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .vpg-sug button:hover{border-color:var(--ink-muted)}
 .vpg-in{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 48px);margin:0 24px 22px;font:inherit;font-size:15px;color:var(--ink-muted);background:#F2F4F6;border:0;border-radius:16px;padding:16px 20px;cursor:pointer;text-align:left}
 @media (max-width:560px){.vpg-chat{padding:18px 14px 6px}.vpg-sug{padding:6px 14px 14px}.vpg-in{width:calc(100% - 28px);margin:0 14px 16px}.vpg-yo{max-width:92%}.vpg-sim{flex-wrap:wrap}}
+#vp .mono.borroso.rl-rojo{color:#C8473B}
+#vp .mono.borroso.rl-naranja{color:#E8792B}
+#vp .mono.borroso.rl-amarillo{color:#E0A814}
+#vp .mono.borroso.rl-verde{color:#2E9A5B}
