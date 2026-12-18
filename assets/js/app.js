@@ -1005,7 +1005,8 @@
       b.disabled = false;
       track("onboarding_completo", {});
       if (real) return alPanel();
-      if (fotos.frente) $("#o2ResFoto").src = URL.createObjectURL(fotos.frente);
+      // the same face-centred preview they saw when uploading, not the whole photo
+      if (fotos.frente) { const vista = document.querySelector("#o2DropFrente > img"); $("#o2ResFoto").src = vista && vista.src ? vista.src : URL.createObjectURL(fotos.frente); }
       ir("cuenta");
     }
     const alPanel = () => { location.href = "/panel?id=" + encodeURIComponent(order.id); };

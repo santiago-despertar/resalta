@@ -3923,3 +3923,5 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 @media (max-width:760px){.p3-res .p2-h{align-items:flex-start}.p3-modo{width:100%}.p3-modo button{flex:1}}
 .p3-irplan{width:100%;justify-content:center;margin-top:10px}
 .msg.warn{background:#FBF1DF;color:#7A5212}
+/* account step: with no Back button, Continue spans the row like the Google button under it */
+#o2Cuenta .onb2-nav:has(#o2CAtras[hidden]) .btn-light{max-width:none;margin-left:0}
