@@ -383,7 +383,7 @@ export async function analizarPerfil(image, sexo) {
   for (let y = yFin - 1; y > yIni; y--) {
     if (a[y] === null) continue;
     if (a[y] > cima) { cima = a[y]; yCima = y; }
-    else if (a[y] < cima - 0.012 * H) break; // past the chin and into the dip above it
+    else if (a[y] < cima - 0.005 * H) break; // past the chin and into the dip above it
     ySube = y;
   }
   const yPog = yCima ?? max(ySube, yFin - 1);
