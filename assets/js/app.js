@@ -1643,9 +1643,11 @@
     function ruletaBorrosos() {
       if (ruleta || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const gira = () => {
+        // in the general score card the potential always beats today's score (and so its color is never worse)
+        const gen = $$("#vp .vp-gen .mono.borroso"), hoy = 3 + Math.random() * 4.8, pot = Math.min(9.8, hoy + 0.6 + Math.random() * Math.max(0.4, 9.6 - hoy - 0.6));
         $$("#vp .mono.borroso").forEach((el, i) => {
           const t = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (!t) return;
-          const dec = /\.\d\d/.test(t.textContent) ? 2 : 1, v = 3 + Math.random() * 6.8;
+          const g = gen.indexOf(el), dec = /\.\d\d/.test(t.textContent) ? 2 : 1, v = g === 0 ? hoy : g === 1 ? pot : 3 + Math.random() * 6.8;
           setTimeout(() => {
             el.classList.add("rl-cambia");
             setTimeout(() => {
