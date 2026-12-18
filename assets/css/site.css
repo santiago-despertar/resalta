@@ -3916,3 +3916,8 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
   #p2Tl{padding-left:0}
 }
 @media (max-width:760px){.p2-step .p2-step-t{padding-right:34px}}
+.p3-modo{display:inline-flex;padding:4px;border-radius:999px;background:var(--mist);gap:2px}
+.p3-modo button{border:0;background:transparent;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;font-weight:500;color:var(--ink-muted);cursor:pointer;transition:background .15s,color .15s}
+.p3-modo button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(20,25,30,.12)}
+.p3-modo-d{margin:-4px 0 12px}
+@media (max-width:760px){.p3-res .p2-h{align-items:flex-start}.p3-modo{width:100%}.p3-modo button{flex:1}}

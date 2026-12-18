@@ -80,15 +80,19 @@ const potencialDe = k => {
   const tope = (v, lim) => +Math.max(hoy, Math.min(9.6, hoy + Math.min(lim, v))).toFixed(1);
   return { meta: tope(suma(p => p.tipo === "basico" || p.tipo === "no_inv"), 0.8), max: tope(suma(() => true), 1.5) };
 };
-// with the plan as it is now: today plus what the actions in it take back, never past the maximum
+// "Sin cirugía" (habits, treatments, fillers and botox) or "Con cirugía" (everything): the plan shows one or the other
+const kModo = () => "rs_modo2_" + S.o.id;
+function modoPlan() { try { return localStorage.getItem(kModo()) === "con" ? "con" : "sin"; } catch (e) { return "sin"; } }
+const enModo = p => modoPlan() === "con" || p.tipo !== "cirugia";
+// with the plan as it is now: today plus what the actions in it take back, never past the maximum for the mode
 function conPlan(k) {
-  const hoy = S.P[k], max = potencialDe(k).max; if (hoy == null) return { hoy, plan: null, max };
-  const ps0 = pasos(), hayProc = ps0.some(p => p.proc);
+  const pd = potencialDe(k), hoy = S.P[k], max = modoPlan() === "con" ? pd.max : (pd.meta ?? pd.max); if (hoy == null) return { hoy, plan: null, max };
+  const ps0 = pasos().filter(enModo), hayProc = pasos().some(p => p.proc);
   const act = ps0.filter(p => !p.fuera && !(hayProc && !p.proc && !p.cat && p.tipo !== "basico"));
   // the share of everything that could be done (the report's steps and the whole library) that the plan covers,
   // applied to the distance between today and the maximum: adding an action always moves it, never past the maximum
   const val = p => k === "general" ? (p.sube || 0) : ((p.porPilar || {})[k] || 0);
-  const todo = [...ps0.filter(p => !(hayProc && !p.proc && !p.cat && p.tipo !== "basico")), ...catalogo().filter(c => !ps0.some(p => p.id === c.id))].reduce((t, p) => t + val(p), 0);
+  const todo = [...ps0.filter(p => !(hayProc && !p.proc && !p.cat && p.tipo !== "basico")), ...catalogo().filter(enModo).filter(c => !ps0.some(p => p.id === c.id))].reduce((t, p) => t + val(p), 0);
   const v = act.reduce((t, p) => t + val(p), 0);
   if (max == null || !todo) return { hoy, plan: hoy, max };
   // with diminishing returns: the first actions (the ones that take back the most) move it the most
@@ -440,20 +444,23 @@ function pintarPlan() {
   // plan advice that only talks about a procedure or a doctor ("decide after the beard…", "see a dermatologist if…")
   // is not an action: with the procedures themselves in the plan it goes in its own short list
   const hayProc = ps.some(p => p.proc), consejo = p => hayProc && !p.proc && !p.cat && p.tipo !== "basico";
-  const consejos = ps.filter(p => !p.fuera && consejo(p)), act = ps.filter(p => !p.fuera && !consejo(p));
+  const con = modoPlan() === "con";
+  const consejos = ps.filter(p => !p.fuera && consejo(p) && enModo(p)), act = ps.filter(p => !p.fuera && !consejo(p) && enModo(p));
   const cubre = (() => { const zs = new Set(act.flatMap(p => p.cat ? p.cat.z : zonasDe(`${p.titulo} ${p.texto}`))), iss = problemas(), tot = iss.reduce((t, q) => t + q.resta, 0) || 1; return Math.round(iss.filter(q => q.zs.some(z => zs.has(z))).reduce((t, q) => t + q.resta, 0) / tot * 100); })();
   const gratis = act.filter(p => { const c = catDe(p); return c && c.costo === 0; }).length;
   const listos = act.filter(p => H.has(p.id)).length;
   const X = t => `${Math.max(0, Math.min(10, t ?? 0)) * 10}%`;
   S._top = new Set(act.filter(p => p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 3).map(p => p.id));
   const resumen = `<section class="card p2-card p3-res">
-      <div class="p2-h"><h3><span aria-hidden="true">↗</span> Tu plan</h3><span class="hint">${act.length} ${act.length === 1 ? "acción" : "acciones"}</span></div>
+      <div class="p2-h"><h3><span aria-hidden="true">↗</span> Tu plan</h3>
+        <div class="p3-modo" role="tablist" aria-label="Tipo de plan"><button type="button" role="tab" aria-selected="${!con}" class="${con ? "" : "on"}" data-modo2="sin">Sin cirugía</button><button type="button" role="tab" aria-selected="${con}" class="${con ? "on" : ""}" data-modo2="con">Con cirugía</button></div></div>
+      <p class="hint p3-modo-d">${con ? "Todo lo que te puede ayudar, incluidas las cirugías." : "Hábitos, arreglo, tratamientos, rellenos y bótox. Nada de quirófano."}</p>
       ${tabs("plan", k, [["general", "General"], ...PIL])}
       <div class="p3-res-b">
         <div class="p2-hmp p3-hmp">
           <div><small>HOY</small><b class="p2-num md ${color(m.hoy)}">${f1(m.hoy)}</b><small class="hint">${esc(topTxt(m.hoy, k).split(" · ")[0])}</small></div><span class="p2-flecha" aria-hidden="true">→</span>
           <div><small>CON TU PLAN</small><b class="p2-num md verde">${f1(m.plan)}</b>${m.plan != null && m.hoy != null && m.plan > m.hoy ? `<span class="p2-delta">+${(m.plan - m.hoy).toFixed(1)}</span>` : ""}<small class="hint">${m.plan != null ? esc(topTxt(m.plan, k).split(" · ")[0]) : ""}</small></div>
-          <div class="p3-max"><small>⚡ MÁXIMO POSIBLE</small><b class="p2-num sm verde">${f1(m.max)}</b></div>
+          <div class="p3-max"><small>⚡ MÁXIMO ${con ? "POSIBLE" : "SIN CIRUGÍA"}</small><b class="p2-num sm verde">${f1(m.max)}</b></div>
         </div>
         <div class="p3-rango"><div class="p2-rango"><i class="hoy" style="left:${X(m.hoy)}"></i>${m.plan != null ? `<b style="left:${X(m.hoy)};width:calc(${X(Math.max(0, m.plan - (m.hoy ?? 0)))})"></b><i class="meta" style="left:${X(m.plan)}"></i>` : ""}${m.max != null ? `<i class="max" style="left:${X(m.max)}"></i>` : ""}</div><div class="p2-escala"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div></div>
       </div>
@@ -468,7 +475,7 @@ function pintarPlan() {
   const nota = (S.avisosFoto || []).length ? `<p class="hint p2-nota">📷 ${esc(S.avisosFoto[0])}</p>` : "";
   box.innerHTML = `${resumen}${lookHTML()}
     <section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Tu línea de tiempo</h2><p class="hint">Primero lo sencillo. Marca cada acción cuando la hagas; arrastra para cambiar el orden.</p></div><button type="button" class="btn btn-primary p2-btn-s" data-agregar="1">+ Agregar acciones</button></div>
-      ${nota}${act.length ? `<ol class="p2-tl" id="p2Tl">${grupos}</ol>` : `<p class="hint p2-nota">Tu plan está vacío. Usa Agregar acciones para armarlo.</p>`}
+      ${nota}${con && basico ? ventaInline("hard") : ""}${act.length ? `<ol class="p2-tl" id="p2Tl">${grupos}</ol>` : `<p class="hint p2-nota">Tu plan está vacío. Usa Agregar acciones para armarlo.</p>`}
       ${basico ? ventaInline("plan") : ""}</section>
     ${consejos.length ? `<section class="p3-sec"><div class="p3-sec-h"><div><h2 class="p2-t">Antes de decidir</h2><p class="hint">Lo que tu reporte aconseja antes de cualquier procedimiento.</p></div></div><div class="card p3-cons">${consejos.map(p => `<p><span aria-hidden="true">→</span>${esc(p.titulo)}</p>`).join("")}</div></section>` : ""}
     <p class="hint p2-nota">Los procedimientos los decide un médico certificado contigo. Esto es información general para que llegues mejor preparado a una consulta.</p>`;
@@ -651,6 +658,7 @@ document.addEventListener("click", async e => {
   const q = t.closest("[data-quitar]");
   if (q) { e.preventDefault(); const i = S._pasos.findIndex(x => x.id === q.dataset.quitar); if (i >= 0) { if (S._pasos[i].cat) S._pasos.splice(i, 1); else S._pasos[i].fuera = true; guardarOrden(); pintarPlan(); potencial(); } return; }
   if (t.closest("[data-agregar]")) { agregar(); return; }
+  const m2 = t.closest("[data-modo2]"); if (m2) { try { localStorage.setItem(kModo(), m2.dataset.modo2); } catch (er) {} pintarPlan(); return; }
   const na = t.closest("[data-nivel-ag]"); if (na) { agregar(na.dataset.nivelAg); return; }
   const su = t.closest("[data-sumar]"); if (su) { sumar(su.dataset.sumar); return; }
   const lk = t.closest("[data-look]"); if (lk) { verLook(lk.dataset.look); return; }
@@ -672,6 +680,7 @@ document.addEventListener("click", async e => {
 let nivelAg = "basico";
 function agregar(nv) {
   if (nv) nivelAg = nv;
+  if (!enModo({ tipo: nivelAg })) nivelAg = "basico";
   const basico = S.o.tier !== "hard", ps = pasos(), en = new Set(ps.filter(p => !p.fuera).map(p => p.id));
   // a library action the report already has as a step (its "Rinoplastia o rinoseptoplastia") is that step
   ps.forEach(p => { if (!p.cat) { const c = catDe(p); if (c) en.add(c.id); } });
@@ -680,7 +689,7 @@ function agregar(nv) {
   const cerrado = basico && (nivelAg === "min_inv" || nivelAg === "cirugia");
   const c = $("#p2Modal .p2-modal-c");
   c.innerHTML = `<div class="p2-h"><div><h3>Agregar acciones</h3><p class="hint">Elige qué sumar a tu plan. El número es lo que te subiría en tu cara.</p></div><button type="button" class="p2-x" data-cerrar-modal aria-label="Cerrar">×</button></div>
-    <div class="p2-chips p3-ag-t">${NIVELES.map(([k, n]) => `<button type="button" data-nivel-ag="${k}" class="${k === nivelAg ? "on" : ""}">${esc(n)} <small>${cuantos(k)}</small></button>`).join("")}</div>
+    <div class="p2-chips p3-ag-t">${NIVELES.filter(([k]) => enModo({ tipo: k })).map(([k, n]) => `<button type="button" data-nivel-ag="${k}" class="${k === nivelAg ? "on" : ""}">${esc(n)} <small>${cuantos(k)}</small></button>`).join("")}</div>
     <p class="hint p3-ag-d">${esc(NIVELES.find(q => q[0] === nivelAg)[2])}</p>
     ${cerrado ? ventaInline("hard") : xs.length ? `<div class="p3-ag">${xs.map(p => { const cc = catDe(p); return `<div class="p3-ag-r"><div><b>${esc(p.titulo)}</b><p class="hint">${esc(p.cat ? p.cat.que : p.texto || "")}</p><p class="p3-meta">${cc ? `<span>${COSTO[cc.costo]}</span>` : ""}${cc && cc.t ? `<span>◷ ${esc(cc.t)}</span>` : ""}${cc && cc.ef === "limitada" ? `<span class="p3-ev">Evidencia limitada</span>` : ""}</p></div><span class="p3-ag-g mono ${p.sube > 0.005 ? "verde" : ""}">${p.sube > 0.005 ? "+" + f2(p.sube) : "—"}</span><button type="button" class="btn btn-ghost p2-btn-s" data-sumar="${esc(p.id)}">+ Agregar</button></div>`; }).join("")}</div>` : `<p class="hint">Ya tienes todo lo de este nivel en tu plan.</p>`}`;
   $("#p2Modal").hidden = false;
