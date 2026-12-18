@@ -364,7 +364,7 @@ export async function analizarPerfil(image, sexo) {
     return best;
   };
   // the chin: the most forward point before the edge falls back to the neck
-  const yIni = Math.round(yPrn + 0.3 * H);
+  const yIni = Math.round(yPrn + 0.2 * H);
   let yFin = null, tope = -1e9;
   for (let y = yIni; y < mh; y++) {
     if (a[y] === null) continue; if (a[y] > tope) tope = a[y];
@@ -376,7 +376,11 @@ export async function analizarPerfil(image, sexo) {
     }
   }
   if (yFin === null) throw new Error("perfil_no_claro");
-  const yPog = max(yIni, yFin - 1);
+  // the chin's own bump: walk up from where the edge falls back while it keeps coming forward; with a receding chin
+  // the lower lip is further forward than the chin, so the plain maximum would land on the lip
+  let ySube = yFin - 1;
+  while (ySube - 1 > yIni && a[ySube - 1] !== null && a[ySube] !== null && a[ySube - 1] >= a[ySube] - 0.004 * H) ySube--;
+  const yPog = max(ySube, yFin - 1);
   const ySn = min(yPrn + 0.01 * H, yPrn + 0.14 * H);
   const yLs = ySn === null ? null : (max(ySn + 0.01 * H, Math.max(ySn + 0.01 * H + 2, Math.min(ySn + 0.13 * H, yPog - 0.12 * H))) ?? max(ySn + 1, ySn + 0.13 * H));
   // the dip between the lower lip and the chin, then the lower lip as the bump between the upper lip and that dip,
