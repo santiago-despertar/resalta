@@ -396,7 +396,7 @@ export async function analizarPerfil(image, sexo) {
   { const p0 = { x: xPog, y: yPog }, dx = (c.x - p0.x) * sx, dy = (c.y - p0.y) * sy, L = Math.hypot(dx, dy) || 1;
     let lejos = -1e9;
     sub.forEach(p => { if (d * (p0.x - p.x) < 0 || d * (p.x - c.x) < 0) return; // between the chin and the cervical point
-      const t = ((p.x - p0.x) * sx * dy - (p.y - p0.y) * sy * dx) / L * -d; // below the line
+      const t = ((p.x - p0.x) * sx * dy - (p.y - p0.y) * sy * dx) / L * d; // below the line
       if (t > lejos) { lejos = t; me = p; } }); }
   const toImg = (p) => ({ x: ox + p.x * sx + sx / 2, y: oy + p.y * sy + sy / 2 });
   const Me = toImg(me), C = toImg(c), Ne = prof > 0.02 * H * sy ? toImg(ne) : null;
