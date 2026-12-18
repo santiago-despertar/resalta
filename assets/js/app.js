@@ -1630,7 +1630,15 @@
     }
     // the Plan sales page, built from this person's analysis: their photo, what takes points away from them (front
     // names shown, profile ones locked), and their steps by level with the titles and gains blurred
+    // the walkthrough videos of the sales pages load and play only while they are on screen
+    let vidObs = null;
+    function videosVP() {
+      if (!("IntersectionObserver" in window)) return;
+      vidObs = vidObs || new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting) { if (!v.src && v.dataset.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.25 });
+      $$("#vp video[data-src]").forEach(v => vidObs.observe(v));
+    }
     function planVP() {
+      videosVP();
       const b2 = vpOrder && vpOrder.medidas && vpOrder.medidas.beta2; if (!b2) return;
       const todas = [...(b2.frente || []), ...(b2.perfil || [])].filter(m => m.valor != null && typeof m.puntaje === "number");
       const malas = todas.filter(m => m.puntaje < 7).sort((a, b) => a.puntaje - b.puntaje);

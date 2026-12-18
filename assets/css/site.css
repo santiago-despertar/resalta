@@ -4214,3 +4214,7 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .vplt-chip.sev{background:#F7E6E2;color:#9A3B2E}.vplt-chip.mod{background:#FBEBDD;color:#A65A1E}.vplt-chip.lev{background:#FBF4DC;color:#8A6A12}
 .vplt-lin .vt-mas{margin-top:16px}
 @media (max-width:560px){.vplt-in{padding:18px 16px}.vplt-lin{padding:20px 14px}.vplt-paso{padding:14px 12px;gap:10px}.vplt-paso .vt-cand{display:none}}
+.vpl-video{max-width:980px;margin:56px auto 0;text-align:center}
+.vpl-vt{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-muted);margin:0 0 16px;font-weight:500}
+.vpl-video .vpl-demo{max-width:none}
+.vpl-vid{display:block;width:100%;height:auto;aspect-ratio:1080/674;background:#fff}
