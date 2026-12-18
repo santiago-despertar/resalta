@@ -377,7 +377,7 @@ export async function analizarPerfil(image, sexo) {
   const yLi = fuera(yLs, yB0, 1) ?? (yLs === null || yB0 === null ? null : max(yLs + 1, yB0 - 1));
   const ySto = fuera(yLs, yLi, -1) ?? yLi;
   const yB = fuera(yLi, yPog, -1) ?? yB0;
-  if ([ySn, yLs, yLi, yB, yPog].some(v => v === null)) throw new Error("perfil_no_claro");
+  if ([ySn, yLs, yLi, yB, yPog].some(v => v === null)) throw new Error("perfil_no_claro " + JSON.stringify({ ySn, yLs, yLi, yB, yPog, yPrn, H, yIni, yFin, yB0, mh }));
 
   // contour under the chin: bottom of the person in every column, walking from the chin back to the neck
   const xPog = frente[yPog];
