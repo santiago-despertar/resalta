@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 300">
+<defs><linearGradient id="ti" x1="0" x2="1"><stop offset="0" stop-color="#2c2c2e"/><stop offset=".25" stop-color="#6e6e73"/><stop offset=".55" stop-color="#9a9aa0"/><stop offset=".8" stop-color="#5a5a5f"/><stop offset="1" stop-color="#2a2a2c"/></linearGradient>
+<linearGradient id="tiv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>
+<path d="M50 1.5 H62 Q71 1.5 71 22 V278 Q71 298.5 62 298.5 H50 Z" fill="url(#ti)"/>
+<path d="M50 1.5 H62 Q71 1.5 71 22 V278 Q71 298.5 62 298.5 H50 Z" fill="url(#tiv)"/>
+<rect x="69.6" y="92" width="1.6" height="34" rx=".8" fill="#4a4a4e"/>
+<line x1="56" y1="12" x2="56" y2="288" stroke="#000" stroke-opacity=".35" stroke-width=".8"/>
+<g transform="scale(0.374 1)">
+<defs>
+<linearGradient id="rail" x1="0" x2="1"><stop offset="0" stop-color="#3a3a3c"/><stop offset=".06" stop-color="#8e8e92"/><stop offset=".12" stop-color="#4b4b4f"/><stop offset=".88" stop-color="#4b4b4f"/><stop offset=".94" stop-color="#8e8e92"/><stop offset="1" stop-color="#3a3a3c"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b3b3f"/><stop offset=".5" stop-color="#2a2a2d"/><stop offset="1" stop-color="#1f1f22"/></linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".4" stop-color="#fff" stop-opacity=".02"/><stop offset=".41" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="plat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#47474b"/><stop offset="1" stop-color="#2f2f33"/></linearGradient>
+<radialGradient id="ringg" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#7d7d82"/><stop offset=".5" stop-color="#3c3c40"/><stop offset="1" stop-color="#18181a"/></radialGradient>
+<radialGradient id="lensg" cx=".42" cy=".38" r=".75"><stop offset="0" stop-color="#2b3550"/><stop offset=".35" stop-color="#121624"/><stop offset=".8" stop-color="#050608"/><stop offset="1" stop-color="#000"/></radialGradient>
+<radialGradient id="coat" cx=".62" cy=".68" r=".5"><stop offset="0" stop-color="#6a4bd6" stop-opacity=".32"/><stop offset="1" stop-color="#6a4bd6" stop-opacity="0"/></radialGradient>
+<radialGradient id="flash" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff8e6"/><stop offset=".6" stop-color="#e9dcc0"/><stop offset="1" stop-color="#b9ad95"/></radialGradient>
+<g id="L">
+<circle r="13.2" fill="url(#ringg)"/><circle r="12" fill="#0d0d0f"/><circle r="10.2" fill="#1a1a1d" stroke="#2c2c30" stroke-width=".6"/><circle r="7.6" fill="url(#lensg)"/><circle r="7.6" fill="url(#coat)"/><circle r="2.6" fill="#020203"/><ellipse cx="-2.9" cy="-3.2" rx="2.2" ry="1.2" fill="#fff" opacity=".55" transform="rotate(-38 -2.9 -3.2)"/><circle cx="2.8" cy="3.4" r=".9" fill="#fff" opacity=".25"/>
+</g></defs>
+<rect x="0" y="0" width="147" height="300" rx="23" fill="url(#rail)"/>
+<rect x="2.4" y="2.4" width="142.2" height="295.2" rx="21" fill="url(#glass)"/>
+<rect x="2.4" y="2.4" width="142.2" height="295.2" rx="21" fill="url(#sheen)"/>
+<rect x="-1" y="58" width="2" height="10" rx="1" fill="#55555a"/><rect x="-1" y="78" width="2" height="20" rx="1" fill="#55555a"/><rect x="-1" y="103" width="2" height="20" rx="1" fill="#55555a"/><rect x="146" y="86" width="2" height="32" rx="1" fill="#55555a"/>
+<rect x="9" y="9" width="66" height="70" rx="17" fill="url(#plat)"/>
+<rect x="9.5" y="9.5" width="65" height="69" rx="16.5" fill="none" stroke="#fff" stroke-opacity=".10"/>
+
+<use href="#L" x="27" y="27"/><use href="#L" x="27" y="61"/><use href="#L" x="57" y="44"/>
+<circle cx="59" cy="20.5" r="4.6" fill="#1a1a1c"/><circle cx="59" cy="20.5" r="3.6" fill="url(#flash)"/>
+<circle cx="59" cy="67" r="4.2" fill="#0a0a0b" stroke="#3a3a3e" stroke-width=".6"/><circle cx="59" cy="67" r="2.2" fill="#151517"/>
+<circle cx="45.5" cy="35" r=".9" fill="#121214"/>
+</g>
+</svg>

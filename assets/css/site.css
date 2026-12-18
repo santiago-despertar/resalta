@@ -4431,3 +4431,20 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 .rg-mas{border-top:1px solid var(--line);padding-top:14px;margin-top:8px}
 @media (max-width:640px){.rg{border-radius:20px;min-height:80vh}.rg-historia,.rg .chat-log,.rg-vacio,.rg-mas,.rg .chat-sug{padding-left:14px;padding-right:14px}.rg .chat-sug{grid-template-columns:1fr}.rg .chat-form{margin-left:10px;margin-right:10px}.rg-vacio h3{font-size:30px}.rg-ctx{display:none}.rg .chat-m.re{padding-left:0;padding-top:38px}.rg .chat-m.re::before{top:0}}
 .vplt-in .vpl-nums{grid-template-columns:repeat(2,1fr);max-width:560px}
+.o2-sim-dia .zoom{text-anchor:end}
+.o2-guia-l{background:rgba(22,28,34,.82);border-color:rgba(255,255,255,.14)}
+/* iOS camera zoom control: unselected shows the number, selected shows it in yellow with × */
+.o2-cam-zoom .z,.o2-cam-zoom .uno,.o2-cam-zoom .dos{position:relative;width:38px;height:38px;font-size:12.5px;color:#fff;animation:none;background:rgba(28,28,30,.55)}
+.o2-cam-zoom .z b{position:absolute;inset:0;display:grid;place-items:center;font:600 12.5px/1 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.o2-cam-zoom .z .s{color:#FFD60A;font-size:13.5px;opacity:0}
+.o2-cam-zoom .uno{animation:o2Zsel 9s 3s infinite both}
+.o2-cam-zoom .uno .n{animation:o2Zn 9s 3s infinite both}
+.o2-cam-zoom .uno .s{animation:o2Zs 9s 3s infinite both}
+.o2-cam-zoom .dos{animation:o2Zsel2 9s 3s infinite both}
+.o2-cam-zoom .dos .n{animation:o2Zs 9s 3s infinite both}
+.o2-cam-zoom .dos .s{animation:o2Zn 9s 3s infinite both}
+@keyframes o2Zsel{0%,10%{transform:scale(1.16)}13%,33%{transform:scale(1)}36%,100%{transform:scale(1.16)}}
+@keyframes o2Zsel2{0%,10%{transform:scale(1)}13%,33%{transform:scale(1.16)}36%,100%{transform:scale(1)}}
+@keyframes o2Zs{0%,10%{opacity:1}12%,34%{opacity:0}36%,100%{opacity:1}}
+@keyframes o2Zn{0%,10%{opacity:0}12%,34%{opacity:1}36%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.o2-cam-zoom .uno,.o2-cam-zoom .dos,.o2-cam-zoom .z b{animation:none}.o2-cam-zoom .uno{transform:scale(1.16)}.o2-cam-zoom .uno .s{opacity:1}.o2-cam-zoom .uno .n{opacity:0}}
