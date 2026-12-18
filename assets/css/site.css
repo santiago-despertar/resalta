@@ -3948,3 +3948,11 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .p2-vp-lock h3{margin:2px 0 6px;font-size:20px;font-weight:500}
 .p2-vp-lock .hint{margin:0;max-width:560px}
 .p2-vlock .p2-num{font-size:15px}
+/* free preview spacing: the closing card breathes, and one clean gap under the greeting */
+.vp-cta{padding:30px 32px;margin-top:14px}
+.vp-cta .label{margin:0}
+.vp-cta h3{margin:10px 0 8px}
+.vp-cta .hint{margin:0 0 22px;max-width:620px}
+.con-previa .vp{margin-top:0}
+.con-previa #vpRes .vp-h,.con-previa #p2AnVP .p2-t{margin-top:6px}
+@media (max-width:640px){.vp-cta{padding:22px 20px}.vp-cta h3{font-size:22px}.vp-cta .btn{width:100%;justify-content:center}}
