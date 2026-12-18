@@ -519,12 +519,16 @@ function pintarZonas() {
 // the movements of the chosen treatments, together (a double jaw's 4 movements side by side)
 function pintarTratCtl() {
   const box = $("#smTratCtl"); if (!box) return;
-  const ids = new Set(); [...activos].forEach(i => Object.keys(TRAT[i][3]).forEach(k => ids.add(k)));
-  // every movement of the treatment shows (a double jaw is four movements); one that only shows from the side says so
-  // when there is no profile photo loaded, instead of disappearing
-  const ms = MOV.filter(m => ids.has(m.id));
-  box.hidden = !ms.length;
-  box.innerHTML = ms.length ? `<p class="sm-tc-h">${activos.size === 1 ? "Movimientos de " + esc(TRAT[[...activos][0]][0]) : "Movimientos de tus tratamientos"}</p>${ms.map(m => (m.f && V.frente) || (m.p && V.perfil) ? control(m) : `<div class="sm-c sm-c-perfil"><span class="sm-c-t"><span>${esc(m.n)}</span><em class="mono">de perfil</em></span><small class="hint">Este movimiento se ve de lado. ${V.perfil ? "" : "Carga tu foto de perfil para verlo y moverlo."}</small></div>`).join("")}` : "";
+  // one block per treatment, with its name and a button to remove it; a movement two treatments share shows once,
+  // under the first one. A movement that only shows from the side says so when there is no profile photo.
+  const vistos = new Set(), ids = [...activos].sort((a, b) => a - b);
+  const fila = m => (m.f && V.frente) || (m.p && V.perfil) ? control(m) : `<div class="sm-c sm-c-perfil"><span class="sm-c-t"><span>${esc(m.n)}</span><em class="mono">de perfil</em></span><small class="hint">Este movimiento se ve de lado. ${V.perfil ? "" : "Carga tu foto de perfil para verlo y moverlo."}</small></div>`;
+  const bloques = ids.map(i => {
+    const ms = MOV.filter(m => TRAT[i][3][m.id] !== undefined && !vistos.has(m.id)); ms.forEach(m => vistos.add(m.id));
+    return `<div class="sm-tb"><div class="sm-tb-h"><b>${esc(TRAT[i][0])}</b><span class="sm-t-k ${TRAT[i][1]}">${TRAT[i][1] === "cir" ? "Cirugía" : "Sin cirugía"}</span><button type="button" class="sm-tb-x" data-t="${i}" aria-label="Quitar ${esc(TRAT[i][0])}">Quitar</button></div>${ms.length ? ms.map(fila).join("") : `<p class="hint sm-tb-v">Se aplica como retoque sobre tu foto.</p>`}</div>`;
+  });
+  box.hidden = !ids.length;
+  box.innerHTML = ids.length ? `<p class="sm-tc-h">${ids.length === 1 ? "Tu tratamiento" : `Tus ${ids.length} tratamientos`}</p>${bloques.join("")}` : "";
 }
 function pintarExtras() {
   const box = $("#smExtras"); if (!box) return;
