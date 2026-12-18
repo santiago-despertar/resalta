@@ -600,7 +600,7 @@ async function completarArmonia() {
     const sexo = (S.o.answers || {}).sexo || "hombre";
     const carga = async k => { const { data } = await S.sb.storage.from("fotos").createSignedUrl(`${S.user.id}/${S.o.id}/${k}.jpg`, 600); if (!data) throw new Error("sin_foto"); return new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = data.signedUrl; }); };
     const pfk = (S.o.medidas.perfil && S.o.medidas.perfil.foto) || "perfil_izq";
-    const [{ analizar }, { analizarPerfil, extrasFrente }, imgF] = await Promise.all([import("/assets/js/medidas.js?v=23"), import("/assets/js/perfil.js?v=26"), carga("frente")]);
+    const [{ analizar }, { analizarPerfil, extrasFrente }, imgF] = await Promise.all([import("/assets/js/medidas.js?v=24"), import("/assets/js/perfil.js?v=26"), carga("frente")]);
     const fr = await analizar(imgF, sexo);
     const ex = await extrasFrente(imgF, fr.puntos).catch(() => ({}));
     const f = A.medirFrente(fr.puntos, sexo, ex);
@@ -672,7 +672,7 @@ document.addEventListener("click", async e => {
   const ir = t.closest("[data-ir]");
   if (ir && t.closest("#p2Res,#p2An,#p2Plan")) {
     // "Verlo en mi cara" opens the simulator with that treatment already applied
-    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=46").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
+    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=47").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
     S.irA(ir.dataset.ir); return;
   }
 });

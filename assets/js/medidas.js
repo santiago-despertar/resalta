@@ -461,7 +461,8 @@ function calidad(L, w, h) {
   const nose = L[1], zyL = L[234], zyR = L[454];
   const yaw = Math.abs((nose.x - zyL.x) - (zyR.x - nose.x)) / (zyR.x - zyL.x);
   if (yaw > 0.12) avisos.push("La cara está girada hacia un lado. Mira de frente a la cámara.");
-  if ((zyR.x - zyL.x) / w < 0.25) avisos.push("La cara se ve pequeña en la foto. Acércate un poco más.");
+  // the face is measured on a close crop, so what matters is how many pixels it has, not how much of the photo it fills
+  if (zyR.x - zyL.x < 200) avisos.push("Tu cara tiene poca resolución en la foto. Acércate un poco o usa la cámara principal.");
   // expression: the measures assume a relaxed face (closed mouth, open eyes, no smile)
   const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), bocaW = d2(L[61], L[291]) || 1;
   if (d2(L[13], L[14]) / bocaW > 0.12) avisos.push("Tienes la boca abierta. Ciérrala sin apretar para que labios y mentón se midan bien.");
