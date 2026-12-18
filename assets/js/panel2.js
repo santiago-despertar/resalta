@@ -62,6 +62,7 @@ function itemsPorPilar(r, b2) {
   return out;
 }
 
+const lugarDe = (v, k) => { const q = v == null ? null : A.percentil(v, k === "general" ? "general" : k); return q ? (q.top <= 50 ? `Top ${q.top}%` : `Abajo ${100 - q.top}%`) : ""; };
 const pct = (v, k) => v == null ? null : A.percentil(v, k === "general" ? "general" : k);
 const topTxt = (v, k) => { const p = pct(v, k); if (!p) return ""; return `Top ${p.top}%${p.uno_de ? ` · 1 de ${p.uno_de}` : ""}`; };
 const topHTML = (v, k) => { const p = pct(v, k); if (!p) return ""; return `Top ${p.top}%${p.uno_de ? `<span class="p2-unode"> · 1 de ${p.uno_de}</span>` : ""}`; };
@@ -132,7 +133,7 @@ function curvaSVG(k, marcas, banda) {
   const W = innerWidth < 700 ? 380 : 640, H = innerWidth < 700 ? 190 : 200, B = H - 34, x = t => 14 + t / 10 * (W - 28), g = t => Math.exp(-(((t - m) / s) ** 2) / 2);
   let d = ""; for (let t = 0; t <= 10.001; t += 0.05) d += (t ? "L" : "M") + x(t).toFixed(1) + "," + (B - g(t) * 118).toFixed(1);
   const ejes = [...Array(11).keys()].filter(t => W > 400 || t % 2 === 0).map(t => `<text x="${x(t)}" y="${B + 16}" text-anchor="middle">${t}</text>`).join("") + `<text x="${x(5)}" y="${B + 30}" text-anchor="middle" class="t2">PUNTAJE</text>`;
-  const bd = banda && banda[0] != null && banda[1] != null && banda[1] > banda[0] ? `<rect x="${x(banda[0])}" y="20" width="${x(banda[1]) - x(banda[0])}" height="${B - 20}" class="band"/>` : "";
+  const bd = banda && banda[0] != null && banda[1] != null && banda[1] > banda[0] ? `<rect x="${x(banda[0])}" y="20" width="${x(banda[1]) - x(banda[0])}" height="${B - 20}" class="band"/>${x(banda[1]) - x(banda[0]) > 16 ? `<text x="${(x(banda[0]) + x(banda[1])) / 2}" y="${B - 6}" transform="rotate(-90 ${(x(banda[0]) + x(banda[1])) / 2} ${B - 6})" class="bt">RANGO DE MEJORA</text>` : ""}` : "";
   const mk = marcas.filter(q => q.v != null).map((q, i) => {
     const X = x(Math.max(0, Math.min(10, q.v))), y = 14 + i * 22, w = q.t.length * 6.4 + 18, lx = Math.min(W - w - 2, Math.max(2, X - w / 2));
     return `<line x1="${X}" x2="${X}" y1="${y + 18}" y2="${B}" class="${q.c}"/><rect x="${lx}" y="${y}" width="${w}" height="18" rx="9" class="lab ${q.c}"/><text x="${lx + w / 2}" y="${y + 12.5}" text-anchor="middle" class="lt">${esc(q.t)}</text>`;
@@ -295,7 +296,7 @@ function mejorar() {
 
 function potencial() {
   const k = S.pil.pot, hoy = S.P[k], meta = potencialDe(k).max;
-  const act = pasos().filter(p => !p.fuera);
+  const act = enPlan(pasos());
   const top = act.filter(p => p.sube > 0).sort((a, b) => b.sube - a.sube).slice(0, 3);
   const lista = top.length ? top : act.slice(0, 3);
   const X = t => `${Math.max(0, Math.min(10, t)) * 10}%`;
@@ -305,8 +306,7 @@ function potencial() {
       <div><small>HOY</small><b class="p2-num md ${color(hoy)}">${f1(hoy)}</b></div><span class="p2-flecha" aria-hidden="true">→</span>
       <div><small>⚡ TU POTENCIAL</small><b class="p2-num md verde">${f1(meta)}</b>${meta != null && hoy != null && meta > hoy ? `<span class="p2-delta">+${(meta - hoy).toFixed(1)}</span>` : ""}<small class="hint">Lo máximo que podrías alcanzar</small></div>
     </div>
-    <div class="p2-rango"><i class="hoy" style="left:${X(hoy ?? 0)}"></i>${meta != null ? `<b style="left:${X(Math.min(hoy ?? 0, meta))};width:calc(${X(Math.abs(meta - (hoy ?? 0)))})"></b><i class="meta" style="left:${X(meta)}"></i>` : ""}</div>
-    <div class="p2-escala"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div>
+    <div class="p2-potg">${curvaSVG(k, [{ v: meta, t: `POTENCIAL · ${f2(meta)} · ${lugarDe(meta, k)}`, c: "pot" }, { v: hoy, t: `${k === "general" ? "HOY" : PIL.find(x => x[0] === k)[1].toUpperCase()} · ${f2(hoy)} · ${lugarDe(hoy, k)}`, c: "tu" }], [hoy, meta])}</div>
     <p class="label p2-sub">Lo que más te sube</p>
     <div class="p2-pasos">${lista.map((p, i) => `<div class="p2-paso"><span class="p2-n">${i + 1}</span><div><b>${esc(p.titulo)}</b><small>${esc(NIVEL_N[p.tipo])}</small></div><span class="verde mono">${p.sube > 0 ? "+" + f2(p.sube) : ""}</span></div>`).join("")}</div>
     <button type="button" class="btn btn-primary p3-irplan" data-ir="plan">Ir a mi plan →</button>

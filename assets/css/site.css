@@ -4363,3 +4363,7 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 @media (max-width:620px){.p5d-cajas{grid-template-columns:1fr 1fr}.p5d-t h3{font-size:23px}.p5d-b .btn{flex:1 1 100%}.p5d-q{margin:0 auto}}
 .p2-modal-c:has(.p5d){max-width:720px;width:100%}
 .sm-c-perfil{opacity:.75;padding:10px 0}.sm-c-perfil .hint{display:block;margin-top:4px;font-size:12.5px}
+.p2-potg{margin:10px 0 6px}
+.p2-potg .p2-curva{width:100%;height:auto}
+.p2-curva .bt{font:600 9px var(--font-sans);letter-spacing:.14em;fill:var(--ok);opacity:.55;dominant-baseline:middle}
+.p2-curva .band{opacity:.14}
