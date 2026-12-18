@@ -158,9 +158,8 @@ function pintarResumen() {
     <section class="card p2-card" id="p2Gen"></section>
     <section class="card p2-card" id="p2Fort"></section>
     <section class="card p2-card" id="p2Mej"></section>
-    <section class="card p2-card" id="p2Pot"></section>
-    <section class="card p2-card p2-tarjeta" id="p2Tar"></section>`;
-  general(); fortalezas(); mejorar(); potencial(); tarjeta();
+    <section class="card p2-card" id="p2Pot"></section>`;
+  general(); fortalezas(); mejorar(); potencial();
 }
 
 function general() {

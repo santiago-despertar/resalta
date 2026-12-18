@@ -4374,3 +4374,12 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 .p5-tl-h h2{margin:0}
 .p5-tl-h .hint{margin:8px 0 0}
 .p5-modo{margin:20px 0 18px}
+/* simulator: controls on the left, photos on the right (desktop); the movements of the chosen treatment on top */
+@media (min-width:981px){
+  .sm{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+  .sm-ctl{order:-1}
+}
+.sm-sec-mov{display:none}
+.sm-sec-mov:has(> :not([hidden])){display:block;border:1.5px solid var(--ink);box-shadow:0 14px 30px -24px rgba(22,25,29,.35)}
+.sm-sec-mov .sm-tc{margin:0}
+.sm-sec-mov .sm-nota{margin:10px 0 0}
