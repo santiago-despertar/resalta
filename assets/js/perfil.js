@@ -347,8 +347,11 @@ export async function analizarPerfil(image, sexo) {
   if (yPrn === null) throw new Error("perfil_no_claro");
   const ySn = min(yPrn + 0.01 * H, yPrn + 0.14 * H);
   const yLs = max(ySn + 0.01 * H, ySn + 0.13 * H);
-  const yLi = max(yLs + 0.04 * H, yLs + 0.17 * H);
-  const ySto = min(yLs, yLi);
+  // the mouth line first (the dip right under the upper lip), then the lower lip as the bump after it: searching
+  // the lower lip in a fixed window picked the bottom of the upper lip when the lower lip sits further back
+  const ySto0 = yLs === null ? null : min(yLs + 1, yLs + 0.1 * H);
+  const yLi = ySto0 === null ? null : max(ySto0 + 1, ySto0 + 0.1 * H);
+  const ySto = yLi === null ? ySto0 : min(yLs + 1, yLi);
   const yB = min(yLi + 0.01 * H, yLi + 0.14 * H);
   const yPog = max(yB + 0.01 * H, yB + 0.16 * H);
   if ([ySn, yLs, yLi, yB, yPog].some(v => v === null)) throw new Error("perfil_no_claro");
