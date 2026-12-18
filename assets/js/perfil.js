@@ -380,7 +380,8 @@ export async function analizarPerfil(image, sexo) {
   if (yFin === null) throw new Error("perfil_no_claro");
   // the face must not touch the edge of the photo: a nose or chin cut by the frame gives a straight false edge
   { const borde = d > 0 ? mw - 1 : 0, tocaFoto = d > 0 ? cx0 + cw >= W - 1 : cx0 <= 0;
-    let n = 0; for (let y = Math.max(0, Math.round(yPrn - 0.1 * H)); y <= yFin; y++) if (frente[y] === borde) n++;
+    const cerca = Math.max(2, Math.round(mw * 0.006));
+    let n = 0; for (let y = Math.max(0, Math.round(yPrn - 0.1 * H)); y <= yFin; y++) if (frente[y] !== null && Math.abs(frente[y] - borde) <= cerca) n++;
     if (tocaFoto && n > 3) throw new Error("perfil_cortado"); }
   // provisional chin, only to find the contour under it: the most forward row just before the edge falls back
   const yC0 = max(Math.max(yIni, yFin - Math.round(0.08 * H)), yFin - 1);
