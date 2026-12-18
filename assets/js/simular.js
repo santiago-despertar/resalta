@@ -485,7 +485,7 @@ function aplicarTratamientos() {
     for (const f of [0.6, 0.45, 0.3, 0.2]) { const g = gananciaDe(prueba(f)); if (g > mejorG + 0.005) { mejorG = g; mejorF = f; } }
     Object.assign(mov, prueba(mejorF));
     const quien = ids.length === 1 ? nombres[0].toLowerCase() : "esta combinación";
-    nota.textContent = mejorG <= -0.05
+    nota.textContent = mejorG >= 0.05 ? `Calculado para tu cara: ${nombres.join(", ")}. Ajusta los milímetros abajo.` : mejorG <= -0.05
       ? `En tu cara, ${quien} bajaría tu armonía: esa zona ya está en su rango ideal. Así se vería con poco; ajusta los milímetros abajo.`
       : `En tu cara, ${quien} casi no cambia tu armonía, pero así se vería. Ajusta los milímetros abajo.`;
   } else {
