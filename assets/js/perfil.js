@@ -358,7 +358,15 @@ export async function analizarPerfil(image, sexo) {
   // the chin: the most forward point before the edge falls back to the neck
   const yIni = Math.round(yPrn + 0.3 * H);
   let yFin = null, tope = -1e9;
-  for (let y = yIni; y < mh; y++) { if (a[y] === null) continue; if (a[y] > tope) tope = a[y]; if (a[y] < tope - 0.06 * H) { yFin = y; break; } }
+  for (let y = yIni; y < mh; y++) {
+    if (a[y] === null) continue; if (a[y] > tope) tope = a[y];
+    if (a[y] < tope - 0.06 * H) {
+      // a dip that comes back (between the lower lip and the chin) is not the end of the chin
+      let vuelve = false;
+      for (let j = y + 1; j < Math.min(mh, y + 0.1 * H); j++) if (a[j] !== null && a[j] > tope - 0.03 * H) { vuelve = true; break; }
+      if (!vuelve) { yFin = y; break; }
+    }
+  }
   if (yFin === null) throw new Error("perfil_no_claro");
   const yPog = max(yIni, yFin - 1);
   const ySn = min(yPrn + 0.01 * H, yPrn + 0.14 * H);
