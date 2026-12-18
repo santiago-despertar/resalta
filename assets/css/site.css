@@ -4188,3 +4188,6 @@ html:not(.con-reporte) .app-tabs{visibility:hidden}
 .vpl-pr-l li{display:flex;gap:12px;align-items:center;padding:8px 0}
 .vpl-pr-l li::before{content:"✓";flex:none;width:22px;height:22px;border-radius:50%;background:var(--azul-deep);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600}
 @media (max-width:760px){.vpl-precio{grid-template-columns:1fr;gap:24px;padding:28px 22px}.vpl-pr-n{font-size:52px}.vpl-pr-b .btn{flex:1 1 100%}}
+.vpl-pr-n{color:var(--ink)}
+.vpl-pr-b{flex-wrap:nowrap}.vpl-pr-b .btn{padding:0 22px;white-space:nowrap}
+@media (max-width:980px){.vpl-pr-b{flex-wrap:wrap}}
