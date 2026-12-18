@@ -477,20 +477,21 @@ function aplicarTratamientos() {
     nota.textContent = `${nombres.join(", ")} se nota de perfil, y no pudimos leer tu foto de perfil. Con una foto de perfil nueva lo verías aquí.`;
   } else if (!Object.keys(util).length) {
     nota.textContent = `${nombres.join(", ")}: lo aplicamos como retoque sobre tu foto. No cambia las proporciones, así que tu armonía no se mueve.`;
-  } else if (o.gana < 0.05) {
-    // it would not raise the score on this face, but they still want to see it: the smallest amount that still shows,
-    // and say plainly when it would lower the score (an area already in range gets worse if you move it)
-    const prueba = f => Object.fromEntries(Object.entries(util).map(([k, [lo, hi]]) => [k, Math.round((Math.abs(hi) >= Math.abs(lo) ? hi : lo) * f * 2) / 2]));
-    let mejorF = 0.6, mejorG = -Infinity;
-    for (const f of [0.6, 0.45, 0.3, 0.2]) { const g = gananciaDe(prueba(f)); if (g > mejorG + 0.005) { mejorG = g; mejorF = f; } }
-    Object.assign(mov, prueba(mejorF));
-    const quien = ids.length === 1 ? nombres[0].toLowerCase() : "esta combinación";
-    nota.textContent = mejorG >= 0.05 ? `Calculado para tu cara: ${nombres.join(", ")}. Ajusta los milímetros abajo.` : mejorG <= -0.05
-      ? `En tu cara, ${quien} bajaría tu armonía: esa zona ya está en su rango ideal. Así se vería con poco; ajusta los milímetros abajo.`
-      : `En tu cara, ${quien} casi no cambia tu armonía, pero así se vería. Ajusta los milímetros abajo.`;
   } else {
-    Object.assign(mov, o.v);
-    nota.textContent = ids.length === 1 ? `Calculado para tu cara: ${nombres[0]}. Ajusta los milímetros de cada avance abajo, o suma otro tratamiento.` : `Combinando ${nombres.join(", ")}. Toca uno para quitarlo.`;
+    // A treatment has to be seen: a change of half a millimetre is invisible and reads as "it doesn't work".
+    // Every movement it uses goes to at least a visible amount (35% of its range); when the best amount for the score
+    // is bigger, that one. If on this face it does not raise the score, say it plainly with the number.
+    const lado = (k, x) => { const [lo, hi] = util[k]; return x !== 0 ? Math.sign(x) : (Math.abs(hi) >= Math.abs(lo) ? 1 : -1); };
+    const minimo = k => { const [lo, hi] = util[k]; return 0.35 * Math.max(Math.abs(lo), Math.abs(hi)); };
+    const r5 = x => Math.round(x * 2) / 2;
+    const base = o.gana >= 0.05 ? o.v : {};
+    const usa = o.gana >= 0.05 ? Object.keys(util).filter(k => base[k]) : Object.keys(util);
+    const v = {}; usa.forEach(k => { const x = base[k] || 0; v[k] = r5(lado(k, x) * Math.max(Math.abs(x), minimo(k))); });
+    Object.assign(mov, v);
+    const g = gananciaDe(v), quien = ids.length === 1 ? nombres[0] : "Esta combinación", quienMin = ids.length === 1 ? nombres[0].toLowerCase() : "esta combinación";
+    nota.textContent = g >= 0.05 ? (ids.length === 1 ? `Calculado para tu cara: ${quien}. Ajusta los milímetros de cada movimiento abajo, o suma otro tratamiento.` : `Combinando ${nombres.join(", ")}. Toca uno para quitarlo.`)
+      : g <= -0.05 ? `Así se vería ${quienMin}. En tu cara bajaría tu armonía (${(g).toFixed(1).replace("-", "−")}) porque esa zona ya está en su rango ideal. Ajusta los milímetros abajo.`
+      : `Así se vería ${quienMin}. En tu cara casi no cambia tu armonía. Ajusta los milímetros abajo.`;
   }
   nota.hidden = false;
   // open the zone of the newest treatment so its movements (for example the 4 of a double jaw) are in view
