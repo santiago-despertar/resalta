@@ -436,8 +436,12 @@ function aplicarPerfil(p) {
 async function medirPerfilOtraVez() {
   const yo = S; S.pfEstado = "midiendo"; pintarAnalisis();
   try {
-    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=26"), cargarImg("perfil")]);
+    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=27"), cargarImg("perfil")]);
     const p = await analizarPerfil(img, S.b2.sexo || (S.o.answers || {}).sexo || "hombre");
+    if (yo !== S) return;
+    // the saved box came from an older, wrong reading of this photo: keep the good one (once)
+    const v = (S.o.medidas.perfil || {}).caja;
+    if (!v || Math.abs(v.x0 - p.caja.x0) + Math.abs(v.y1 - p.caja.y1) > 4) await S.guardarPerfil(p, (S.o.medidas.perfil || {}).foto).catch(() => {});
     if (yo === S) aplicarPerfil(p);
   } catch (e) { if (yo === S) { S.pfEstado = motivoPerfil(e); pintarAnalisis(); } }
 }
@@ -451,7 +455,7 @@ async function subirPerfil(file) {
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
     blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
     img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); });
-    const { analizarPerfil } = await import("/assets/js/perfil.js?v=26");
+    const { analizarPerfil } = await import("/assets/js/perfil.js?v=27");
     p = await analizarPerfil(img, S.b2.sexo || (S.o.answers || {}).sexo || "hombre"); // checked before it replaces anything
   } catch (e) { return falla(motivoPerfil(e)); }
   try {
@@ -829,7 +833,7 @@ async function completarArmonia() {
     const sexo = (S.o.answers || {}).sexo || "hombre";
     const carga = async k => { const { data } = await S.sb.storage.from("fotos").createSignedUrl(`${S.user.id}/${S.o.id}/${k}.jpg`, 600); if (!data) throw new Error("sin_foto"); return new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = data.signedUrl; }); };
     const pfk = (S.o.medidas.perfil && S.o.medidas.perfil.foto) || "perfil_izq";
-    const [{ analizar }, { analizarPerfil, extrasFrente }, imgF] = await Promise.all([import("/assets/js/medidas.js?v=24"), import("/assets/js/perfil.js?v=26"), carga("frente")]);
+    const [{ analizar }, { analizarPerfil, extrasFrente }, imgF] = await Promise.all([import("/assets/js/medidas.js?v=24"), import("/assets/js/perfil.js?v=27"), carga("frente")]);
     const fr = await analizar(imgF, sexo);
     const ex = await extrasFrente(imgF, fr.puntos).catch(() => ({}));
     const f = A.medirFrente(fr.puntos, sexo, ex);
@@ -908,7 +912,7 @@ document.addEventListener("click", async e => {
   const ir = t.closest("[data-ir]");
   if (ir && t.closest("#p2Res,#p2An,#p2Plan,#p2Modal")) {
     // "Verlo en mi cara" opens the simulator with that treatment already applied
-    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=60").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
+    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=61").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
     S.irA(ir.dataset.ir); return;
   }
 });
@@ -995,7 +999,7 @@ function cargarImg(v) {
 async function puntosPerfil() {
   if (S.b2 && S.b2.pp) return S.b2.pp;
   if (!S._pp) S._pp = (async () => {
-    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=26"), cargarImg("perfil")]);
+    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=27"), cargarImg("perfil")]);
     const p = await analizarPerfil(img, (S.o.answers || {}).sexo || "hombre");
     const pp = ppDe(p); if (S.b2) S.b2.pp = pp; return pp;
   })();

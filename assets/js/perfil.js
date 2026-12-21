@@ -409,6 +409,14 @@ export async function analizarPerfil(image, sexo) {
     sub.forEach(p => { if (d * (me.x - p.x) <= 0) return;
       const t = Math.abs((p.x - me.x) * sx * dy * sy - (p.y - me.y) * sy * dx * sx) / L;
       if (t > prof) { prof = t; c = p; } }); }
+  if (!c) {
+    // A neck that drops almost straight down: the lowest and furthest point above is the neck itself, not the chin.
+    // Take the corner from the chin instead: the contour point furthest above the line from the chin to the neck.
+    const p0 = { x: xC0, y: yC0 }, dx = (ne.x - p0.x) * sx, dy = (ne.y - p0.y) * sy, L = Math.hypot(dx, dy) || 1;
+    sub.forEach(p => { if (d * (p0.x - p.x) <= 0) return;
+      const t = ((p.x - p0.x) * sx * dy - (p.y - p0.y) * sy * dx) / L * -d;
+      if (t > prof) { prof = t; c = p; } });
+  }
   if (!c) throw new Error("perfil_no_claro");
   // menton: the bottom of the chin, the point furthest below the straight line from the chin to the cervical point
   { const p0 = { x: xC0, y: yC0 }, dx = (c.x - p0.x) * sx, dy = (c.y - p0.y) * sy, L = Math.hypot(dx, dy) || 1;
@@ -420,7 +428,15 @@ export async function analizarPerfil(image, sexo) {
   // Lips and chin: how far in front of the straight line from the base of the nose to the menton each row sits.
   // The upper lip, the lower lip and the chin are the bumps of that curve and the mouth line and the dip above the
   // chin are the dips, whatever the size of the lips, a receding chin or the tilt of the head.
-  const ySn = min(yPrn + 0.01 * H, yPrn + 0.14 * H);
+  let ySn = min(yPrn + 0.01 * H, yPrn + 0.14 * H);
+  // On a tilted head the lips sit behind the base of the nose and the lowest row is just the end of the window.
+  // Then the base of the nose is the first dip that comes forward again, once most of the fall has happened.
+  if (ySn !== null && ySn >= Math.round(yPrn + 0.14 * H) - 1) {
+    const caida = a[yPrn] - a[ySn]; let m = null;
+    for (let y = Math.round(yPrn + 0.03 * H); y <= ySn; y++) { if (a[y] === null) continue;
+      if (m === null || a[y] < a[m]) m = y;
+      else if (a[y] - a[m] >= 0.003 * H && a[yPrn] - a[m] > 0.6 * caida) { ySn = m; break; } }
+  }
   if (ySn === null) throw new Error("perfil_no_claro");
   const yMe = me.y, aMe = d * me.x, yTope = Math.min(yMe, yFin) - 1;
   const D = y => a[y] === null || a[ySn] === null ? null : a[y] - (a[ySn] + (aMe - a[ySn]) * (y - ySn) / Math.max(1, yMe - ySn));
