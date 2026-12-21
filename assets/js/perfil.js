@@ -258,11 +258,12 @@ function segmentar(s, src) {
   m.close && m.close(); cm.forEach(c => c.close && c.close()); return o;
 }
 // biggest connected patch of face skin (or the one that covers a given point)
+// glasses (5) keep forehead and cheeks together, but are not counted as skin
 function caraPrincipal({ w, h, cat }, en) {
   const id = new Int32Array(w * h), pila = []; let n = 0, mejor = null;
   for (let i = 0; i < w * h; i++) {
     if (cat[i] !== 3 || id[i]) continue;
-    n++; pila.push(i); id[i] = n; const px = []; // glasses (5) keep forehead and cheeks together, but are not skin let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    n++; pila.push(i); id[i] = n; const px = []; let x0 = w, x1 = 0, y0 = h, y1 = 0;
     while (pila.length) {
       const j = pila.pop(), x = j % w, y = (j - x) / w; if (cat[j] === 3) { px.push(j);
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
