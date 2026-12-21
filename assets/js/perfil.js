@@ -43,9 +43,23 @@ function puntaje(v, lo, hi, tipo) {
   return Math.round(100 / (1 + Math.pow(z / 1.6, 2)));
 }
 
+// How far the head leans in the photo, in degrees, read from the points themselves (brow to nose base and nasion to
+// chin against an average face). Up to 6 degrees is left alone, because that much is the person's own profile.
+export function giroCabeza(P, d) {
+  const lean = (a, b) => deg(Math.atan2(d * (b.x - a.x), b.y - a.y)), v = ((lean(P.G, P.Sn) - 5.2) + (lean(P.N, P.Pog) - 4.6)) / 2;
+  return Math.sign(v) * Math.max(0, Math.abs(v) - 6);
+}
+// the same points with the head upright, so what is measured against a vertical doesn't change with the photo
+export function enderezar(P, d) {
+  const g = (giroCabeza(P, d) * d * Math.PI) / 180, co = Math.cos(g), se = Math.sin(g), o = P.Sn;
+  const gira = s => q => q && { x: o.x + (q.x - o.x) * co - s * (q.y - o.y) * se, y: o.y + s * (q.x - o.x) * se + (q.y - o.y) * co };
+  return { puntos: Object.fromEntries(Object.entries(P).map(([k, q]) => [k, gira(1)(q)])), volver: gira(-1) };
+}
+
 // All profile measurements from the named points. d is 1 when the face looks to the right of the photo.
 // Exported so the simulator can move the points and measure again.
-export function medirPuntos(P0, d, sexo) {
+export function medirPuntos(Pt, d, sexo) {
+  const { puntos: P0, volver } = enderezar(Pt, d);
   const { G, N, Prn, Cm, Sn, Ls, Sto, Li, B, Pog, Me, C, Ne, Tr } = P0;
   const mm = (sexo === "mujer" ? 115 : sexo === "hombre" ? 125 : 120) / Math.abs(Me.y - N.y); // N-Me ≈ 120 mm
   const fwd = (p, q) => d * (p.x - q.x); // how far p sits in front of q, px
@@ -56,6 +70,7 @@ export function medirPuntos(P0, d, sexo) {
     x.valor = round(x.valor, x.unidad === "°" ? 1 : x.unidad === " mm" ? 1 : 2);
     x.estado = estado(x.valor, x.rango[0], x.rango[1]);
     x.puntaje = puntaje(x.valor, x.rango[0], x.rango[1], x.tipo);
+    x.lineas = x.lineas.map(l => l.map(volver)); // drawn over the photo as it is
     out.push(x);
   };
 
@@ -246,11 +261,11 @@ function caraPrincipal({ w, h, cat }, en) {
   const id = new Int32Array(w * h), pila = []; let n = 0, mejor = null;
   for (let i = 0; i < w * h; i++) {
     if (cat[i] !== 3 || id[i]) continue;
-    n++; pila.push(i); id[i] = n; const px = []; let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    n++; pila.push(i); id[i] = n; const px = []; // glasses (5) keep forehead and cheeks together, but are not skin let x0 = w, x1 = 0, y0 = h, y1 = 0;
     while (pila.length) {
-      const j = pila.pop(), x = j % w, y = (j - x) / w; px.push(j);
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-      for (const k of [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, y > 0 ? j - w : -1, y < h - 1 ? j + w : -1]) if (k >= 0 && cat[k] === 3 && !id[k]) { id[k] = n; pila.push(k); }
+      const j = pila.pop(), x = j % w, y = (j - x) / w; if (cat[j] === 3) { px.push(j);
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      for (const k of [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, y > 0 ? j - w : -1, y < h - 1 ? j + w : -1]) if (k >= 0 && (cat[k] === 3 || cat[k] === 5) && !id[k]) { id[k] = n; pila.push(k); }
     }
     const c = { px, x0, x1, y0, y1 };
     const d = en ? Math.hypot((x0 + x1) / 2 - en.x, (y0 + y1) / 2 - en.y) / w : 0; c.v = px.length * (1 - Math.min(0.9, 2 * d));
@@ -328,8 +343,10 @@ export async function analizarPerfil(image, sexo) {
   const y0 = Math.max(0, Math.round(yN0 - 0.55 * L)), y1 = Math.min(T - 1, Math.round(yN0 + 1.12 * L)), crudo = new Array(T).fill(null), tapa = new Uint8Array(T);
   for (let y = y0; y <= y1; y++) {
     const my = Math.min(mw - 1, Math.floor(y / e)); let mx = mw - 1; while (mx >= 0 && !enF[my * mw + mx]) mx--; if (mx < 0) continue;
-    let x = mx, n = 0; while (x + 1 < mw && cat[my * mw + x + 1] !== 0 && n < 0.3 * L / e) { x++; n++; const c = cat[my * mw + x]; if (c === 2 || c === 4) tapa[y] = 1; if (c === 5) tapa[y] = tapa[y] || 2; }
-    let X = ((n < 0.06 * L / e ? x : mx) + 0.5) * e; // a bit of beard follows; anything thicker is not the face
+    let x = mx, n = 0; while (x + 1 < mw && cat[my * mw + x + 1] !== 0 && n < 0.3 * L / e) { x++; n++; const c = cat[my * mw + x]; if (c === 2 || c === 4) tapa[y] = 1; if (c === 5 && !tapa[y]) tapa[y] = 2; }
+    if (n && !tapa[y]) { if (n < 0.06 * L / e) mx = x; else tapa[y] = 3; } // a bit of beard follows; thicker hair is not the face
+    let X = (mx + 0.5) * e;
+    if (n && tapa[y]) { crudo[y] = X + e / 2; continue; } // glasses or a hand right in front: the skin ends there
     if (fondo) { let p = conf(X - e, y); for (let q = X - e + 1; q <= X + 2 * e; q++) { const r = conf(q, y); if (p >= 0.5 && r < 0.5) { X = q - 1 + (p - 0.5) / (p - r); break; } p = r; } }
     // the exact place is the strongest colour change close by, when there is a clear one
     let mejor = 0, mX = null; const v = 1.1 * e;
@@ -356,14 +373,14 @@ export async function analizarPerfil(image, sexo) {
     yPog = busca(Math.max(Y(0.8), yLi + Math.round(0.08 * L)), Math.min(Y(0.97), abajo), (c => y => c(y))(cuerda(yLi, Math.max(abajo, Y(0.97))))) ?? yPog;
     yB = busca(yLi + Math.round(0.02 * L), yPog - Math.round(0.02 * L), (c => y => -c(y))(cuerda(yLi, yPog))) ?? yB;
   }
+  const p = y => ({ x: a[y] ?? a[yPrn], y: y + 0.5 }), fuera = q => { const z = R.aFoto(q), m = 0.004 * Math.max(W, Hh); return z.x < m || z.y < m || z.x > W - m || z.y > Hh - m; };
   const yAlta = (() => { let y = Y(-0.3); while (y < Y(-0.1) && a[y] === null) y++; return y; })();
-  if (a[yAlta] === null) falla("perfil_cortado");
+  if (a[yAlta] === null) falla(fuera(p(Y(-0.1))) ? "perfil_cortado" : "perfil_tapado");
   let yG = Y(-0.1), yN = Y(0);
   for (let i = 0; i < 3; i++) {
     yN = busca(Math.max(yG + 2, Y(-0.09)), Y(0.13), (c => y => -c(y))(cuerda(yG, yPrn))) ?? yN;
     yG = busca(Math.max(yAlta, yN - Math.round(0.22 * L)), yN - Math.round(0.03 * L), cuerda(yAlta - 1 > 0 && a[yAlta - 1] !== null ? yAlta - 1 : yAlta, yN)) ?? yG;
   }
-  const p = y => ({ x: a[y], y: y + 0.5 });
   // under the chin: bottom of the person column by column, from the chin back to the neck
   const persona = (x, y) => cl(x, y) !== 0, sub = [], xPog = a[yPog];
   for (let X = Math.floor(xPog); X > 0; X--) { let y = yPog; while (y < T && persona(X, y)) y++; if (y >= T || y - yPog > 0.75 * L || cl(X, y - e) === 4) break; sub.push({ x: X + 0.5, y }); }
@@ -383,17 +400,13 @@ export async function analizarPerfil(image, sexo) {
   const conTr = yG - yT > 0.25 * L && yT > y0 + 2;
 
   // 4. does it look like a profile?
-  const nariz = cuerda(yN, ySn)(yPrn) / Math.hypot(ySn - yN, a[ySn] - a[yN]), ceja = yN - yG, terc = (me.y - ySn) / (me.y - yN);
-  const calidad = { ajuste: E.c, nariz, terc, giro: g };
-  if (typeof window !== "undefined" && window.__perfilDebug) window.__perfilDebug = { ...calidad, R: { cx, cy, lado, g, d } };
+  const nariz = cuerda(yN, ySn)(yPrn) / Math.hypot(ySn - yN, a[ySn] - a[yN]), terc = (me.y - ySn) / (me.y - yN);
   // the frame of the photo must not cut the face
-  const fuera = q => { const z = R.aFoto(q), m = 0.004 * Math.max(W, Hh); return z.x < m || z.y < m || z.x > W - m || z.y > Hh - m; };
-  const mal = [E.c > 0.055 || terc < 0.42 || terc > 0.72 ? "perfil_no_claro" : null];
   let corte = 0, objeto = 0, filas = 0; for (let y = yN; y <= yPog; y += 4) { filas++; if (a[y] === null || fuera(p(y))) corte++; if (tapa[y] === 1) objeto++; }
   if (corte > 0.04 * filas) falla("perfil_cortado");
   if (objeto > 0.12 * filas) falla("perfil_objeto");
-  if (nariz < 0.2) falla("perfil_de_frente");
-  if (mal[0]) falla(mal[0]);
+  if (nariz < 0.14) falla("perfil_de_frente");
+  if (E.c > 0.055 || terc < 0.42 || terc > 0.72) falla("perfil_no_claro");
 
   const aF = q => R.aFoto(q), yCm = Math.round(ySn - 0.45 * (ySn - yPrn));
   const puntos = { G: aF(p(yG)), N: aF(p(yN)), Prn: aF(p(yPrn)), Cm: aF(p(yCm)), Sn: aF(p(ySn)), Ls: aF(p(yLs)), Sto: aF(p(ySto)), Li: aF(p(yLi)), B: aF(p(yB)), Pog: aF(p(yPog)), Me: aF(me), C: aF(c), Ne: ne ? aF(ne) : null, Tr: conTr ? aF(p(yT)) : null };
