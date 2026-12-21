@@ -176,7 +176,22 @@ export function medirFrente(L, sexo, extra = {}) {
 
 // ---------- profile: points read from the silhouette (perfil.js). d = 1 when the face looks right.
 // The silhouette has no ear, gonion or orbit, so the measurements built on those come back as null.
-export function medirPerfilPuntos(Pt, d, sexo) {
+// How far the head leans in the photo, in degrees, read from the points themselves (brow to nose base and nasion to
+// chin against an average face). A few degrees are mostly left
+// alone, because that much can be the person's own profile; a clear tilt is taken out almost whole.
+export function giroCabeza(P, d) {
+  const lean = (a, b) => deg(Math.atan2(d * (b.x - a.x), b.y - a.y)), v = ((lean(P.G, P.Sn) - 5.2) + (lean(P.N, P.Pog) - 4.6)) / 2;
+  return v ** 3 / (v * v + 36);
+}
+// the same points with the head upright, so what is measured against a vertical doesn't change with the photo
+export function enderezar(P, d) {
+  const g = (giroCabeza(P, d) * d * Math.PI) / 180, co = Math.cos(g), se = Math.sin(g), o = P.Sn;
+  const gira = s => q => q && { x: o.x + (q.x - o.x) * co - s * (q.y - o.y) * se, y: o.y + s * (q.x - o.x) * se + (q.y - o.y) * co };
+  return { puntos: Object.fromEntries(Object.entries(P).map(([k, q]) => [k, gira(1)(q)])), volver: gira(-1) };
+}
+
+export function medirPerfilPuntos(P0, d, sexo) {
+  const Pt = enderezar(P0, d).puntos;
   const { G, N, Prn, Cm, Sn, Ls, Li, B, Pog, Me, C, Ne, Tr } = Pt;
   const mm = (sexo === "mujer" ? 115 : 125) / Math.abs(Me.y - N.y);
   const detras = (p, a, b) => { // mm behind the line a-b (towards the back of the head); negative = in front
@@ -184,7 +199,7 @@ export function medirPerfilPuntos(Pt, d, sexo) {
     return mm * (Math.sign(ref) === Math.sign(s) ? -Math.abs(s) : Math.abs(s));
   };
   const vertical = (a, b) => deg(Math.atan2(d * (b.x - a.x), a.y - b.y)); // lean of a->b (b above a) forward from vertical
-  const sMid = Cm; // Steiner's S line starts at the middle of the columella curve
+  const sMid = mid(Prn, Sn); // Steiner's S line starts halfway between the nose tip and the base of the nose
   const labioMas = (d * (Ls.x - Li.x) > 0) ? Ls : Li;
   const v = {
     cervicomentoniano: C && Ne ? angleAt(C, Me, Ne) : null,
