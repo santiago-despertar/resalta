@@ -178,14 +178,15 @@ export function medirPuntos(Pt, d, sexo) {
     lineas: [[N, { x: N.x, y: Pog.y }], [{ x: N.x, y: Pog.y }, Pog]],
     que: "Cuánto queda el mentón por delante o por detrás de una vertical que baja del entrecejo. Supone la cabeza derecha.",
     significa: "Es la referencia clásica de proyección del mentón. Muy atrás de la línea, el mentón se percibe corto." });
+  const S = { x: (Prn.x + Sn.x) / 2, y: (Prn.y + Sn.y) / 2 }; // the S line starts halfway along the underside of the nose
   add({ id: "s_superior", zona: "labios", nombre: "Labio superior contra la línea S", unidad: " mm",
-    valor: lado(Ls, Cm, Pog, d) * mm, rango: [-2, 2],
-    lineas: [[Cm, Pog], [Ls, Ls]],
+    valor: lado(Ls, S, Pog, d) * mm, rango: [-2, 2],
+    lineas: [[S, Pog], [Ls, Ls]],
     que: "Distancia del labio superior a la línea que va de la mitad de la base de la nariz al mentón.",
     significa: "En un perfil balanceado los labios tocan esta línea. Delante, labios protruidos; detrás, labios retraídos." });
   add({ id: "s_inferior", zona: "labios", nombre: "Labio inferior contra la línea S", unidad: " mm",
-    valor: lado(Li, Cm, Pog, d) * mm, rango: [-2, 2],
-    lineas: [[Cm, Pog], [Li, Li]],
+    valor: lado(Li, S, Pog, d) * mm, rango: [-2, 2],
+    lineas: [[S, Pog], [Li, Li]],
     que: "Distancia del labio inferior a la misma línea S.",
     significa: "Igual que el superior: lo esperado es que quede sobre la línea o muy cerca." });
   add({ id: "b_superior", zona: "labios", nombre: "Labio superior contra la línea de Burstone", unidad: " mm",

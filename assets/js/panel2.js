@@ -984,7 +984,7 @@ const TF = {
 // profile: the silhouette points from perfil.js
 const TP = {
   cervicomentoniano: [["a", "C", "Me", "Ne"]], rotacion_punta: [["l", "Sn", "Cm"]], holdaway: [["l", "Pog", "Ls"], ["p", "Li"]],
-  burstone_inf: [["l", "Sn", "Pog"], ["p", "Li"]], burstone_sup: [["l", "Sn", "Pog"], ["p", "Ls"]], sline_inf: [["l", "Cm", "Pog"], ["p", "Li"]], sline_sup: [["l", "Cm", "Pog"], ["p", "Ls"]],
+  burstone_inf: [["l", "Sn", "Pog"], ["p", "Li"]], burstone_sup: [["l", "Sn", "Pog"], ["p", "Ls"]], sline_inf: [["l", "S", "Pog"], ["p", "Li"]], sline_sup: [["l", "S", "Pog"], ["p", "Ls"]],
   eline_inf: [["l", "Prn", "Pog"], ["p", "Li"]], eline_sup: [["l", "Prn", "Pog"], ["p", "Ls"]], ceja_osea: [["l", "G", "Tr"]],
   convexidad_nasion: [["a", "Sn", "N", "Pog"]], convexidad_glabela: [["a", "Sn", "G", "Pog"]], convexidad_total: [["a", "Prn", "G", "Pog"]],
   angulo_z: [["l", "Ls", "Pog"], ["l", "Li", "Pog"]], nasolabial: [["a", "Sn", "Cm", "Ls"]], nasofacial: [["l", "N", "Prn"], ["l", "G", "Pog"]],
@@ -1023,7 +1023,7 @@ async function dibujarMedida(cv, vista, m, limpia) {
   try {
     img = await cargarImg(vista);
     if (vista === "frente") { if (!S.b2.puntos) return; esc = img.naturalWidth / (S.b2.ancho || img.naturalWidth); pts = S.b2.puntos.map(q => ({ x: q[0] * esc, y: q[1] * esc })); }
-    else { const pp = await puntosPerfil(); esc = img.naturalWidth / (pp.ancho || img.naturalWidth); pts = Object.fromEntries(Object.entries(pp.pts).map(([k, q]) => [k, { x: q[0] * esc, y: q[1] * esc }])); }
+    else { const pp = await puntosPerfil(); esc = img.naturalWidth / (pp.ancho || img.naturalWidth); pts = Object.fromEntries(Object.entries(pp.pts).map(([k, q]) => [k, { x: q[0] * esc, y: q[1] * esc }])); if (pts.Prn && pts.Sn) pts.S = { x: (pts.Prn.x + pts.Sn.x) / 2, y: (pts.Prn.y + pts.Sn.y) / 2 }; }
   } catch (e) { return; }
   if (tok !== cv._tok) return;
   const W = cv.clientWidth || 400, H = cv.clientHeight || 600, dpr = Math.min(2, window.devicePixelRatio || 1);
