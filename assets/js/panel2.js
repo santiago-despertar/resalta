@@ -139,9 +139,10 @@ const tabs = (grupo, sel, lista) => `<div class="p2-chips" data-grupo="${grupo}"
 function curvaSVG(k, marcas, banda) {
   const [m, s] = A.POBLACION[k === "general" ? "general" : k] || A.POBLACION.general;
   const W = innerWidth < 700 ? 380 : 640, H = innerWidth < 700 ? 190 : 200, B = H - 34, x = t => 14 + t / 10 * (W - 28), g = t => Math.exp(-(((t - m) / s) ** 2) / 2);
-  let d = ""; for (let t = 0; t <= 10.001; t += 0.05) d += (t ? "L" : "M") + x(t).toFixed(1) + "," + (B - g(t) * 118).toFixed(1);
+  const nM = marcas.filter(q => q.v != null).length, techo = 14 + nM * 22 + 10, amp = Math.max(56, B - techo); // labels sit above the curve's top
+  let d = ""; for (let t = 0; t <= 10.001; t += 0.05) d += (t ? "L" : "M") + x(t).toFixed(1) + "," + (B - g(t) * amp).toFixed(1);
   const ejes = [...Array(11).keys()].filter(t => W > 400 || t % 2 === 0).map(t => `<text x="${x(t)}" y="${B + 16}" text-anchor="middle">${t}</text>`).join("") + `<text x="${x(5)}" y="${B + 30}" text-anchor="middle" class="t2">PUNTAJE</text>`;
-  const bd = banda && banda[0] != null && banda[1] != null && banda[1] > banda[0] ? `<rect x="${x(banda[0])}" y="20" width="${x(banda[1]) - x(banda[0])}" height="${B - 20}" class="band"/>${x(banda[1]) - x(banda[0]) > 16 ? `<text x="${(x(banda[0]) + x(banda[1])) / 2}" y="${B - 6}" transform="rotate(-90 ${(x(banda[0]) + x(banda[1])) / 2} ${B - 6})" class="bt">RANGO DE MEJORA</text>` : ""}` : "";
+  const bd = banda && banda[0] != null && banda[1] != null && banda[1] > banda[0] ? `<rect x="${x(banda[0])}" y="${techo - 4}" width="${x(banda[1]) - x(banda[0])}" height="${B - techo + 4}" class="band"/>${x(banda[1]) - x(banda[0]) > 96 ? `<text x="${(x(banda[0]) + x(banda[1])) / 2}" y="${B - 8}" text-anchor="middle" class="bt">RANGO DE MEJORA</text>` : ""}` : "";
   const mk = marcas.filter(q => q.v != null).map((q, i) => {
     const X = x(Math.max(0, Math.min(10, q.v))), y = 14 + i * 22, w = q.t.length * 6.4 + 18, lx = Math.min(W - w - 2, Math.max(2, X - w / 2));
     return `<line x1="${X}" x2="${X}" y1="${y + 18}" y2="${B}" class="${q.c}"/><rect x="${lx}" y="${y}" width="${w}" height="18" rx="9" class="lab ${q.c}"/><text x="${lx + w / 2}" y="${y + 12.5}" text-anchor="middle" class="lt">${esc(q.t)}</text>`;
@@ -174,17 +175,15 @@ function general() {
   const P = S.P, k = S.pil.res, v = P[k], rs = (S.b2 && S.b2.resumen) || {};
   const pot = potencialDe(k);
   const n = PIL.filter(([q]) => P[q] != null).length;
-  const caja = k === "general"
-    ? `<div class="p2-box"><div><b>GENERAL</b><small>${esc(topTxt(v, k))}</small></div><span class="p2-num sm">${f1(v)}<small>/10</small></span></div>`
-    : `<div class="p2-box"><div><b>${esc(PIL.find(x => x[0] === k)[1].toUpperCase())}</b><small>${esc(topTxt(v, k))}</small></div><span class="p2-num sm">${f1(v)}<small>/10</small></span></div>`;
+  const nom = k === "general" ? "Puntaje general" : PIL.find(x => x[0] === k)[1];
   const fotoV = (vista, val) => `<figure class="p2-foto"><div class="p2-img" data-foto="${vista}"></div><figcaption><span><b>${vista === "frente" ? "FRENTE" : "PERFIL"}</b>${val != null ? `<small>${esc(topTxt(val, "armonia").split(" · ")[0])}</small>` : ""}</span>${val != null ? `<span class="p2-num xs">${f1(val)}<small>/10</small></span>` : ""}</figcaption></figure>`;
   const conVistas = k === "armonia" || k === "general";
   $("#p2Gen").innerHTML = `
-    <div class="p2-h"><h3><span class="p2-ic" aria-hidden="true">▮▮▮▮</span>Puntaje general</h3><span class="hint">${n} de 4 pilares</span></div>
-    <p class="p2-num lg">${f1(P.general)}<small>/10</small></p><p class="hint">${DESC.general}</p>
+    <div class="p2-h"><h3><span class="p2-ic" aria-hidden="true">▮▮▮▮</span>${esc(nom)}</h3><span class="hint">${k === "general" ? `${n} de 4 pilares` : `General ${f1(P.general)}`}</span></div>
     ${tabs("res", k, [["general", "General"], ...PIL])}
+    <p class="p2-num lg p2-gen-v">${f1(v)}<small>/10</small></p><p class="hint p2-gen-d">${k === "general" ? DESC.general : esc(topTxt(v, k))}</p>
     <div class="p2-gen">
-      <div class="p2-gen-l">${caja}<div class="p2-fotos">${fotoV("frente", conVistas ? rs.frente : null)}${fotoV("perfil", conVistas ? rs.perfil : null)}</div></div>
+      <div class="p2-gen-l"><div class="p2-fotos">${fotoV("frente", conVistas ? rs.frente : null)}${fotoV("perfil", conVistas ? rs.perfil : null)}</div></div>
       <div class="p2-gen-r">${curvaSVG(k, [{ v: pot.max, t: `POTENCIAL · ${f1(pot.max)} · ${topTxt(pot.max, k).split(" · ")[0]}`, c: "pot" }, { v, t: `${k === "general" ? "TÚ" : PIL.find(x => x[0] === k)[1].toUpperCase()} · ${f1(v)} · ${topTxt(v, k).split(" · ")[0]}`, c: "tu" }], [v, pot.max])}</div>
     </div>`;
   fotos();
@@ -314,7 +313,7 @@ function potencial() {
       <div><small>HOY</small><b class="p2-num md ${color(hoy)}">${f1(hoy)}</b></div><span class="p2-flecha" aria-hidden="true">→</span>
       <div><small>⚡ TU POTENCIAL</small><b class="p2-num md verde">${f1(meta)}</b>${meta != null && hoy != null && meta > hoy ? `<span class="p2-delta">+${(meta - hoy).toFixed(1)}</span>` : ""}<small class="hint">Lo máximo que podrías alcanzar</small></div>
     </div>
-    <div class="p2-potg">${curvaSVG(k, [{ v: meta, t: `POTENCIAL · ${f2(meta)} · ${lugarDe(meta, k)}`, c: "pot" }, { v: hoy, t: `${k === "general" ? "HOY" : PIL.find(x => x[0] === k)[1].toUpperCase()} · ${f2(hoy)} · ${lugarDe(hoy, k)}`, c: "tu" }], [hoy, meta])}</div>
+    <div class="p2-potg">${curvaSVG(k, [{ v: meta, t: `POTENCIAL · ${f1(meta)} · ${lugarDe(meta, k)}`, c: "pot" }, { v: hoy, t: `${k === "general" ? "HOY" : PIL.find(x => x[0] === k)[1].toUpperCase()} · ${f1(hoy)} · ${lugarDe(hoy, k)}`, c: "tu" }], [hoy, meta])}</div>
     <p class="label p2-sub">Lo que más te sube</p>
     <div class="p2-pasos">${lista.map((p, i) => `<div class="p2-paso"><span class="p2-n">${i + 1}</span><div><b>${esc(p.titulo)}</b><small>${esc(NIVEL_N[p.tipo])}</small></div><span class="verde mono">${p.sube > 0 ? "+" + f2(p.sube) : ""}</span></div>`).join("")}</div>
     <button type="button" class="btn btn-primary p3-irplan" data-ir="plan">Ir a mi plan →</button>
@@ -648,16 +647,16 @@ function pintarPlan() {
       <div class="p5-h"><h3><span class="p5-ic" aria-hidden="true">↗</span> Tu plan</h3><span class="p5-sel">${act.length} acciones</span></div>
       ${tabs("plan", k, [["general", "General"], ...PIL])}
       <div class="p5-nums">
-        <div><p class="label">${esc(nomK)} hoy</p><b class="p5-v ${color(mk.hoy)}">${f2(mk.hoy)}</b></div>
+        <div><p class="label">${esc(nomK)} hoy</p><b class="p5-v ${color(mk.hoy)}">${f1(mk.hoy)}</b></div>
         <span class="p5-fl" aria-hidden="true">→</span>
-        <div class="p5-pot"><p class="label">⚡ Tu potencial</p><div class="p5-vr"><b class="p5-v ${color(mk.max)}">${f2(mk.max)}</b>${mk.max != null && mk.hoy != null && mk.max > mk.hoy ? `<span class="p5-delta">+${(mk.max - mk.hoy).toFixed(1)}</span>` : ""}</div><small>Lo máximo alcanzable</small></div>
+        <div class="p5-pot"><p class="label">⚡ Tu potencial</p><div class="p5-vr"><b class="p5-v ${color(mk.max)}">${f1(mk.max)}</b>${mk.max != null && mk.hoy != null && mk.max > mk.hoy ? `<span class="p5-delta">+${(mk.max - mk.hoy).toFixed(1)}</span>` : ""}</div><small>Lo máximo alcanzable</small></div>
       </div>
       <div class="p5-cuerpo">
-        <div class="p5-fotos"><figure><div class="p5-foto" data-foto="frente"></div><figcaption>Frente</figcaption></figure><figure><div class="p5-foto" data-foto="perfil"></div><figcaption>Perfil</figcaption></figure></div>
+        <div class="p5-fotos">${[["frente", "Frente"], ["perfil", "Perfil"]].map(([q, t]) => { const val = k === "armonia" || k === "general" ? ((S.b2 && S.b2.resumen) || {})[q] : null; return `<figure><div class="p5-foto" data-foto="${q}"></div><figcaption>${t}${val != null ? `<b>${f1(val)}</b>` : ""}</figcaption></figure>`; }).join("")}</div>
         <div class="p5-graf">
           <div class="p5-gt" role="tablist"><button type="button" data-grafica="poblacion" class="${grafica === "poblacion" ? "on" : ""}">▥ Población</button><button type="button" data-grafica="impacto" class="${grafica === "impacto" ? "on" : ""}">≋ Impacto</button></div>
           ${grafica === "impacto" ? `<div class="p5-imp">${[...act].sort((a, b) => (b.sube || 0) - (a.sube || 0)).slice(0, 8).map(p => `<div class="p5-imp-r"><span>${esc(p.titulo)}</span><i><b style="width:${Math.round((p.sube || 0) / maxS * 100)}%"></b></i><em>+${f2(p.sube || 0)}</em></div>`).join("")}</div>`
-            : curvaSVG(k, [{ v: mk.max, t: `POTENCIAL · ${f2(mk.max)} · ${lugar(mk.max)}`, c: "pot" }, { v: mk.hoy, t: `${nomK.toUpperCase()} · ${f2(mk.hoy)} · ${lugar(mk.hoy)}`, c: "tu" }], [mk.hoy, mk.max])}
+            : curvaSVG(k, [{ v: mk.max, t: `POTENCIAL · ${f1(mk.max)} · ${lugar(mk.max)}`, c: "pot" }, { v: mk.hoy, t: `${nomK.toUpperCase()} · ${f1(mk.hoy)} · ${lugar(mk.hoy)}`, c: "tu" }], [mk.hoy, mk.max])}
         </div>
       </div>
       <div class="p5-pie"><span>▤ <b>${act.length}</b> acciones</span>${hi ? `<span>$ <b>${esc(dinero(lo))} – ${esc(dinero(hi))}</b></span>` : ""}<span>◈ <b class="p5-cob">${cubre}%</b> de lo que te resta, cubierto</span></div>
@@ -947,7 +946,7 @@ document.addEventListener("click", async e => {
   const ir = t.closest("[data-ir]");
   if (ir && t.closest("#p2Res,#p2An,#p2Plan,#p2Modal")) {
     // "Verlo en mi cara" opens the simulator with that treatment already applied
-    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=64").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
+    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=65").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
     S.irA(ir.dataset.ir); return;
   }
 });

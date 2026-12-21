@@ -3,11 +3,14 @@
 // treatments are ready-made combinations of movements whose values are searched for this face.
 import { analizar, medir, resumen } from "/assets/js/medidas.js?v=25";
 import { analizarPerfil, medirPuntos } from "/assets/js/perfil.js?v=30";
+import * as AR from "/assets/js/armonia.js?v=4";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const armonia = (ms) => ms.length ? 10 * Math.pow(ms.reduce((s, m) => s + m.puntaje, 0) / ms.length / 100, 2.2) : 0;
+// harmony of a view: the average of its measures, 0 to 10, the same numbers and ranges as the analysis (armonia.js)
+const conPuntaje = (ms) => ms.filter(m => m.puntaje != null);
+const armonia = (ms) => { const ok = conPuntaje(ms); return ok.length ? ok.reduce((s, m) => s + m.puntaje, 0) / ok.length : 0; };
 const cargar = (url) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => no(new Error("sin_foto")); i.src = url; });
 const sg = (x, d = 1) => { const r = +x.toFixed(d); return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r).toFixed(d); };
 const mmTxt = (m, x) => `${x ? sg(x, 1).replace(".0", "") : "0"}${m.u === "°" ? "°" : " mm"}`;
@@ -146,8 +149,8 @@ async function frente(url, sexo) {
       cara_baja: [A(0, abajo, .2, .35), A(13, abajo, .2, .45), A(14, abajo, .2, .55), A(17, abajo, .22, .7), A(152, abajo, .4), A(148, abajo, .3), A(377, abajo, .3)],
       orejas: [234, 454, 127, 356].map(i => Ap(oreja(i), fuera(L[i]), .2)),
     },
-    antes: base.medidas,
-    medir: (mover) => medir(L.map(mover), sexo),
+    antes: AR.medirFrente(L, sexo, { pose: base.pose, gestos: base.gestos }),
+    medir: (mover) => AR.medirFrente(L.map(mover), sexo, { pose: base.pose, gestos: base.gestos }),
     zonas: (ms) => resumen(ms).zonas,
     // skin to retouch: the face oval; eyes and lips are left sharp
     piel: (mover) => OVALO.map(i => mover(L[i])),
@@ -200,8 +203,8 @@ async function perfil(url, sexo, pp) {
       mand_avance: lista(A(P.Li, fw, .06, .6), A(P.B, fw, .08, .9), A(P.Pog, fw, .1), A(P.Me, fw, .1), A(P.C, fw, .08, .45)),
       boca_altura: lista(A(P.Ls, dn, .05), A(P.Sto, dn, .05, .6), A(P.Li, dn, .05, .4)),
     },
-    antes: base.medidas,
-    medir: (mover) => { const Q = {}; for (const k in P) Q[k] = P[k] ? mover(P[k]) : P[k]; return medirPuntos(Q, d, sexo); },
+    antes: AR.medirPerfilPuntos(P, d, sexo, base.ocultos || []),
+    medir: (mover) => { const Q = {}; for (const k in P) Q[k] = P[k] ? mover(P[k]) : P[k]; return AR.medirPerfilPuntos(Q, d, sexo, base.ocultos || []); },
     // skin: the profile outline from the forehead to the neck, closed towards the back of the head
     piel: (mover) => {
       const pts = ["Tr", "G", "N", "Prn", "Sn", "Ls", "Li", "B", "Pog", "Me", "C"].map(k => P[k]).filter(Boolean).map(mover);
@@ -218,7 +221,8 @@ async function perfil(url, sexo, pp) {
 const V = { frente: null, perfil: null };
 const mov = {};          // movement id -> value
 const extras = new Set(); // extra ids switched on
-let antesVista = false;   // hold "Antes" to see the original
+let antesVista = false;   // the original photos (export)
+let mezcla = 1;           // the before/after slider: 0 the photo as it is, 1 all the changes
 const activos = new Set(); // treatment indexes switched on
 
 // the value of each warp anchor of a view, from the movements and the extras
@@ -286,8 +290,8 @@ function pintar(S, original = false) {
   const { vx, vy, vw, vh, cw, ch, k, g } = S.v;
   g.setTransform(1, 0, 0, 1, 0, 0); g.filter = "none"; g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
   g.drawImage(S.img, vx, vy, vw, vh, 0, 0, cw, ch);
-  if (original) return;
-  const vals = valoresDe(S);
+  if (original || mezcla <= 0) return;
+  const vals = Object.fromEntries(Object.entries(valoresDe(S)).map(([q, x]) => [q, x * mezcla]));
   if (Object.values(vals).some(Boolean)) {
     const NX = 36, NY = Math.round(NX * vh / vw), gx = vw / NX, gy = vh / NY, Sx = [], D = [];
     for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
@@ -301,7 +305,7 @@ function pintar(S, original = false) {
       tri(g, S.img, S.ancho, S.alto, Sx[a], Sx[b], Sx[c], D[a], D[b], D[c]); tri(g, S.img, S.ancho, S.alto, Sx[b], Sx[d], Sx[c], D[b], D[d], D[c]);
     }
   }
-  retoques(S, vals);
+  if (mezcla >= 0.5) retoques(S, vals);
 }
 // retouching on top of the warped photo: smoother skin, lighter under-eyes, whiter teeth (no pixel reads, so the
 // picture can still be exported)
@@ -362,7 +366,7 @@ function numeros() {
   const p0 = typeof b.perfil === "number" ? b.perfil : V.perfil ? V.perfil.r0 : null;
   const cl = (x) => Math.max(0, Math.min(10, x));
   const f1 = r.frente && f0 != null ? cl(f0 + r.frente.d) : null, p1 = r.perfil && p0 != null ? cl(p0 + r.perfil.d) : null;
-  const nF = b.medidas_frente || (V.frente ? V.frente.antes.length : 0), nP = b.medidas_perfil || (V.perfil ? V.perfil.antes.length : 0);
+  const nF = b.medidas_frente || (V.frente ? conPuntaje(V.frente.antes).length : 0), nP = b.medidas_perfil || (V.perfil ? conPuntaje(V.perfil.antes).length : 0);
   const dF = r.frente ? f1 - f0 : 0, dP = r.perfil ? p1 - p0 : 0;
   const g0 = typeof b.armonia === "number" ? b.armonia : f0 != null && p0 != null ? (f0 * nF + p0 * nP) / ((nF + nP) || 1) : f0;
   const dG = (dF * (r.frente ? nF : 0) + dP * (r.perfil ? nP : 0)) / (((r.frente ? nF : 0) + (r.perfil ? nP : 0)) || 1);
@@ -377,10 +381,10 @@ function numeros() {
   for (const k of ["frente", "perfil"]) {
     const S = V[k]; if (!S || !r[k]) continue;
     const porId = Object.fromEntries(S.antes.map(m => [m.id, m]));
-    for (const m of r[k].ahora) { const o = porId[m.id]; if (!o) continue; const d = (m.puntaje - o.puntaje) / 10; if (Math.abs(d) >= 0.2) cambios.push({ k, m, o, d }); }
+    for (const m of r[k].ahora) { const o = porId[m.id]; if (!o || m.puntaje == null || o.puntaje == null) continue; const d = m.puntaje - o.puntaje; if (Math.abs(d) >= 0.2) cambios.push({ k, m, o, d }); }
   }
   cambios.sort((p, q) => Math.abs(q.d) - Math.abs(p.d));
-  $("#smDelta").innerHTML = cambios.length ? cambios.slice(0, 10).map(x => `<div class="sm-row"><span>${esc(x.m.nombre)}<small><i>${x.k === "frente" ? "Frente" : "Perfil"}</i> <span class="mono">${x.o.valor}${x.o.unidad || ""} → ${x.m.valor}${x.m.unidad || ""}</span></small></span><em class="sm-d ${x.d > 0 ? "sube" : "baja"}">${sg(x.d)}</em><b class="mono">${(x.m.puntaje / 10).toFixed(1)}</b></div>`).join("")
+  $("#smDelta").innerHTML = cambios.length ? cambios.slice(0, 10).map(x => `<div class="sm-row"><span>${esc(x.m.nombre)}<small><i>${x.k === "frente" ? "Frente" : "Perfil"}</i> <span class="mono">${x.o.valor}${x.o.unidad || ""} → ${x.m.valor}${x.m.unidad || ""}</span></small></span><em class="sm-d ${x.d > 0 ? "sube" : "baja"}">${sg(x.d)}</em><b class="mono">${x.m.puntaje.toFixed(1)}</b></div>`).join("")
     : '<p class="hint">Mueve un control o elige un tratamiento para ver qué medidas cambian.</p>';
   return { dG };
 }
@@ -397,10 +401,10 @@ function gananciaDe(vals) {
     const S = V[k]; if (!S) continue; S.r0 ??= armonia(S.antes);
     const lado = k === "frente" ? "f" : "p";
     if (!Object.keys(vals).some(id => vals[id] && MOVP[id] && MOVP[id][lado])) continue;
-    const n = S.antes.length; num += (puntaje(S, valoresDe(S)) - S.r0) * n; den += n;
+    const n = conPuntaje(S.antes).length; num += (puntaje(S, valoresDe(S)) - S.r0) * n; den += n;
   }
   for (const k in mov) delete mov[k]; Object.assign(mov, guard);
-  const nTot = (V.frente ? V.frente.antes.length : 0) + (V.perfil ? V.perfil.antes.length : 0);
+  const nTot = (V.frente ? conPuntaje(V.frente.antes).length : 0) + (V.perfil ? conPuntaje(V.perfil.antes).length : 0);
   return den ? num / (nTot || den) : 0;
 }
 // each millimetre costs a little, so it keeps only what really helps instead of pushing everything to the end
@@ -433,11 +437,12 @@ function optimoDe(i) {
 // ---------- the controls
 let orden = "zona", abierta = null, busca = "";
 const tratAbiertas = new Set(); // zones open in the treatments list
+let tarjetaT = null; // one treatment as a button, shared with the phone panel
 function pintarTratamientos() {
   const box = $("#smTrat"); if (!box) return;
   const q = busca.trim().toLowerCase();
   const items = TRAT.map((t, i) => ({ t, i, g: (optimos[i + "|" + (V.frente ? 1 : 0) + (V.perfil ? 1 : 0)] || {}).gana })).filter(x => !q || x.t[0].toLowerCase().includes(q) || (ZONAS.find(z => z[0] === x.t[2]) || [, ""])[1].toLowerCase().includes(q));
-  const tarjeta = ({ t, i, g }) => `<button type="button" class="sm-t${activos.has(i) ? " on" : ""}" data-t="${i}" aria-pressed="${activos.has(i)}"><span class="sm-t-n">${esc(t[0])}</span><span class="sm-t-k ${t[1]}">${TIPO[t[1]]}</span><span class="sm-t-g mono${g != null && g >= 0.05 ? " sube" : ""}">${g == null ? "…" : g >= 0.05 ? "+" + g.toFixed(1) : "—"}</span></button>`;
+  const tarjeta = tarjetaT = ({ t, i, g }) => `<button type="button" class="sm-t${activos.has(i) ? " on" : ""}" data-t="${i}" aria-pressed="${activos.has(i)}"><span class="sm-t-n">${esc(t[0])}</span><span class="sm-t-k ${t[1]}">${TIPO[t[1]]}</span><span class="sm-t-g mono${g != null && g >= 0.05 ? " sube" : ""}">${g == null ? "…" : g >= 0.05 ? "+" + g.toFixed(1) : "—"}</span></button>`;
   if (orden === "mejora") {
     const xs = [...items].sort((a, b) => (b.g ?? -1) - (a.g ?? -1));
     box.innerHTML = `<div class="sm-t-l">${xs.map(tarjeta).join("")}</div>`;
@@ -459,7 +464,7 @@ function calcularGanancias() {
   const uno = () => {
     const i = pend.shift(); if (i == null) { calculando = false; return; }
     try { optimoDe(i); } catch (e) {}
-    pintarTratamientos();
+    pintarTratamientos(); if (!zonaM) pintarMovil();
     setTimeout(uno, 0);
   };
   setTimeout(uno, 60);
@@ -518,7 +523,7 @@ function pintarZonas() {
     const n1 = ms.filter(m => mov[m.id]).length;
     return `<details class="sm-z"${abierta === z ? " open" : ""} data-z="${z}"><summary><b>${esc(n)}</b>${n1 ? `<span class="sm-z-n">${n1}</span>` : ""}<i aria-hidden="true">⌄</i></summary><div class="sm-z-b">${ms.map(control).join("")}</div></details>`;
   }).join("");
-  pintarTratCtl();
+  pintarTratCtl(); pintarMovil();
 }
 // the movements of the chosen treatments, together (a double jaw's 4 movements side by side)
 function pintarTratCtl() {
@@ -534,9 +539,10 @@ function pintarTratCtl() {
   box.hidden = !ids.length;
   box.innerHTML = ids.length ? `<p class="sm-tc-h">${ids.length === 1 ? "Tu tratamiento" : `Tus ${ids.length} tratamientos`}</p>${bloques.join("")}` : "";
 }
+const extrasHTML = () => EXTRAS.filter(e => (e.f && V.frente) || (e.p && V.perfil) || (!e.f && !e.p)).map(e => `<button type="button" class="sm-x${extras.has(e.id) ? " on" : ""}" data-x="${e.id}" aria-pressed="${extras.has(e.id)}"><b>${esc(e.n)}</b><small>${esc(e.d)}</small></button>`).join("");
 function pintarExtras() {
-  const box = $("#smExtras"); if (!box) return;
-  box.innerHTML = EXTRAS.filter(e => (e.f && V.frente) || (e.p && V.perfil) || (!e.f && !e.p)).map(e => `<button type="button" class="sm-x${extras.has(e.id) ? " on" : ""}" data-x="${e.id}" aria-pressed="${extras.has(e.id)}"><b>${esc(e.n)}</b><small>${esc(e.d)}</small></button>`).join("");
+  const box = $("#smExtras"); if (box) box.innerHTML = extrasHTML();
+  pintarMovil();
 }
 function pintarActivos() {
   const box = $("#smActivos"); if (!box) return;
@@ -547,9 +553,35 @@ function pintarActivos() {
     + ex.map(e => `<span class="sm-a"><b>${esc(e.n)}</b><button type="button" data-x="${e.id}" aria-label="Quitar ${esc(e.n)}">×</button></span>`).join("");
 }
 
+// ---------- on a phone: the zones as a sideways row of cards; a card opens that zone in the same place, under the photos
+let zonaM = null, modoM = "ajustar";
+function pintarMovil() {
+  const box = $("#smMovil"); if (!box) return;
+  const disp = m => (m.f && V.frente) || (m.p && V.perfil);
+  const llave = (V.frente ? 1 : 0) + "" + (V.perfil ? 1 : 0), gan = i => (optimos[i + "|" + llave] || {}).gana;
+  const cabeza = n => `<button type="button" class="sm-m-back" data-zm="">← Todas las zonas</button><h4 class="sm-m-t">${esc(n)}</h4>`;
+  if (!zonaM) {
+    const cards = ZONAS.map(([z, n]) => {
+      const ts = TRAT.map((t, i) => [t, i]).filter(([t]) => t[2] === z), ms = MOV.filter(m => m.z === z && disp(m));
+      if (!ts.length && !ms.length) return "";
+      const on = ts.filter(([, i]) => activos.has(i)).length + ms.filter(m => mov[m.id]).length, mejor = Math.max(-1, ...ts.map(([, i]) => gan(i) ?? -1));
+      return `<button type="button" class="sm-zc${on ? " on" : ""}" data-zm="${z}"><b>${esc(n)}</b><small>${ts.length ? `${ts.length} ${ts.length === 1 ? "tratamiento" : "tratamientos"}` : `${ms.length} ajustes`}</small>${mejor >= 0.05 ? `<em class="mono">hasta +${mejor.toFixed(1)}</em>` : ""}${on ? `<span class="sm-z-n">${on}</span>` : ""}</button>`;
+    }).join("");
+    const nx = EXTRAS.filter(x => extras.has(x.id)).length;
+    box.innerHTML = `<p class="sm-m-h">Elige una zona</p><div class="sm-zcs">${cards}<button type="button" class="sm-zc${nx ? " on" : ""}" data-zm="extras"><b>Sin cirugía</b><small>Grasa, piel, postura</small>${nx ? `<span class="sm-z-n">${nx}</span>` : ""}</button></div>`;
+    return;
+  }
+  if (zonaM === "extras") { box.innerHTML = cabeza("Sin cirugía") + `<div class="sm-extras">${extrasHTML()}</div>`; return; }
+  const n = (ZONAS.find(q => q[0] === zonaM) || [, ""])[1];
+  const ts = TRAT.map((t, i) => ({ t, i, g: gan(i) })).filter(x => x.t[2] === zonaM), ms = MOV.filter(m => m.z === zonaM && disp(m));
+  box.innerHTML = cabeza(n)
+    + (ts.length && tarjetaT ? `<p class="sm-m-s">Tratamientos</p><div class="sm-t-l">${ts.map(tarjetaT).join("")}</div>` : "")
+    + (ms.length ? `<p class="sm-m-s">Ajustar en milímetros</p><div class="sm-z-b">${ms.map(control).join("")}</div>` : "");
+}
+
 // ---------- export: before and after, front and profile, with the numbers, as one picture
 async function exportar() {
-  const b = $("#smExport"); const t = b.textContent; b.disabled = true; b.textContent = "Preparando…";
+  const b = $("#smExport"), m0 = mezcla; b.disabled = true; b.classList.add("cargando"); mezcla = 1;
   try {
     const vistas = ["frente", "perfil"].filter(k => V[k]);
     const cw = 520, pad = 36, head = 120, pie = 150, gap = 18;
@@ -591,7 +623,8 @@ async function exportar() {
   } catch (e) {
     const m = $("#smMsg"); if (m) { m.textContent = "No pudimos exportar la imagen. Inténtalo de nuevo."; m.className = "msg show err"; }
   }
-  b.disabled = false; b.textContent = t;
+  mezcla = m0; refrescar();
+  b.disabled = false; b.classList.remove("cargando");
 }
 
 // ---------- start
@@ -603,7 +636,8 @@ async function cargarVista(k, url, sexo, pp) {
 }
 export async function iniciar(datos) {
   actuales = datos; base = datos.base || null;
-  for (const k in mov) delete mov[k]; extras.clear(); extrasTrat.clear(); activos.clear(); abierta = null;
+  for (const k in mov) delete mov[k]; extras.clear(); extrasTrat.clear(); activos.clear(); abierta = null; zonaM = null; mezcla = 1;
+  { const mz = $("#smMezcla"); if (mz) mz.value = 100; }
   for (const k in optimos) delete optimos[k];
   V.frente = await cargarVista("frente", datos.url, datos.sexo);
   V.perfil = null;
@@ -636,6 +670,7 @@ export function pedir(texto) { window.rsSimPedido = texto; if (listo) pendiente(
 function eventos() {
   const raiz = $("#simBox");
   raiz.addEventListener("input", e => {
+    if (e.target.id === "smMezcla") { mezcla = +e.target.value / 100; pintar(V.frente); pintar(V.perfil); return; }
     const r = e.target.closest("input[data-m]"); if (!r) return;
     const id = r.dataset.m, x = +r.value, m = MOVP[id];
     if (x) mov[id] = x; else delete mov[id];
@@ -674,12 +709,17 @@ function eventos() {
     if (d.classList.contains("sm-z") && d.open) abierta = d.dataset.z;
   }, true);
   const bq = $("#smBusca"); if (bq) bq.addEventListener("input", () => { busca = bq.value; pintarTratamientos(); });
-  // hold to see the original photos
-  const ver = (si) => { antesVista = si; $$("#simBox .sm-antes").forEach(b => b.classList.toggle("on", si)); pintar(V.frente, si); pintar(V.perfil, si); };
-  $$("#simBox .sm-antes").forEach(b => {
-    b.addEventListener("pointerdown", ev => { ev.preventDefault(); ver(true); });
-    ["pointerup", "pointerleave", "pointercancel"].forEach(n => b.addEventListener(n, () => { if (antesVista) ver(false); }));
-    b.addEventListener("keydown", ev => { if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); ver(true); } });
-    b.addEventListener("keyup", () => ver(false));
+  // on a phone: what the panel under the photos shows (adjust, the measures, or ask Resalta GPT about it)
+  raiz.addEventListener("click", e => {
+    const md = e.target.closest("[data-smodo]");
+    if (md) { modoM = md.dataset.smodo; $$("#simBox [data-smodo]").forEach(b => b.classList.toggle("on", b === md)); raiz.classList.toggle("sm-medidas", modoM === "medidas"); const d = $("#simBox .sm-med"); if (d && modoM === "medidas") d.open = true; return; }
+    const zm = e.target.closest("[data-zm]");
+    if (zm) { zonaM = zm.dataset.zm || null; pintarMovil(); const p = $("#smMovil"); if (p && innerWidth <= 900) p.scrollIntoView({ block: "nearest" }); return; }
+    const gp = e.target.closest("#smGpt");
+    if (gp) {
+      const cosas = [...TRAT.filter((_, i) => activos.has(i)).map(t => t[0]), ...MOV.filter(m => mov[m.id]).map(m => `${m.n.toLowerCase()} ${mmTxt(m, mov[m.id])}`), ...EXTRAS.filter(x => extras.has(x.id)).map(x => x.n.toLowerCase())];
+      gp.dataset.preguntar = cosas.length ? `Simulé esto en mi cara: ${cosas.join(", ")}. ¿Qué opinas y qué tendría que saber antes?` : "¿Qué cambio en mi cara me subiría más la armonía?";
+    }
   });
+  const sel = $("#simBox .sm-pegado"); if (sel) sel.addEventListener("contextmenu", e => e.preventDefault());
 }

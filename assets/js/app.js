@@ -1765,7 +1765,7 @@
     });
     function vpTab(t) {
       marcaTab(t); quitarCta();
-      if (t === "analisis" && vpOrder && !vpAnMontado) vpAnMontado = import("/assets/js/panel2.js?v=71").then(async m => { await m.montarPrevia({ o: vpOrder, sb, user, fecha: fecha(vpOrder.created_at), box: $("#p2AnVP") }); return m; }).catch(e => { console.warn("previa analisis", e); vpAnMontado = null; });
+      if (t === "analisis" && vpOrder && !vpAnMontado) vpAnMontado = import("/assets/js/panel2.js?v=72").then(async m => { await m.montarPrevia({ o: vpOrder, sb, user, fecha: fecha(vpOrder.created_at), box: $("#p2AnVP") }); return m; }).catch(e => { console.warn("previa analisis", e); vpAnMontado = null; });
       $("#vpRes").hidden = t !== "inicio"; $("#vpAn").hidden = t !== "analisis"; $("#vpPlan").hidden = t !== "plan"; $("#vpSim").hidden = t !== "simular"; $("#vpGpt").hidden = t !== "chat"; if (t === "simular") demoSim(); if (t === "chat") demoGpt(); if (t === "plan") planVP();
       $$("#vp [data-vp-tab]").forEach(b => { if (b.closest(".vp-tabs")) b.classList.toggle("on", b.dataset.vpTab === t); });
       $$("#appTabs [data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
@@ -2135,7 +2135,7 @@
 
     let sim = null, actual = null;
     function irA(tab) {
-      marcaTab(tab); quitarCta();
+      marcaTab(tab); quitarCta(); document.documentElement.dataset.tab = tab;
       $$("#dashNav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       $$("#appTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
       $$("#repBody .dash-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
@@ -2344,7 +2344,10 @@
     }
     // Historial: a page of their conversations inside Resalta GPT; tapping one opens it
     const limpio = t => String(t || "").split("\n").filter(l => !/^\s*(\[\[|SIGUE:|SIM\s*\{)/.test(l)).join(" ").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+    // on a computer the conversations are a column beside the chat; on a phone, a page of their own
+    const conLado = () => matchMedia("(min-width:1000px)").matches;
     function verHistoria(si) {
+      if (conLado()) { $("#rg").classList.remove("en-historia"); $("#rgHistoria").hidden = false; if (!$("#rgHistoriaL").dataset.ok) pintarHistorial(); return; }
       $("#rg").classList.toggle("en-historia", si); $("#rgHistoria").hidden = !si;
       if (si) { pintarHistorial(); $("#rg").scrollIntoView({ block: "start", behavior: "smooth" }); }
     }
@@ -2352,6 +2355,7 @@
       const box = $("#rgHistoriaL"); box.innerHTML = '<p class="hint">Cargando tus conversaciones…</p>';
       let lista = [];
       try { lista = (await fnCall("chat", { order_id: abierto, accion: "conversaciones" })).conversaciones || []; } catch (e) {}
+      box.dataset.ok = "1";
       if (!lista.length) { box.innerHTML = '<p class="hint">Todavía no tienes conversaciones. Empieza una con Nuevo chat.</p>'; return; }
       const f = d => new Date(d).toLocaleDateString("es-MX", { day: "numeric", month: "long" }) + " · " + new Date(d).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
       box.innerHTML = lista.map(c => { const n = Math.ceil(c.mensajes / 2); return `<div class="rg-conv${c.conv === chatConv ? " on" : ""}"><button type="button" class="rg-conv-b" data-conv="${esc(c.conv)}"><b>${esc(c.titulo || "Conversación")}</b>${c.ultima ? `<span>${esc(limpio(c.ultima).slice(0, 140))}</span>` : ""}<small>${f(c.ultimo)} · ${n} ${n === 1 ? "pregunta" : "preguntas"}</small></button><button type="button" class="rg-conv-x" data-borrar-conv="${esc(c.conv)}" aria-label="Borrar esta conversación" title="Borrar">×</button></div>`; }).join("");
@@ -2388,6 +2392,7 @@
       try {
         const r = await fnCall("chat", { order_id: abierto, conv: chatConv, mensaje: texto, modo: modoChat(), contexto: P2 ? P2.contextoChat() : null });
         espera.classList.remove("pensando"); poner(espera, r.respuesta, "re", true);
+        if (r.conv && r.conv !== chatConv && conLado()) setTimeout(pintarHistorial, 0);
         if (r.conv) chatConv = r.conv;
         Object.keys(chatHist).forEach(k => { if (k.startsWith(abierto + "|")) delete chatHist[k]; });
       } catch (e) {
@@ -2414,7 +2419,7 @@
         verHistoria(false); chatConv = null; $("#chatLog").innerHTML = ""; vacio(true); $("#chatIn").focus();
       });
       if ($("#rgHistBtn")) {
-        $("#rgHistBtn").addEventListener("click", () => verHistoria(!$("#rg").classList.contains("en-historia")));
+        $("#rgHistBtn").addEventListener("click", () => { if (conLado()) { $("#rg").classList.toggle("sin-lado"); return; } verHistoria(!$("#rg").classList.contains("en-historia")); });
         $("#rgVolver").addEventListener("click", () => verHistoria(false));
         $("#rgHistoriaL").addEventListener("click", async e => {
           const x = e.target.closest("[data-borrar-conv]");
@@ -2782,11 +2787,24 @@
         return;
       }
       if (!sim && actual) {
-        sim = import("/assets/js/simular.js?v=64").then(m => m.iniciar(actual)).then(() => { $("#simWait").hidden = true; $("#simBox").hidden = false; })
+        sim = import("/assets/js/simular.js?v=65").then(m => m.iniciar(actual)).then(() => { $("#simWait").hidden = true; $("#simBox").hidden = false; })
           .catch(e => { sim = null; $("#simWait").hidden = true; msg($("#simMsg"), e && e.message === "sin_foto" ? "No encontramos tu foto de frente para simular." : "No pudimos preparar el simulador. Vuelve a intentarlo en un momento."); });
       }
     }
     $$("#dashNav button").forEach(b => b.addEventListener("click", () => irA(b.dataset.tab)));
+    // On a phone only the section tabs stay on screen: the top bar slides away going down and comes back going up
+    {
+      let y0 = scrollY, t = false;
+      addEventListener("scroll", () => {
+        if (t) return; t = true;
+        requestAnimationFrame(() => {
+          t = false; const y = scrollY, d = y - y0;
+          if (Math.abs(d) < 6 && y > 120) return;
+          document.documentElement.classList.toggle("nav-oculta", innerWidth <= 900 && y > 120 && d > 0 && !$("#reportArea").hidden);
+          y0 = y;
+        });
+      }, { passive: true });
+    }
 
     const li = arr => (arr || []).map(x => `<li>${esc(x)}</li>`).join("");
     const NIVEL = { alto: "Impacto alto", medio: "Impacto medio", bajo: "Impacto bajo" };
@@ -2969,7 +2987,7 @@
 
       // Beta 2 panel (Figma 9.1 to 9.6): Resumen, Análisis and Plan are drawn from this same report
       try {
-        const m = await import("/assets/js/panel2.js?v=71"); P2 = m;
+        const m = await import("/assets/js/panel2.js?v=72"); P2 = m;
         await m.montar({ r, o, sb, user, irA, moneda, planNombre: (C.PLAN_NAMES || {})[o.tier] || "", fecha: fecha(o.paid_at || o.created_at), chatIncluido: chatIncluido(o),
           guardarPerfil: async (p, foto) => { const datos = { ...compactarPerfil(p), foto: foto || "perfil_izq" }; await fnCall("generar-reporte", { order_id: o.id, accion: "ajustar", vista: "perfil", datos }); o.medidas.perfil = datos; },
           preguntar: q => { irA("chat"); if (chatIncluido(o)) setTimeout(() => { $("#chatIn").value = q; $("#chatIn").focus(); }, 60); },

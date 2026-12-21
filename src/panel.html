@@ -209,7 +209,7 @@
         <button type="button" data-tab="analisis">Análisis</button>
         <button type="button" data-tab="plan">Plan</button>
         <button type="button" data-tab="simular">Simular</button>
-        <button type="button" data-tab="chat">Resalta GPT</button>
+        <button type="button" data-tab="chat"><span class="nav-lg">Resalta </span>GPT</button>
       </nav>
       <div class="dash-body">
         <div class="rep-head" hidden>
@@ -308,17 +308,19 @@
                 <div class="sm-pegado">
                 <div class="sm-scores" id="smScores" aria-live="polite"></div>
                 <div class="sm-fotos">
-                  <figure class="sm-col"><div class="sm-stage"><canvas id="smCvF" role="img" aria-label="Tu foto de frente con los cambios"></canvas><button type="button" class="sm-antes">Mantén para ver antes</button></div><figcaption><span>Frente</span><span id="smFrenteN"></span></figcaption></figure>
-                  <figure class="sm-col" id="smColP"><div class="sm-stage"><canvas id="smCvP" role="img" aria-label="Tu foto de perfil con los cambios"></canvas><button type="button" class="sm-antes">Mantén para ver antes</button></div><figcaption><span>Perfil</span><span id="smPerfilN"></span></figcaption></figure>
+                  <figure class="sm-col"><div class="sm-stage"><canvas id="smCvF" role="img" aria-label="Tu foto de frente con los cambios"></canvas></div><figcaption><span>Frente</span><span id="smFrenteN"></span></figcaption></figure>
+                  <figure class="sm-col" id="smColP"><div class="sm-stage"><canvas id="smCvP" role="img" aria-label="Tu foto de perfil con los cambios"></canvas></div><figcaption><span>Perfil</span><span id="smPerfilN"></span></figcaption></figure>
                 </div>
+                <div class="sm-barra"><span>Antes</span><input type="range" id="smMezcla" min="0" max="100" step="1" value="100" aria-label="De antes a después"><span>Después</span><button type="button" class="sm-ico" id="smReset" aria-label="Reiniciar" title="Reiniciar">↺</button><button type="button" class="sm-ico" id="smExport" aria-label="Exportar foto" title="Exportar foto">⤓</button></div>
                 </div>
                 <p class="hint" id="smSinPerfil" hidden>No pudimos leer tu foto de perfil, así que solo simulamos el frente. Con una foto de perfil nueva verías los dos.</p>
                 <div class="sm-activos" id="smActivos" hidden></div>
-                <div class="sm-acc"><button type="button" class="btn btn-primary" id="smExport">⤓ Exportar foto</button><button type="button" class="btn btn-ghost" id="smReset">Reiniciar</button></div>
                 <div class="msg" id="smMsg"></div>
                 <details class="card sm-med"><summary><b>Lo que cambia en tus medidas</b><i aria-hidden="true">⌄</i></summary><div id="smDelta"></div></details>
               </div>
               <div class="sm-ctl">
+                <div class="sm-seg" role="tablist" aria-label="Simulador"><button type="button" class="on" data-smodo="ajustar">Ajustar</button><button type="button" data-smodo="medidas">Medidas</button><button type="button" id="smGpt">✦ Resalta GPT</button></div>
+                <div class="sm-movil" id="smMovil"></div>
                 <section class="sm-sec sm-sec-mov"><div class="sm-tc" id="smTratCtl" hidden></div><p class="hint sm-nota" id="smNota" hidden></p></section>
                 <section class="sm-sec">
                   <div class="sm-sec-h"><h4>Tratamientos</h4><div class="sm-orden"><button type="button" data-orden="zona" class="on">Por zona</button><button type="button" data-orden="mejora">Lo que más te sube</button></div></div>
