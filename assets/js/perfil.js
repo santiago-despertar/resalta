@@ -402,6 +402,16 @@ export async function analizarPerfil(image, sexo) {
   if (!me || me.y <= yPog) falla("perfil_no_claro");
   // neck corner, only when the wall can be seen under the chin
   let c = null, ne = null, prof = 0; const detras = sub.filter(q => q.x < me.x);
+  // a neck that drops almost straight down has no bottom to find column by column: from the last one, follow its front edge down
+  if (detras.length > 0.12 * L) {
+    const u = detras[detras.length - 1], fin = Math.min(T - 2, me.y + 0.5 * L); let ant = u.x;
+    for (let y = Math.round(u.y) + 2; y < fin; y += 2) {
+      let x = u.x - 0.12 * L; if (!persona(x, y) || cl(x, y) === 4) break; // the collar, or the neck ends here
+      while (x < me.x && persona(x + 1, y)) x++;
+      if (cl(x - 1, y) === 4 || x > ant + 0.06 * L) break;
+      ant = x; detras.push({ x, y });
+    }
+  }
   if (detras.length > 0.12 * L) { ne = detras[detras.length - 1]; const dx = ne.x - me.x, dy = ne.y - me.y, n = Math.hypot(dx, dy) || 1;
     detras.forEach(q => { const t = (-(q.x - me.x) * dy + (q.y - me.y) * dx) / n; if (t > prof) { prof = t; c = q; } }); }
   if (!c || prof < 0.03 * L || me.x - c.x < 0.1 * L) { c = { x: me.x - 0.38 * L, y: me.y + 0.06 * L }; ne = null; }
