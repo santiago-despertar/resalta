@@ -415,7 +415,7 @@ export async function analizarPerfil(image, sexo) {
   // the same piece with more room around it; the reading counts only if it is this same face
   const ancha = recorte(cx, cy, lado * 1.5, g, d), v = await giroCara(ancha.c), z = q => ({ x: (q.x - 0.5) * 1.5 * T + T / 2, y: (q.y - 0.5) * 1.5 * T + T / 2 });
   let giro = null; if (v) { const n = z(v.nariz), nx = Math.floor(n.x / e), ny = Math.floor(n.y / e); if (Math.hypot(n.x - a[yPrn], n.y - yPrn) < 0.25 * L || (nx >= 0 && ny >= 0 && nx < mw && ny < mw && enF[ny * mw + nx])) giro = v.grados; }
-  if (giro !== null && giro < 47) falla("perfil_de_frente");
+  if (giro !== null && giro < 44) falla("perfil_de_frente");
   if (objeto > 0.12 * filas) falla("perfil_objeto");
   let entre = 0, lentes = 0, pelo = 0; for (let y = yG; y <= yN + 0.05 * L; y++) { entre++; if (tapa[y] === 2) lentes++; if (tapa[y] === 3) pelo++; }
   if (lentes + pelo > 0.7 * entre) falla("perfil_tapado");
@@ -427,7 +427,7 @@ export async function analizarPerfil(image, sexo) {
   const ps = Object.values(puntos).filter(Boolean), xs = ps.map(q => q.x), ys = ps.map(q => q.y);
   const caja = { x0: Math.min(...xs) - (d < 0 ? 0 : 0.35 * H), x1: Math.max(...xs) + (d > 0 ? 0 : 0.35 * H), y0: Math.min(...ys), y1: Math.max(...ys) };
   const zonas = ZONAS_PERFIL.map(([id, nombre]) => { const ms = out.filter(x => x.zona === id); return { id, nombre, puntaje: ms.length ? Math.round(ms.reduce((t, x) => t + x.puntaje, 0) / ms.length) : null }; }).filter(z => z.puntaje !== null);
-  const avisos = []; if (H < 0.12 * Hh) avisos.push("La cara se ve pequeña en la foto de perfil. Acércate un poco más.");
+  const avisos = []; if (H < 130) avisos.push("La cara se ve pequeña en la foto de perfil. Acércate un poco más.");
   if (pelo > 0.25 * entre) avisos.push("El cabello tapa tu ceja. Recógelo para que esa parte salga exacta.");
   if (lentes > 0.25 * entre) avisos.push("Los lentes tapan el inicio de tu nariz. Quítatelos para que esa parte salga exacta.");
   if (giro !== null && giro < 52) avisos.push("Tu cara no está del todo de lado. Gira un poco más, hasta que ya no se vea tu otra ceja.");
