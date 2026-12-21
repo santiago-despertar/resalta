@@ -30,6 +30,8 @@ async function giroCara(c) {
 }
 export function precargarPerfil() { getSegmenter().catch(() => {}); }
 
+import { enderezar } from "/assets/js/armonia.js?v=2";
+
 const deg = (r) => (r * 180) / Math.PI;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function angleAt(v, a, b) {
@@ -56,20 +58,6 @@ function puntaje(v, lo, hi, tipo) {
   else if (tipo === "bajo") z = Math.max(0, v - lo) / half;
   else z = Math.abs(v - (lo + hi) / 2) / half;
   return Math.round(100 / (1 + Math.pow(z / 1.6, 2)));
-}
-
-// How far the head leans in the photo, in degrees, read from the points themselves (brow to nose base and nasion to
-// chin against an average face). A few degrees are mostly left
-// alone, because that much can be the person's own profile; a clear tilt is taken out almost whole.
-export function giroCabeza(P, d) {
-  const lean = (a, b) => deg(Math.atan2(d * (b.x - a.x), b.y - a.y)), v = ((lean(P.G, P.Sn) - 5.2) + (lean(P.N, P.Pog) - 4.6)) / 2;
-  return v ** 3 / (v * v + 36);
-}
-// the same points with the head upright, so what is measured against a vertical doesn't change with the photo
-export function enderezar(P, d) {
-  const g = (giroCabeza(P, d) * d * Math.PI) / 180, co = Math.cos(g), se = Math.sin(g), o = P.Sn;
-  const gira = s => q => q && { x: o.x + (q.x - o.x) * co - s * (q.y - o.y) * se, y: o.y + s * (q.x - o.x) * se + (q.y - o.y) * co };
-  return { puntos: Object.fromEntries(Object.entries(P).map(([k, q]) => [k, gira(1)(q)])), volver: gira(-1) };
 }
 
 // All profile measurements from the named points. d is 1 when the face looks to the right of the photo.
@@ -348,6 +336,7 @@ export async function analizarPerfil(image, sexo) {
     if (!F) falla("perfil_no_claro");
     E = encajar(M, F, [1], rango(-12, 12, 2), 0.55, 1.15);
     if (!E) falla("perfil_no_claro");
+    if (Math.abs(E.g) <= 2 && Math.abs(E.L / M.w * 2.1 - 1) < 0.06) break; // already straight and at the right size
   }
   const { cat, fondo, w: mw } = M, e = T / mw, L = E.L * e, yN0 = E.N.y * e;
   const cl = (x, y) => { x = Math.floor(x / e); y = Math.floor(y / e); return x < 0 || y < 0 || x >= mw || y >= mw ? 0 : cat[y * mw + x]; };

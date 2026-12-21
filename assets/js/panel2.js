@@ -24,7 +24,7 @@ let S = null; // state of the mounted panel
 
 // ---------- entry point, called by app.js once the report is painted
 export async function montar(ctx) {
-  A = A || await import("/assets/js/armonia.js?v=1");
+  A = A || await import("/assets/js/armonia.js?v=2");
   const { r, o } = ctx;
   const b2 = (o.medidas && o.medidas.beta2) || null;
   S = { ...ctx, b2, P: puntajes(r, b2), pil: { res: "general", fort: "armonia", mej: "armonia", pot: "general", an: "armonia", anVista: "frente", plan: "general" }, abiertos: {} };
@@ -40,7 +40,7 @@ export async function montar(ctx) {
 // ---------- the free preview's Análisis tab: the same view, with only the front harmony numbers open.
 // Profile, the other pillars, the point editor and Resalta GPT stay locked (data-vp-lock opens the upgrade in app.js).
 export async function montarPrevia(ctx) {
-  A = A || await import("/assets/js/armonia.js?v=1");
+  A = A || await import("/assets/js/armonia.js?v=2");
   const b2 = (ctx.o.medidas && ctx.o.medidas.beta2) || null;
   S = { ...ctx, r: {}, b2, previa: true, anBox: ctx.box, P: { armonia: b2 && b2.resumen ? b2.resumen.armonia : null }, pil: { an: "armonia", anVista: "frente" }, abiertos: {}, _pasos: [], planNombre: "Vista previa" };
   for (const k in IMGS) delete IMGS[k];
@@ -424,6 +424,8 @@ const MOTIVO = {
   perfil_objeto: "En tu foto, la mano o el celular queda enfrente de tu cara, y así las medidas saldrían mal. Sube otra donde no haya nada enfrente.",
   perfil_cortado: "Tu cara queda cortada en la foto. Sube otra donde se vea completa, de la frente al cuello.",
   conexion: "No pudimos medir tu perfil. Revisa tu conexión y vuelve a abrir esta página.",
+  perfil_de_frente: "Tu cara no está de lado en esa foto. Sube otra girando hasta que ya no se vea tu otra ceja.",
+  perfil_tapado: "Los lentes, la gorra o el cabello tapan el inicio de tu nariz. Sube otra con esa parte libre.",
   perfil_no_claro: "No pudimos leer bien tu perfil en esa foto. Sube otra de lado, con buena luz y un fondo liso.",
 };
 function aplicarPerfil(p) {
@@ -436,7 +438,7 @@ function aplicarPerfil(p) {
 async function medirPerfilOtraVez() {
   const yo = S; S.pfEstado = "midiendo"; pintarAnalisis();
   try {
-    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=27"), cargarImg("perfil")]);
+    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=28"), cargarImg("perfil")]);
     const p = await analizarPerfil(img, S.b2.sexo || (S.o.answers || {}).sexo || "hombre");
     if (yo !== S) return;
     // the saved box came from an older, wrong reading of this photo: keep the good one (once)
@@ -455,7 +457,7 @@ async function subirPerfil(file) {
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
     blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
     img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); });
-    const { analizarPerfil } = await import("/assets/js/perfil.js?v=27");
+    const { analizarPerfil } = await import("/assets/js/perfil.js?v=28");
     p = await analizarPerfil(img, S.b2.sexo || (S.o.answers || {}).sexo || "hombre"); // checked before it replaces anything
   } catch (e) { return falla(motivoPerfil(e)); }
   try {
@@ -833,7 +835,7 @@ async function completarArmonia() {
     const sexo = (S.o.answers || {}).sexo || "hombre";
     const carga = async k => { const { data } = await S.sb.storage.from("fotos").createSignedUrl(`${S.user.id}/${S.o.id}/${k}.jpg`, 600); if (!data) throw new Error("sin_foto"); return new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = data.signedUrl; }); };
     const pfk = (S.o.medidas.perfil && S.o.medidas.perfil.foto) || "perfil_izq";
-    const [{ analizar }, { analizarPerfil, extrasFrente }, imgF] = await Promise.all([import("/assets/js/medidas.js?v=24"), import("/assets/js/perfil.js?v=27"), carga("frente")]);
+    const [{ analizar }, { analizarPerfil, extrasFrente }, imgF] = await Promise.all([import("/assets/js/medidas.js?v=24"), import("/assets/js/perfil.js?v=28"), carga("frente")]);
     const fr = await analizar(imgF, sexo);
     const ex = await extrasFrente(imgF, fr.puntos).catch(() => ({}));
     const f = A.medirFrente(fr.puntos, sexo, ex);
@@ -912,7 +914,7 @@ document.addEventListener("click", async e => {
   const ir = t.closest("[data-ir]");
   if (ir && t.closest("#p2Res,#p2An,#p2Plan,#p2Modal")) {
     // "Verlo en mi cara" opens the simulator with that treatment already applied
-    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=61").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
+    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=62").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
     S.irA(ir.dataset.ir); return;
   }
 });
@@ -999,7 +1001,7 @@ function cargarImg(v) {
 async function puntosPerfil() {
   if (S.b2 && S.b2.pp) return S.b2.pp;
   if (!S._pp) S._pp = (async () => {
-    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=27"), cargarImg("perfil")]);
+    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=28"), cargarImg("perfil")]);
     const p = await analizarPerfil(img, (S.o.answers || {}).sexo || "hombre");
     const pp = ppDe(p); if (S.b2) S.b2.pp = pp; return pp;
   })();
