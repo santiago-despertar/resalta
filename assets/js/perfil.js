@@ -44,10 +44,11 @@ function puntaje(v, lo, hi, tipo) {
 }
 
 // How far the head leans in the photo, in degrees, read from the points themselves (brow to nose base and nasion to
-// chin against an average face). Up to 6 degrees is left alone, because that much is the person's own profile.
+// chin against an average face). A few degrees are mostly left
+// alone, because that much can be the person's own profile; a clear tilt is taken out almost whole.
 export function giroCabeza(P, d) {
   const lean = (a, b) => deg(Math.atan2(d * (b.x - a.x), b.y - a.y)), v = ((lean(P.G, P.Sn) - 5.2) + (lean(P.N, P.Pog) - 4.6)) / 2;
-  return Math.sign(v) * Math.max(0, Math.abs(v) - 6);
+  return v ** 3 / (v * v + 36);
 }
 // the same points with the head upright, so what is measured against a vertical doesn't change with the photo
 export function enderezar(P, d) {
