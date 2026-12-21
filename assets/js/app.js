@@ -753,7 +753,7 @@
 
     // Engines load in the background while they read the rules (one after the other: they share a 2 MB file).
     import("/assets/js/medidas.js?v=24").then(m => m.precargar()).catch(() => {})
-      .then(() => import("/assets/js/perfil.js?v=28")).then(m => m.precargarPerfil()).catch(() => {});
+      .then(() => import("/assets/js/perfil.js?v=29")).then(m => m.precargarPerfil()).catch(() => {});
 
     async function reducir(file) {
       const img = await createImageBitmap(file);
@@ -804,7 +804,7 @@
       try {
         const bmp = await createImageBitmap(blob);
         if (key === "frente") { const { analizar } = await import("/assets/js/medidas.js?v=24"); medido.frente = await analizar(bmp, "hombre"); }
-        else { const { analizarPerfil } = await import("/assets/js/perfil.js?v=28"); medido.perfil = await analizarPerfil(bmp, "hombre"); }
+        else { const { analizarPerfil } = await import("/assets/js/perfil.js?v=29"); medido.perfil = await analizarPerfil(bmp, "hombre"); }
         bmps[key] = bmp; fotos[key] = blob; sexoMedido = "hombre";
         centrarFoto(drop, bmp, (key === "frente" ? medido.frente : medido.perfil).caja, key !== "frente");
         etapa = "subir";
@@ -824,7 +824,6 @@
           : motivo === "perfil_cortado" ? "Tu cara queda cortada en la foto. Aléjate un poco para que se vea completa, de la frente al cuello."
           : motivo === "perfil_objeto" ? "Algo queda enfrente de tu perfil, como la mano o el celular. Pide que alguien te la tome, o apoya el celular y usa el temporizador."
           : motivo === "perfil_de_frente" ? "Tu cara no está de lado. Gira hasta que ya no se vea tu otra ceja y se vean tu oreja y tu mandíbula."
-          : motivo === "perfil_tapado" ? "Los lentes, la gorra o el cabello tapan el inicio de tu nariz. Quítatelos o recógete el cabello y toma otra."
           : /fetch|network|load|wasm|model/i.test(motivo) ? "No pudimos preparar el análisis. Revisa tu conexión y vuelve a subir la foto."
           : key === "frente" ? "No pudimos leer bien tu cara. Sube otra de frente, con buena luz y sin lentes."
           : "No pudimos leer bien tu perfil. Sube otra donde ya no se vea tu otra ceja y se vean tu oreja y tu mandíbula.";
@@ -846,7 +845,7 @@
       chip(false);
       try {
         if (sexo && sexo !== sexoMedido) {
-          const [{ analizar }, { analizarPerfil }] = await Promise.all([import("/assets/js/medidas.js?v=24"), import("/assets/js/perfil.js?v=28")]);
+          const [{ analizar }, { analizarPerfil }] = await Promise.all([import("/assets/js/medidas.js?v=24"), import("/assets/js/perfil.js?v=29")]);
           medido.frente = await analizar(bmps.frente, sexo);
           if (bmps.perfil) medido.perfil = await analizarPerfil(bmps.perfil, sexo).catch(() => medido.perfil);
           sexoMedido = sexo;
@@ -854,14 +853,14 @@
         const medidas = medido.perfil ? { ...compactar(medido.frente), perfil: { ...compactarPerfil(medido.perfil), foto: "perfil_izq" } } : compactar(medido.frente);
         // Beta 2: the harmony pillar with Matías's 66 measurements, ranges and curve (assets/js/armonia.js)
         try {
-          const [A, { extrasFrente }] = await Promise.all([import("/assets/js/armonia.js?v=2"), import("/assets/js/perfil.js?v=28")]);
+          const [A, { extrasFrente }] = await Promise.all([import("/assets/js/armonia.js?v=3"), import("/assets/js/perfil.js?v=29")]);
           const sx = sexo || resp.sexo || "hombre";
           const ex = await extrasFrente(bmps.frente, medido.frente.puntos);
           const f = A.medirFrente(medido.frente.puntos, sx, ex);
-          const pf = medido.perfil && medido.perfil.puntos ? A.medirPerfilPuntos(medido.perfil.puntos, medido.perfil.d, sx) : null;
+          const pf = medido.perfil && medido.perfil.puntos ? A.medirPerfilPuntos(medido.perfil.puntos, medido.perfil.d, sx, medido.perfil.ocultos) : null;
           const r1 = v => Math.round(v * 10) / 10;
-          const pp = medido.perfil && medido.perfil.puntos ? { d: medido.perfil.d, ancho: medido.perfil.ancho, alto: medido.perfil.alto, pts: Object.fromEntries(Object.entries(medido.perfil.puntos).filter(([, q]) => q).map(([k, q]) => [k, [r1(q.x), r1(q.y)]])) } : null;
-          medidas.beta2 = { v: 1, sexo: sx, frente: f, perfil: pf, resumen: A.resumenArmonia(f, pf), Tr: ex.Tr || null,
+          const pp = medido.perfil && medido.perfil.puntos ? { d: medido.perfil.d, ancho: medido.perfil.ancho, alto: medido.perfil.alto, pts: Object.fromEntries(Object.entries(medido.perfil.puntos).filter(([k, q]) => q && !(medido.perfil.ocultos || []).includes(k)).map(([k, q]) => [k, [r1(q.x), r1(q.y)]])) } : null;
+          medidas.beta2 = { v: 1, vp: A.VERSION_PERFIL, sexo: sx, frente: f, perfil: pf, resumen: A.resumenArmonia(f, pf), Tr: ex.Tr || null,
             puntos: medido.frente.puntos.map(q => [r1(q.x), r1(q.y)]), ancho: medido.frente.ancho, alto: medido.frente.alto, pp };
         } catch (e) { console.warn("armonia", e); }
         if (order) { const { error } = await sb.from("orders").update({ medidas }).eq("id", order.id); if (error) throw error; }
@@ -1765,7 +1764,7 @@
     });
     function vpTab(t) {
       marcaTab(t); quitarCta();
-      if (t === "analisis" && vpOrder && !vpAnMontado) vpAnMontado = import("/assets/js/panel2.js?v=69").then(async m => { await m.montarPrevia({ o: vpOrder, sb, user, fecha: fecha(vpOrder.created_at), box: $("#p2AnVP") }); return m; }).catch(e => { console.warn("previa analisis", e); vpAnMontado = null; });
+      if (t === "analisis" && vpOrder && !vpAnMontado) vpAnMontado = import("/assets/js/panel2.js?v=70").then(async m => { await m.montarPrevia({ o: vpOrder, sb, user, fecha: fecha(vpOrder.created_at), box: $("#p2AnVP") }); return m; }).catch(e => { console.warn("previa analisis", e); vpAnMontado = null; });
       $("#vpRes").hidden = t !== "inicio"; $("#vpAn").hidden = t !== "analisis"; $("#vpPlan").hidden = t !== "plan"; $("#vpSim").hidden = t !== "simular"; $("#vpGpt").hidden = t !== "chat"; if (t === "simular") demoSim(); if (t === "chat") demoGpt(); if (t === "plan") planVP();
       $$("#vp [data-vp-tab]").forEach(b => { if (b.closest(".vp-tabs")) b.classList.toggle("on", b.dataset.vpTab === t); });
       $$("#appTabs [data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
@@ -2064,7 +2063,7 @@
       return new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = s.signedUrl; });
     };
     async function medirPerfilGuardado(o) {
-      const { analizarPerfil } = await import("/assets/js/perfil.js?v=28");
+      const { analizarPerfil } = await import("/assets/js/perfil.js?v=29");
       for (const key of ["perfil_izq", "perfil_der"]) {
         try { return { ...compactarPerfil(await analizarPerfil(await cargarFoto(o, key), (o.answers || {}).sexo)), foto: key }; } catch (e) {}
       }
@@ -2782,7 +2781,7 @@
         return;
       }
       if (!sim && actual) {
-        sim = import("/assets/js/simular.js?v=62").then(m => m.iniciar(actual)).then(() => { $("#simWait").hidden = true; $("#simBox").hidden = false; })
+        sim = import("/assets/js/simular.js?v=63").then(m => m.iniciar(actual)).then(() => { $("#simWait").hidden = true; $("#simBox").hidden = false; })
           .catch(e => { sim = null; $("#simWait").hidden = true; msg($("#simMsg"), e && e.message === "sin_foto" ? "No encontramos tu foto de frente para simular." : "No pudimos preparar el simulador. Vuelve a intentarlo en un momento."); });
       }
     }
@@ -2876,7 +2875,7 @@
             const vista = b.dataset.pe, key = vista === "perfil" ? (pf.foto || "perfil_izq") : "frente";
             b.disabled = true; clearMsg($("#peMsg"));
             try {
-              const [img, { editarPuntos }] = await Promise.all([cargarFoto(o, key), import("/assets/js/puntos.js?v=10")]);
+              const [img, { editarPuntos }] = await Promise.all([cargarFoto(o, key), import("/assets/js/puntos.js?v=11")]);
               const res = await editarPuntos({ vista, img, sexo: (o.answers || {}).sexo });
               if (res) {
                 const datos = vista === "perfil" ? { ...compactarPerfil(res), foto: key } : compactar(res);
@@ -2969,7 +2968,7 @@
 
       // Beta 2 panel (Figma 9.1 to 9.6): Resumen, Análisis and Plan are drawn from this same report
       try {
-        const m = await import("/assets/js/panel2.js?v=69"); P2 = m;
+        const m = await import("/assets/js/panel2.js?v=70"); P2 = m;
         await m.montar({ r, o, sb, user, irA, moneda, planNombre: (C.PLAN_NAMES || {})[o.tier] || "", fecha: fecha(o.paid_at || o.created_at), chatIncluido: chatIncluido(o),
           guardarPerfil: async (p, foto) => { const datos = { ...compactarPerfil(p), foto: foto || "perfil_izq" }; await fnCall("generar-reporte", { order_id: o.id, accion: "ajustar", vista: "perfil", datos }); o.medidas.perfil = datos; },
           preguntar: q => { irA("chat"); if (chatIncluido(o)) setTimeout(() => { $("#chatIn").value = q; $("#chatIn").focus(); }, 60); },

@@ -30,7 +30,7 @@ async function giroCara(c) {
 }
 export function precargarPerfil() { getSegmenter().catch(() => {}); }
 
-import { enderezar } from "/assets/js/armonia.js?v=2";
+import { enderezar } from "/assets/js/armonia.js?v=3";
 
 const deg = (r) => (r * 180) / Math.PI;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -62,8 +62,9 @@ function puntaje(v, lo, hi, tipo) {
 
 // All profile measurements from the named points. d is 1 when the face looks to the right of the photo.
 // Exported so the simulator can move the points and measure again.
-export function medirPuntos(Pt, d, sexo) {
-  const { puntos: P0, volver } = enderezar(Pt, d);
+// ocultos: names of points that could not be seen (behind glasses, a cap, a hand): what depends on them is left out.
+export function medirPuntos(Pt, d, sexo, ocultos = []) {
+  const { puntos: P0, volver } = enderezar(Pt, d), tapados = ocultos.map(k => P0[k]).filter(Boolean);
   const { G, N, Prn, Cm, Sn, Ls, Sto, Li, B, Pog, Me, C, Ne, Tr } = P0;
   const mm = (sexo === "mujer" ? 115 : sexo === "hombre" ? 125 : 120) / Math.abs(Me.y - N.y); // N-Me ≈ 120 mm
   const fwd = (p, q) => d * (p.x - q.x); // how far p sits in front of q, px
@@ -71,6 +72,7 @@ export function medirPuntos(Pt, d, sexo) {
 
   const out = [];
   const add = (x) => {
+    if (tapados.length && x.lineas.some(l => l.some(q => tapados.includes(q)))) return;
     x.valor = round(x.valor, x.unidad === "°" ? 1 : x.unidad === " mm" ? 1 : 2);
     x.estado = estado(x.valor, x.rango[0], x.rango[1]);
     x.puntaje = puntaje(x.valor, x.rango[0], x.rango[1], x.tipo);
@@ -364,6 +366,12 @@ export async function analizarPerfil(image, sexo) {
   }
   const mediana = crudo.map((v, y) => { if (v === null) return null; const q = []; for (let j = y - 5; j <= y + 5; j++) if (crudo[j] != null) q.push(crudo[j]); q.sort((a, b) => a - b); return q[q.length >> 1]; });
   const sg = Math.max(1.5, 0.007 * L), a = mediana.map((v, y) => { if (v === null) return null; let t = 0, k = 0; for (let j = Math.floor(y - 3 * sg); j <= y + 3 * sg; j++) if (mediana[j] != null) { const z = Math.exp(-0.5 * ((j - y) / sg) ** 2); t += z * mediana[j]; k += z; } return t / k; });
+  // rows without skin (a cap, a fringe, glasses) are filled in, from their neighbours or from the average profile above the
+  // first one, only so the rest can be read: whatever falls on them is not measured
+  const falta = new Uint8Array(T); { let f0 = y0, f1 = y1; while (f0 < y1 && a[f0] === null) f0++; while (f1 > f0 && a[f1] === null) f1--;
+    if (a[f0] !== null) {
+      const rel = y => (y - yN0) / L; for (let y = f0 - 1; y >= Math.max(y0, yN0 - 0.32 * L); y--) { a[y] = a[f0] + (molde(rel(y)) - molde(rel(f0))) * L; falta[y] = 1; }
+      let u = f0; for (let y = f0 + 1; y <= f1; y++) { if (a[y] === null) continue; for (let j = u + 1; j < y; j++) { a[j] = a[u] + (a[y] - a[u]) * (j - u) / (y - u); falta[j] = 1; } u = y; } } }
   const Y = t => Math.max(y0, Math.min(y1, Math.round(yN0 + t * L)));
   const busca = (t0, t1, f) => { let b = null, bv = -1e9; for (let y = t0; y <= t1; y++) { if (a[y] === null) continue; const v = f(y); if (v > bv) { bv = v; b = y; } } return b; };
   // how far a row sits in front of the straight line between two rows, at a right angle to it
@@ -401,7 +409,7 @@ export async function analizarPerfil(image, sexo) {
   }
   const p = y => ({ x: a[y] ?? a[yPrn], y: y + 0.5 }), fuera = q => { const z = R.aFoto(q), m = 0.004 * Math.max(W, Hh); return z.x < m || z.y < m || z.x > W - m || z.y > Hh - m; };
   const yAlta = (() => { let y = Y(-0.3); while (y < Y(-0.1) && a[y] === null) y++; return y; })();
-  if (a[yAlta] === null) falla(fuera(p(Y(-0.1))) ? "perfil_cortado" : "perfil_tapado");
+  if (a[yAlta] === null) falla("perfil_no_claro");
   let yG = Y(-0.1), yN = Y(0);
   for (let i = 0; i < 3; i++) {
     yN = busca(Math.max(yG + 2, Y(-0.09)), Y(0.13), (c => y => -c(y))(cuerda(yG, yPrn))) ?? yN;
@@ -442,34 +450,41 @@ export async function analizarPerfil(image, sexo) {
 
   // 4. does it look like a profile?
   const nariz = cuerda(yN, ySn)(yPrn) / Math.hypot(ySn - yN, a[ySn] - a[yN]), terc = (me.y - ySn) / (me.y - yN);
-  // the frame of the photo must not cut the face
-  let corte = 0, objeto = 0, filas = 0; for (let y = yN; y <= yPog; y += 4) { filas++; if (a[y] === null || fuera(p(y))) corte++; if (tapa[y] === 1) objeto++; }
-  if (corte > 0.04 * filas) falla("perfil_cortado");
   if (nariz < 0.14) falla("perfil_de_frente");
   // the same piece with more room around it; the reading counts only if it is this same face
   const ancha = recorte(cx, cy, lado * 1.5, g, d), v = await giroCara(ancha.c), z = q => ({ x: (q.x - 0.5) * 1.5 * T + T / 2, y: (q.y - 0.5) * 1.5 * T + T / 2 });
   let giro = null; if (v) { const n = z(v.nariz), nx = Math.floor(n.x / e), ny = Math.floor(n.y / e); if (Math.hypot(n.x - a[yPrn], n.y - yPrn) < 0.25 * L || (nx >= 0 && ny >= 0 && nx < mw && ny < mw && enF[ny * mw + nx])) giro = v.grados; }
-  if (giro !== null && giro < 44) falla("perfil_de_frente");
-  if (objeto > 0.12 * filas) falla("perfil_objeto");
-  let entre = 0, lentes = 0, pelo = 0; for (let y = yG; y <= yN + 0.05 * L; y++) { entre++; if (tapa[y] === 2) lentes++; if (tapa[y] === 3) pelo++; }
-  if (lentes + pelo > 0.7 * entre) falla("perfil_tapado");
-  if (E.c > 0.055 || terc < 0.42 || terc > 0.72) falla("perfil_no_claro");
+  if (giro !== null && giro < 35) falla("perfil_de_frente");
+  // A photo that is only so-so is measured anyway, without the points that can't be seen. It is turned down only when the
+  // nose or the chin are missing, half the face is covered, or what was found doesn't look like a face.
+  let corte = 0, objeto = 0, filas = 0; for (let y = yN; y <= yPog; y += 4) { filas++; if (fuera(p(y))) corte++; if (tapa[y] === 1) objeto++; }
+  const parte = (y, f) => { const r = Math.max(2, Math.round(0.02 * L)); let n = 0, k = 0; for (let j = y - r; j <= y + r; j++) if (j >= 0 && j < T) { k++; if (f(j)) n++; } return n / k > 0.6; };
+  const cubre = y => parte(y, j => tapa[j] === 1), base = [yPrn, ySn, yPog];
+  if (corte > 0.35 * filas || fuera(me) || base.some(y => fuera(p(y)))) falla("perfil_cortado");
+  if (objeto > 0.5 * filas || base.some(cubre)) falla("perfil_objeto");
+  if (E.c > 0.07 || terc < 0.38 || terc > 0.76) falla("perfil_no_claro");
+  let entre = 0, lentes = 0, pelo = 0; for (let y = yG; y <= yN + 0.05 * L; y++) { entre++; if (tapa[y] === 2) lentes++; if (tapa[y] === 3 || falta[y]) pelo++; }
+  const frente = lentes + pelo > 0.7 * entre, nove = y => fuera(p(y)) || parte(y, j => tapa[j] === 1 || falta[j]);
+  const ocultos = Object.entries({ G: yG, N: yN, Ls: yLs, Sto: ySto, Li: yLi, B: yB }).filter(([k, y]) => nove(y) || (frente && (k === "G" || k === "N"))).map(([k]) => k);
 
   // columella: where the line from the base of the nose just touches the underside of the nose (not the round tip above it)
   let yCm = Math.round(ySn - 0.45 * (ySn - yPrn)), pend = 1e9;
   for (let y = yPrn; y < ySn - 1; y++) { const f = a[y] - a[ySn]; if (a[y] === null || f < 0.35 * (a[yPrn] - a[ySn])) continue; const q = (ySn - y) / f; if (q < pend) { pend = q; yCm = y; } }
   const aF = q => R.aFoto(q);
-  const puntos = { G: aF(p(yG)), N: aF(p(yN)), Prn: aF(p(yPrn)), Cm: aF(p(yCm)), Sn: aF(p(ySn)), Ls: aF(p(yLs)), Sto: aF(p(ySto)), Li: aF(p(yLi)), B: aF(p(yB)), Pog: aF(p(yPog)), Me: aF(me), C: aF(c), Ne: ne ? aF(ne) : null, Tr: conTr ? aF(p(yT)) : null };
-  const out = medirPuntos(puntos, d, sexo), H = L * lado / T;
+  const puntos = { G: aF(p(yG)), N: aF(p(yN)), Prn: aF(p(yPrn)), Cm: aF(p(yCm)), Sn: aF(p(ySn)), Ls: aF(p(yLs)), Sto: aF(p(ySto)), Li: aF(p(yLi)), B: aF(p(yB)), Pog: aF(p(yPog)), Me: aF(me), C: aF(c), Ne: ne ? aF(ne) : null, Tr: conTr && !ocultos.includes("G") ? aF(p(yT)) : null };
+  const out = medirPuntos(puntos, d, sexo, ocultos), H = L * lado / T;
   const ps = Object.values(puntos).filter(Boolean), xs = ps.map(q => q.x), ys = ps.map(q => q.y);
   const caja = { x0: Math.min(...xs) - (d < 0 ? 0 : 0.35 * H), x1: Math.max(...xs) + (d > 0 ? 0 : 0.35 * H), y0: Math.min(...ys), y1: Math.max(...ys) };
   const zonas = ZONAS_PERFIL.map(([id, nombre]) => { const ms = out.filter(x => x.zona === id); return { id, nombre, puntaje: ms.length ? Math.round(ms.reduce((t, x) => t + x.puntaje, 0) / ms.length) : null }; }).filter(z => z.puntaje !== null);
-  const avisos = []; if (H < 130) avisos.push("La cara se ve pequeña en la foto de perfil. Acércate un poco más.");
-  if (pelo > 0.25 * entre) avisos.push("El cabello tapa tu ceja. Recógelo para que esa parte salga exacta.");
-  if (lentes > 0.25 * entre) avisos.push("Los lentes tapan el inicio de tu nariz. Quítatelos para que esa parte salga exacta.");
-  if (giro !== null && giro < 52) avisos.push("Tu cara no está del todo de lado. Gira un poco más, hasta que ya no se vea tu otra ceja.");
+  const avisos = [], arriba = ocultos.includes("G") || ocultos.includes("N"); // the most important first: the upload shows one
+  if (giro !== null && giro < 52) avisos.push("Tu cara no está del todo de lado, así que las medidas son menos exactas. Gira hasta que ya no se vea tu otra ceja.");
+  if (ocultos.some(k => k !== "G" && k !== "N")) avisos.push("Algo tapa tu boca o tu mentón, así que no medimos esa parte.");
+  if (arriba) avisos.push("Los lentes, la gorra o el cabello tapan parte de tu frente, así que no medimos esa parte.");
+  else if (pelo > 0.25 * entre) avisos.push("El cabello tapa tu ceja. Recógelo para que esa parte salga exacta.");
+  else if (lentes > 0.25 * entre) avisos.push("Los lentes tapan el inicio de tu nariz. Quítatelos para que esa parte salga exacta.");
+  if (H < 130) avisos.push("La cara se ve pequeña en la foto de perfil. Acércate un poco más.");
   return {
-    tipo: "perfil", giro, mira: d > 0 ? "derecha" : "izquierda", d, ancho: W, alto: Hh, caja, puntos,
+    tipo: "perfil", giro, ocultos, mira: d > 0 ? "derecha" : "izquierda", d, ancho: W, alto: Hh, caja, puntos,
     contorno: a.map((x, y) => x === null || y % 6 ? null : aF(p(y))).filter(Boolean),
     zonas: ZONAS_PERFIL.filter(([id]) => zonas.some(z => z.id === id)),
     medidas: out, avisos,

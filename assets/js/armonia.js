@@ -43,7 +43,7 @@ const T = [
   ["bigonial", "frente", "Ancho de mandíbula", "Bigonial Width", "%", [87.5, 91.5], [84, 88], 18.9, "Mandíbula angosta"],
   ["orejas_salidas", "frente", "Orejas salidas", "Ear Protrusion Ratio", "%", [8, 12], [8, 12], 16, "Orejas salidas"],
 
-  ["cervicomentoniano", "perfil", "Ángulo cervicomentoniano", "Submental Cervical Angle", "°", [94, 106], [94, 106], 38, "Cuello poco definido"],
+  ["cervicomentoniano", "perfil", "Ángulo cervicomentoniano", "Submental Cervical Angle", "°", [94, 120], [94, 120], 38, "Cuello poco definido"],
   ["rotacion_punta", "perfil", "Rotación de la punta nasal", "Nose Tip Rotation Angle", "°", [11.5, 21.5], [20.5, 30.5], 26.6, "Punta nasal caída"],
   ["frankfort_punta", "perfil", "Ángulo Frankfort a punta nasal", "Frankfort-tip Angle", "°", [32, 38], [40, 46], 26.4, "Punta nasal caída"],
   ["holdaway", "perfil", "Línea H de Holdaway", "Holdaway H Line", " mm", [-0.2, 1.2], [-0.5, 0.9], 8.59, "Labios salidos o hundidos"],
@@ -190,7 +190,17 @@ export function enderezar(P, d) {
   return { puntos: Object.fromEntries(Object.entries(P).map(([k, q]) => [k, gira(1)(q)])), volver: gira(-1) };
 }
 
-export function medirPerfilPuntos(P0, d, sexo) {
+// The version of the profile measurements. Analyses saved with an older one are measured again when they are opened.
+export const VERSION_PERFIL = 2;
+// which points each measurement needs, to leave out what depends on one that could not be seen (behind glasses, a hand...)
+const USA = { holdaway: "Ls Li", burstone_inf: "Li", sline_inf: "Li", eline_inf: "Li", mentolabial: "Li B", burstone_sup: "Ls", sline_sup: "Ls", eline_sup: "Ls", nasolabial: "Ls",
+  angulo_z: "Ls Li", ceja_osea: "G", convexidad_glabela: "G", convexidad_total: "G", nasofacial: "G N", convexidad_nasion: "N", nasomentoniano: "N" };
+// the same saved values against today's ranges, for a photo that can't be measured again
+export function recalificarPerfil(perfil, sexo) {
+  return lista("perfil", Object.fromEntries((perfil || []).map(m => [m.id, m.valor])), sexo);
+}
+
+export function medirPerfilPuntos(P0, d, sexo, ocultos = []) {
   const Pt = enderezar(P0, d).puntos;
   const { G, N, Prn, Cm, Sn, Ls, Li, B, Pog, Me, C, Ne, Tr } = Pt;
   const mm = (sexo === "mujer" ? 115 : 125) / Math.abs(Me.y - N.y);
@@ -236,6 +246,7 @@ export function medirPerfilPuntos(P0, d, sexo) {
     plano_mandibular: null,
     rama_cuerpo: null,
   };
+  if (ocultos.length) for (const id in USA) if (USA[id].split(" ").some(k => ocultos.includes(k))) v[id] = null;
   return lista("perfil", v, sexo);
 }
 
