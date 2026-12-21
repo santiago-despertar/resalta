@@ -393,7 +393,8 @@ export async function analizarPerfil(image, sexo) {
   }
   // under the chin: bottom of the person column by column, from the chin back to the neck
   const persona = (x, y) => cl(x, y) !== 0, sub = [], xPog = a[yPog];
-  for (let X = Math.floor(xPog); X > 0; X--) { let y = yPog; while (y < T && persona(X, y)) y++; if (y >= T || y - yPog > 0.75 * L || (cl(X, y - e) === 4 && cl(X, y - 4 * e) === 4)) break; sub.push({ x: X + 0.5, y }); }
+  const ropa = (X, y) => { for (let k = 1; k <= 0.08 * L / e; k++) if (cl(X, y - k * e) !== 4) return false; return true; }; // the collar, not a stray pixel or two
+  for (let X = Math.floor(xPog); X > 0; X--) { let y = yPog; while (y < T && persona(X, y)) y++; if (y >= T || y - yPog > 0.75 * L || ropa(X, y)) break; sub.push({ x: X + 0.5, y }); }
   // lowest point of the chin: skin of the face in the columns behind the chin, tilted a little to the front so the jaw line behind doesn't win
   let me = null, mv = -1e9;
   for (let X = Math.floor(xPog); X > xPog - 0.3 * L; X--) { const mx = Math.floor(X / e); let my = Math.floor(yPog / e); if (!enF[my * mw + mx]) continue; while (my + 1 < mw && enF[(my + 1) * mw + mx]) my++;
@@ -408,12 +409,16 @@ export async function analizarPerfil(image, sexo) {
     for (let y = Math.round(u.y) + 2; y < fin; y += 2) {
       let x = u.x - 0.12 * L; if (!persona(x, y) || cl(x, y) === 4) break; // the collar, or the neck ends here
       while (x < me.x && persona(x + 1, y)) x++;
-      if (cl(x - 1, y) === 4 || x > ant + 0.06 * L) break;
+      if ((cl(x - 1, y) === 4 && cl(x - 4 * e, y) === 4) || x > ant + 0.06 * L) break;
       ant = x; detras.push({ x, y });
     }
   }
-  if (detras.length > 0.12 * L) { ne = detras[detras.length - 1]; const dx = ne.x - me.x, dy = ne.y - me.y, n = Math.hypot(dx, dy) || 1;
-    detras.forEach(q => { const t = (-(q.x - me.x) * dy + (q.y - me.y) * dx) / n; if (t > prof) { prof = t; c = q; } }); }
+  if (detras.length > 0.12 * L) {
+    ne = detras[detras.length - 1]; const dx = ne.x - me.x, dy = ne.y - me.y, n = Math.hypot(dx, dy) || 1; let ic = 0;
+    detras.forEach((q, i) => { const t = (-(q.x - me.x) * dy + (q.y - me.y) * dx) / n; if (t > prof) { prof = t; c = q; ic = i; } });
+    // the neck line is read over the same stretch in every photo, not down to wherever the collar happens to be
+    if (c) { const k = detras.findIndex((q, i) => i > ic && Math.hypot(q.x - c.x, q.y - c.y) >= 0.3 * L); if (k > 0) ne = detras[k]; else if (Math.hypot(ne.x - c.x, ne.y - c.y) < 0.1 * L) prof = 0; }
+  }
   if (!c || prof < 0.03 * L || me.x - c.x < 0.1 * L) { c = { x: me.x - 0.38 * L, y: me.y + 0.06 * L }; ne = null; }
   // forehead: bare skin up from the brow until the hair starts
   let yT = yG; while (yT > 0 && a[yT - 1] !== null) { const x = Math.floor(a[yT - 1] / e), f = Math.floor((yT - 1) / e); if (x - 1 >= 0 && ![1, 2, 3].some(q => enF[f * mw + Math.max(0, x - q)])) break; yT--; }
