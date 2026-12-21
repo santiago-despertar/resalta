@@ -349,11 +349,12 @@ export async function analizarPerfil(image, sexo) {
   const y0 = Math.max(0, Math.round(yN0 - 0.55 * L)), y1 = Math.min(T - 1, Math.round(yN0 + 1.12 * L)), crudo = new Array(T).fill(null), tapa = new Uint8Array(T);
   for (let y = y0; y <= y1; y++) {
     const my = Math.min(mw - 1, Math.floor(y / e)); let mx = mw - 1; while (mx >= 0 && !enF[my * mw + mx]) mx--; if (mx < 0) continue;
-    let x = mx, n = 0, l5 = 0; while (x + 1 < mw && cat[my * mw + x + 1] !== 0 && n < 0.3 * L / e) { x++; n++; const c = cat[my * mw + x]; if (c === 2 || c === 4) tapa[y] = 1; if (c === 5) l5++; }
-    if (l5 > 2 && !tapa[y]) tapa[y] = 2; // one or two stray pixels are not glasses
-    if (n && !tapa[y]) { if (n < 0.06 * L / e) mx = x; else tapa[y] = 3; } // a bit of beard follows; thicker hair is not the face
+    let x = mx, n = 0, l2 = 0, l4 = 0, l5 = 0; while (x + 1 < mw && cat[my * mw + x + 1] !== 0 && n < 0.3 * L / e) { x++; n++; const c = cat[my * mw + x]; if (c === 2) l2++; if (c === 4) l4++; if (c === 5) l5++; }
+    // in front of the face skin: cloth or a thick piece of other skin is a hand or a phone, glasses are glasses, and a thin
+    // layer is a beard, or a bit of chin or lip that the model took for the neck, so the face goes on
+    if (l4 > 2 || (l2 > 2 && n >= 0.08 * L / e)) tapa[y] = 1; else if (l5 > 2) tapa[y] = 2; else if (n >= 0.06 * L / e && l2 < n / 2) tapa[y] = 3; else mx = x;
     let X = (mx + 0.5) * e;
-    if (n && tapa[y]) { crudo[y] = X + e / 2; continue; } // glasses or a hand right in front: the skin ends there
+    if (tapa[y]) { crudo[y] = X + e / 2; continue; } // glasses or a hand right in front: the skin ends there
     if (fondo) { let p = conf(X - e, y); for (let q = X - e + 1; q <= X + 2 * e; q++) { const r = conf(q, y); if (p >= 0.5 && r < 0.5) { X = q - 1 + (p - 0.5) / (p - r); break; } p = r; } }
     // the exact place is the strongest colour change close by, when there is a clear one
     let mejor = 0, mX = null; const v = 1.1 * e;
@@ -368,8 +369,8 @@ export async function analizarPerfil(image, sexo) {
   const cuerda = (p, q) => { const k = (a[q] - a[p]) / (q - p), n = Math.hypot(1, k); return y => (a[y] - a[p] - k * (y - p)) / n; };
   const yPrn = busca(Y(0.24), Y(0.48), y => a[y]);
   if (yPrn === null) falla("perfil_no_claro");
-  // chin: the most forward row of the chin seen from the line that joins mouth and neck
-  const abajo = busca(Y(0.88), Y(1.08), y => y - (a[y] < a[Y(0.8)] - 0.3 * L ? 1e6 : 0)) ?? Y(0.98);
+  // where the chin has clearly turned back towards the neck
+  const yCh = busca(Y(0.8), Y(0.95), y => a[y]) ?? Y(0.87); let abajo = yCh; while (abajo < Y(1.08) && a[abajo + 1] !== null && a[abajo + 1] !== undefined && a[abajo + 1] > a[yCh] - 0.1 * L) abajo++;
   let ySn = Y(0.455), yPog = Y(0.87), yLs = Y(0.56), yLi = Y(0.69), yB = Y(0.78), ySto = Y(0.625);
   if ([ySn, yPog, yLs, yLi, yB].some(y => a[y] === null)) falla("perfil_no_claro");
   for (let i = 0; i < 3; i++) { // each point is the bump or dip between its neighbours, so a few rounds settle them
@@ -377,7 +378,9 @@ export async function analizarPerfil(image, sexo) {
     yLs = busca(ySn + Math.round(0.035 * L), Math.min(Y(0.66), yLi - Math.round(0.05 * L)), cuerda(ySn, yB)) ?? yLs;
     yLi = busca(Math.max(Y(0.61), yLs + Math.round(0.05 * L)), Y(0.79), cuerda(yLs, yB > yLs + 0.12 * L ? yB : Y(0.8))) ?? yLi;
     ySto = busca(yLs + 1, yLi - 1, (c => y => -c(y))(cuerda(yLs, yLi))) ?? ySto;
-    yPog = busca(Math.max(Y(0.8), yLi + Math.round(0.08 * L)), Math.min(Y(0.97), abajo), (c => y => c(y))(cuerda(yLi, Math.max(abajo, Y(0.97))))) ?? yPog;
+    // chin point: the most forward row; when the chin falls back so much that there is none, the bump against the line from the lip
+    const p0 = Math.max(Y(0.79), yLi + Math.round(0.09 * L)), m = busca(p0, abajo, y => a[y]);
+    yPog = m !== null && m > p0 + 2 && m < abajo - 2 ? m : busca(p0, abajo - 1, cuerda(yLi, abajo)) ?? yPog;
     yB = busca(yLi + Math.round(0.02 * L), yPog - Math.round(0.02 * L), (c => y => -c(y))(cuerda(yLi, yPog))) ?? yB;
   }
   const p = y => ({ x: a[y] ?? a[yPrn], y: y + 0.5 }), fuera = q => { const z = R.aFoto(q), m = 0.004 * Math.max(W, Hh); return z.x < m || z.y < m || z.x > W - m || z.y > Hh - m; };
@@ -386,7 +389,7 @@ export async function analizarPerfil(image, sexo) {
   let yG = Y(-0.1), yN = Y(0);
   for (let i = 0; i < 3; i++) {
     yN = busca(Math.max(yG + 2, Y(-0.09)), Y(0.13), (c => y => -c(y))(cuerda(yG, yPrn))) ?? yN;
-    yG = busca(Math.max(yAlta, yN - Math.round(0.22 * L)), yN - Math.round(0.03 * L), cuerda(yAlta - 1 > 0 && a[yAlta - 1] !== null ? yAlta - 1 : yAlta, yN)) ?? yG;
+    yG = busca(Math.max(yAlta, yN - Math.round(0.22 * L)), yN - Math.round(0.06 * L), cuerda(yAlta - 1 > 0 && a[yAlta - 1] !== null ? yAlta - 1 : yAlta, yN)) ?? yG;
   }
   // under the chin: bottom of the person column by column, from the chin back to the neck
   const persona = (x, y) => cl(x, y) !== 0, sub = [], xPog = a[yPog];
