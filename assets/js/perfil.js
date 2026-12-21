@@ -439,7 +439,10 @@ export async function analizarPerfil(image, sexo) {
   if (lentes + pelo > 0.7 * entre) falla("perfil_tapado");
   if (E.c > 0.055 || terc < 0.42 || terc > 0.72) falla("perfil_no_claro");
 
-  const aF = q => R.aFoto(q), yCm = Math.round(ySn - 0.45 * (ySn - yPrn));
+  // columella: where the line from the base of the nose just touches the underside of the nose (not the round tip above it)
+  let yCm = Math.round(ySn - 0.45 * (ySn - yPrn)), pend = 1e9;
+  for (let y = yPrn; y < ySn - 1; y++) { const f = a[y] - a[ySn]; if (a[y] === null || f < 0.35 * (a[yPrn] - a[ySn])) continue; const q = (ySn - y) / f; if (q < pend) { pend = q; yCm = y; } }
+  const aF = q => R.aFoto(q);
   const puntos = { G: aF(p(yG)), N: aF(p(yN)), Prn: aF(p(yPrn)), Cm: aF(p(yCm)), Sn: aF(p(ySn)), Ls: aF(p(yLs)), Sto: aF(p(ySto)), Li: aF(p(yLi)), B: aF(p(yB)), Pog: aF(p(yPog)), Me: aF(me), C: aF(c), Ne: ne ? aF(ne) : null, Tr: conTr ? aF(p(yT)) : null };
   const out = medirPuntos(puntos, d, sexo), H = L * lado / T;
   const ps = Object.values(puntos).filter(Boolean), xs = ps.map(q => q.x), ys = ps.map(q => q.y);
