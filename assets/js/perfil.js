@@ -360,7 +360,8 @@ export async function analizarPerfil(image, sexo) {
   const y0 = Math.max(0, Math.round(yN0 - 0.55 * L)), y1 = Math.min(T - 1, Math.round(yN0 + 1.12 * L)), crudo = new Array(T).fill(null), tapa = new Uint8Array(T);
   for (let y = y0; y <= y1; y++) {
     const my = Math.min(mw - 1, Math.floor(y / e)); let mx = mw - 1; while (mx >= 0 && !enF[my * mw + mx]) mx--; if (mx < 0) continue;
-    let x = mx, n = 0; while (x + 1 < mw && cat[my * mw + x + 1] !== 0 && n < 0.3 * L / e) { x++; n++; const c = cat[my * mw + x]; if (c === 2 || c === 4) tapa[y] = 1; if (c === 5 && !tapa[y]) tapa[y] = 2; }
+    let x = mx, n = 0, l5 = 0; while (x + 1 < mw && cat[my * mw + x + 1] !== 0 && n < 0.3 * L / e) { x++; n++; const c = cat[my * mw + x]; if (c === 2 || c === 4) tapa[y] = 1; if (c === 5) l5++; }
+    if (l5 > 2 && !tapa[y]) tapa[y] = 2; // one or two stray pixels are not glasses
     if (n && !tapa[y]) { if (n < 0.06 * L / e) mx = x; else tapa[y] = 3; } // a bit of beard follows; thicker hair is not the face
     let X = (mx + 0.5) * e;
     if (n && tapa[y]) { crudo[y] = X + e / 2; continue; } // glasses or a hand right in front: the skin ends there
@@ -423,8 +424,8 @@ export async function analizarPerfil(image, sexo) {
   if (corte > 0.04 * filas) falla("perfil_cortado");
   if (objeto > 0.12 * filas) falla("perfil_objeto");
   if (nariz < 0.14) falla("perfil_de_frente");
-  let entre = 0, lentes = 0; for (let y = yG; y <= yN + 0.05 * L; y++) { entre++; if (tapa[y] > 1) lentes++; }
-  if (lentes > 0.7 * entre) falla("perfil_tapado");
+  let entre = 0, lentes = 0, pelo = 0; for (let y = yG; y <= yN + 0.05 * L; y++) { entre++; if (tapa[y] === 2) lentes++; if (tapa[y] === 3) pelo++; }
+  if (lentes + pelo > 0.7 * entre) falla("perfil_tapado");
   // the same piece with more room around it; the reading counts only if it is this same face
   const ancha = recorte(cx, cy, lado * 1.5, g, d), v = await giroCara(ancha.c), z = q => ({ x: (q.x - 0.5) * 1.5 * T + T / 2, y: (q.y - 0.5) * 1.5 * T + T / 2 });
   let giro = null; if (v) { const n = z(v.nariz), m = z(v.menton); if (Math.hypot(n.x - a[yPrn], n.y - yPrn) < 0.25 * L && Math.hypot(m.x - me.x, m.y - me.y) < 0.4 * L) giro = v.grados; }
@@ -438,6 +439,7 @@ export async function analizarPerfil(image, sexo) {
   const caja = { x0: Math.min(...xs) - (d < 0 ? 0 : 0.35 * H), x1: Math.max(...xs) + (d > 0 ? 0 : 0.35 * H), y0: Math.min(...ys), y1: Math.max(...ys) };
   const zonas = ZONAS_PERFIL.map(([id, nombre]) => { const ms = out.filter(x => x.zona === id); return { id, nombre, puntaje: ms.length ? Math.round(ms.reduce((t, x) => t + x.puntaje, 0) / ms.length) : null }; }).filter(z => z.puntaje !== null);
   const avisos = []; if (H < 0.12 * Hh) avisos.push("La cara se ve pequeña en la foto de perfil. Acércate un poco más.");
+  if (pelo > 0.25 * entre) avisos.push("El cabello tapa tu ceja. Recógelo para que esa parte salga exacta.");
   if (lentes > 0.25 * entre) avisos.push("Los lentes tapan el inicio de tu nariz. Quítatelos para que esa parte salga exacta.");
   if (giro !== null && giro < 52) avisos.push("Tu cara no está del todo de lado. Gira un poco más, hasta que ya no se vea tu otra ceja.");
   return {
