@@ -393,7 +393,7 @@ export async function analizarPerfil(image, sexo) {
   }
   // under the chin: bottom of the person column by column, from the chin back to the neck
   const persona = (x, y) => cl(x, y) !== 0, sub = [], xPog = a[yPog];
-  for (let X = Math.floor(xPog); X > 0; X--) { let y = yPog; while (y < T && persona(X, y)) y++; if (y >= T || y - yPog > 0.75 * L || cl(X, y - e) === 4) break; sub.push({ x: X + 0.5, y }); }
+  for (let X = Math.floor(xPog); X > 0; X--) { let y = yPog; while (y < T && persona(X, y)) y++; if (y >= T || y - yPog > 0.75 * L || (cl(X, y - e) === 4 && cl(X, y - 4 * e) === 4)) break; sub.push({ x: X + 0.5, y }); }
   // lowest point of the chin: skin of the face in the columns behind the chin, tilted a little to the front so the jaw line behind doesn't win
   let me = null, mv = -1e9;
   for (let X = Math.floor(xPog); X > xPog - 0.3 * L; X--) { const mx = Math.floor(X / e); let my = Math.floor(yPog / e); if (!enF[my * mw + mx]) continue; while (my + 1 < mw && enF[(my + 1) * mw + mx]) my++;
