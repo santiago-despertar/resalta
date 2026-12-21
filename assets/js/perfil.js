@@ -1,7 +1,7 @@
 // Side-profile measurements. The face landmark model does not work well at 90 degrees, so the
 // profile is read from the silhouette: the photo is segmented, the front edge of the head is traced
 // and the classic soft-tissue points are found as the bumps and dips of that edge.
-import { ImageSegmenter, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+import { ImageSegmenter, FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
 let seg = null;
 async function getSegmenter() {
@@ -12,6 +12,21 @@ async function getSegmenter() {
     runningMode: "IMAGE", outputCategoryMask: true, outputConfidenceMasks: true
   });
   return seg;
+}
+// Only to know how far the face is turned: the silhouette of a face seen at three quarters can pass for a small nose.
+let lm = null;
+async function giroCara(c) {
+  try {
+    if (!lm) {
+      const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      lm = await FaceLandmarker.createFromOptions(fs, {
+        baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task" },
+        runningMode: "IMAGE", numFaces: 1, minFaceDetectionConfidence: 0.3, minFacePresenceConfidence: 0.3, outputFacialTransformationMatrixes: true });
+    }
+    const o = lm.detect(c); if (!o.faceLandmarks.length || !o.facialTransformationMatrixes.length) return null;
+    const m = o.facialTransformationMatrixes[0].data, q = o.faceLandmarks[0];
+    return { grados: Math.abs(deg(Math.atan2(m[8], m[10]))), nariz: q[1], menton: q[152], frente: q[168] };
+  } catch (e) { return null; } // without it the photo is still measured
 }
 export function precargarPerfil() { getSegmenter().catch(() => {}); }
 
@@ -408,6 +423,12 @@ export async function analizarPerfil(image, sexo) {
   if (corte > 0.04 * filas) falla("perfil_cortado");
   if (objeto > 0.12 * filas) falla("perfil_objeto");
   if (nariz < 0.14) falla("perfil_de_frente");
+  let entre = 0, lentes = 0; for (let y = yG; y <= yN + 0.05 * L; y++) { entre++; if (tapa[y] > 1) lentes++; }
+  if (lentes > 0.7 * entre) falla("perfil_tapado");
+  // the same piece with more room around it; the reading counts only if it is this same face
+  const ancha = recorte(cx, cy, lado * 1.5, g, d), v = await giroCara(ancha.c), z = q => ({ x: (q.x - 0.5) * 1.5 * T + T / 2, y: (q.y - 0.5) * 1.5 * T + T / 2 });
+  let giro = null; if (v) { const n = z(v.nariz), m = z(v.menton); if (Math.hypot(n.x - a[yPrn], n.y - yPrn) < 0.25 * L && Math.hypot(m.x - me.x, m.y - me.y) < 0.4 * L) giro = v.grados; }
+  if (giro !== null && giro < 47) falla("perfil_de_frente");
   if (E.c > 0.055 || terc < 0.42 || terc > 0.72) falla("perfil_no_claro");
 
   const aF = q => R.aFoto(q), yCm = Math.round(ySn - 0.45 * (ySn - yPrn));
@@ -417,8 +438,10 @@ export async function analizarPerfil(image, sexo) {
   const caja = { x0: Math.min(...xs) - (d < 0 ? 0 : 0.35 * H), x1: Math.max(...xs) + (d > 0 ? 0 : 0.35 * H), y0: Math.min(...ys), y1: Math.max(...ys) };
   const zonas = ZONAS_PERFIL.map(([id, nombre]) => { const ms = out.filter(x => x.zona === id); return { id, nombre, puntaje: ms.length ? Math.round(ms.reduce((t, x) => t + x.puntaje, 0) / ms.length) : null }; }).filter(z => z.puntaje !== null);
   const avisos = []; if (H < 0.12 * Hh) avisos.push("La cara se ve pequeña en la foto de perfil. Acércate un poco más.");
+  if (lentes > 0.25 * entre) avisos.push("Los lentes tapan el inicio de tu nariz. Quítatelos para que esa parte salga exacta.");
+  if (giro !== null && giro < 52) avisos.push("Tu cara no está del todo de lado. Gira un poco más, hasta que ya no se vea tu otra ceja.");
   return {
-    tipo: "perfil", mira: d > 0 ? "derecha" : "izquierda", d, ancho: W, alto: Hh, caja, puntos,
+    tipo: "perfil", giro, mira: d > 0 ? "derecha" : "izquierda", d, ancho: W, alto: Hh, caja, puntos,
     contorno: a.map((x, y) => x === null || y % 6 ? null : aF(p(y))).filter(Boolean),
     zonas: ZONAS_PERFIL.filter(([id]) => zonas.some(z => z.id === id)),
     medidas: out, avisos,
