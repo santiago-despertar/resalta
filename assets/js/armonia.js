@@ -199,7 +199,7 @@ export function medirPerfilPuntos(P0, d, sexo) {
     return mm * (Math.sign(ref) === Math.sign(s) ? -Math.abs(s) : Math.abs(s));
   };
   const vertical = (a, b) => deg(Math.atan2(d * (b.x - a.x), a.y - b.y)); // lean of a->b (b above a) forward from vertical
-  const sMid = Cm; // Steiner's S line starts at the middle of the columella curve
+  const sMid = mid(Prn, Sn); // Steiner's S line starts halfway between the nose tip and the base of the nose
   const labioMas = (d * (Ls.x - Li.x) > 0) ? Ls : Li;
   const v = {
     cervicomentoniano: C && Ne ? angleAt(C, Me, Ne) : null,

@@ -373,15 +373,30 @@ export async function analizarPerfil(image, sexo) {
   const yCh = busca(Y(0.8), Y(0.95), y => a[y]) ?? Y(0.87); let abajo = yCh; while (abajo < Y(1.08) && a[abajo + 1] !== null && a[abajo + 1] !== undefined && a[abajo + 1] > a[yCh] - 0.1 * L) abajo++;
   let ySn = Y(0.455), yPog = Y(0.87), yLs = Y(0.56), yLi = Y(0.69), yB = Y(0.78), ySto = Y(0.625);
   if ([ySn, yPog, yLs, yLi, yB].some(y => a[y] === null)) falla("perfil_no_claro");
+  // mouth line, lower lip and the fold above the chin are one shape (in, out, in), so the three are chosen together:
+  // the lip that stands out most from both dips, with a light pull towards where they usually are
+  const boca = (p, q) => {
+    const D = cuerda(p, q), F = [0.21, 0.42, 0.71], n = q - p, v = [], w = 0.4 * (n / L) ** 2, r = (y, k) => w * ((y - p) / n - F[k]) ** 2;
+    for (let y = p + 2; y < q - 1; y += 2) if (a[y] !== null) v.push([y, D(y) / L]);
+    const m1 = 0.025 * L, m2 = 0.03 * L; let mejor = -1e9, o = [ySto, yLi, yB];
+    for (const [l, dl] of v) {
+      let s1 = -1e9, ys = null, s2 = -1e9, yb = null;
+      for (const [y, dy] of v) {
+        if (y <= l - m1) { const z = -dy - r(y, 0); if (z > s1) { s1 = z; ys = y; } }
+        else if (y >= l + m2 && y <= q - m2) { const z = -dy - r(y, 2); if (z > s2) { s2 = z; yb = y; } }
+      }
+      if (ys === null || yb === null) continue;
+      const t = 2 * (dl - r(l, 1)) + s1 + s2; if (t > mejor) { mejor = t; o = [ys, l, yb]; }
+    }
+    return o;
+  };
   for (let i = 0; i < 3; i++) { // each point is the bump or dip between its neighbours, so a few rounds settle them
     ySn = busca(yPrn + Math.round(0.03 * L), Math.min(Y(0.54), yLs - 2), (c => y => -c(y))(cuerda(yPrn, yLs))) ?? ySn;
     yLs = busca(ySn + Math.round(0.035 * L), Math.min(Y(0.66), yLi - Math.round(0.05 * L)), cuerda(ySn, yB)) ?? yLs;
-    yLi = busca(Math.max(Y(0.61), yLs + Math.round(0.05 * L)), Y(0.79), cuerda(yLs, yB > yLs + 0.12 * L ? yB : Y(0.8))) ?? yLi;
-    ySto = busca(yLs + 1, yLi - 1, (c => y => -c(y))(cuerda(yLs, yLi))) ?? ySto;
     // chin point: the most forward row; when the chin falls back so much that there is none, the bump against the line from the lip
     const p0 = Math.max(Y(0.79), yLi + Math.round(0.09 * L)), m = busca(p0, abajo, y => a[y]);
     yPog = m !== null && m > p0 + 2 && m < abajo - 2 ? m : busca(p0, abajo - 1, cuerda(yLi, abajo)) ?? yPog;
-    yB = busca(yLi + Math.round(0.02 * L), yPog - Math.round(0.02 * L), (c => y => -c(y))(cuerda(yLi, yPog))) ?? yB;
+    [ySto, yLi, yB] = boca(yLs, yPog);
   }
   const p = y => ({ x: a[y] ?? a[yPrn], y: y + 0.5 }), fuera = q => { const z = R.aFoto(q), m = 0.004 * Math.max(W, Hh); return z.x < m || z.y < m || z.x > W - m || z.y > Hh - m; };
   const yAlta = (() => { let y = Y(-0.3); while (y < Y(-0.1) && a[y] === null) y++; return y; })();
