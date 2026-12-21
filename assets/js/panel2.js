@@ -432,7 +432,7 @@ function pintarAnalisis() {
     const ver = S.abiertos.an ? ok : ok.slice(0, 11);
     lista = S.b2 ? ver.map(m => filaMedida(m)).join("") + (ok.length > 11 ? `<button type="button" class="p2-mas-l" data-mas="an">${S.abiertos.an ? "Ver menos ↑" : `Ver las ${ok.length} medidas de ${vista} ↓`}</button>` : "")
       + (no.length && S.abiertos.an ? `<p class="label p2-sub">No se pudieron medir en tu foto</p><p class="hint">${no.map(m => esc(m.nombre)).join(" · ")}</p>` : "")
-      : `<div class="p2-espera"><div class="rep-spin" aria-hidden="true"></div><p class="hint">Estamos midiendo las 66 proporciones de tu cara con el sistema nuevo. Tarda unos segundos.</p></div>`;
+      : `<div class="p2-espera"><div class="rep-spin" aria-hidden="true"></div><p class="hint">Estamos midiendo las proporciones de tu cara con el sistema nuevo. Tarda unos segundos.</p></div>`;
   } else {
     const gs = (S.r.grupos || []).filter(g => g.pilar === k);
     score = S.P[k]; titulo = PIL.find(x => x[0] === k)[1]; sub = `${gs.reduce((s, g) => s + g.items.length, 0)} evaluaciones · de peor a mejor`;

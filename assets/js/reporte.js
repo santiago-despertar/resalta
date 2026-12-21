@@ -34,7 +34,11 @@
     const proy = (tipo) => fetch(`${C.SUPABASE_URL}/functions/v1/proyeccion`, { method: "POST", headers: { "Content-Type": "application/json", apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + (session ? session.access_token : "") }, body: JSON.stringify({ order_id: o.id, tipo }) })
       .then(x => x.ok ? x.json() : {}).then(j => j.url || "").catch(() => "");
     const [foto, fotoP, pSoft, pHard] = await Promise.all([firmar("frente"), pf ? firmar(pf.foto || "perfil_izq") : "", proy("soft"), o.tier === "hard" ? proy("hard") : ""]);
-    const P = r.puntajes || {}, sexo = (o.answers || {}).sexo;
+    // harmony and its measurements come from the same system as the panel (medidas.beta2); older reports keep theirs
+    const b2 = M.beta2 && M.beta2.resumen && typeof M.beta2.resumen.armonia === "number" ? M.beta2 : null;
+    const P = { ...(r.puntajes || {}) };
+    if (b2) { P.armonia = b2.resumen.armonia; const xs = ["armonia", "angularidad", "dimorfismo", "rasgos"].map(k => P[k]); if (xs.every(v => typeof v === "number")) P.general = Math.round(xs.reduce((a, v) => a + v, 0) / 4 * 10) / 10; }
+    const sexo = (o.answers || {}).sexo;
     const nombre = (((o.answers || {}).nombre) || (user.user_metadata && user.user_metadata.full_name) || "").split(" ")[0];
     const plan = (C.PLAN_NAMES || {})[o.tier] || "Análisis Resalta";
 
@@ -100,9 +104,17 @@
       const dentro = ms.filter(m => m.estado === "dentro").length;
       return `<h3>${esc(z.nombre)} <span>${dentro} de ${ms.length} en rango</span></h3><table class="doc-t"><thead><tr><th>Medida</th><th>Tu valor</th><th>Rango ideal</th><th>Estado</th></tr></thead><tbody>${ms.map(m => `<tr><td>${esc(m.nombre)}</td><td>${esc(m.valor)}${esc(m.unidad || "")}</td><td>${Array.isArray(m.rango) ? esc(m.rango.join(" a ")) + esc(m.unidad || "") : ""}</td><td>${esc(EST[m.estado] || "")}</td></tr>`).join("")}</tbody></table>`;
     }).join("");
+    const n2 = v => String(+(+v).toFixed(2)), nivelM = p => p >= 9.5 ? "Ideal" : p >= 7 ? "Bien" : p >= 5 ? "Leve" : p >= 3 ? "Moderado" : "Severo";
+    const con2 = l => (l || []).filter(m => m.valor != null && typeof m.puntaje === "number").sort((a, b) => a.puntaje - b.puntaje);
+    const tabla2 = l => l.length ? `<table class="doc-t"><thead><tr><th>Medida</th><th>Tu valor</th><th>Rango ideal</th><th>Estado</th></tr></thead><tbody>${l.map(m => `<tr><td>${esc(m.nombre)}</td><td>${n2(m.valor)}${esc(m.unidad || "")}</td><td>${n2(m.ideal[0])} a ${n2(m.ideal[1])}${esc(m.unidad || "")}</td><td>${nivelM(m.puntaje)}</td></tr>`).join("")}</tbody></table>` : "";
+    if (b2) {
+      const f2 = con2(b2.frente), p2 = con2(b2.perfil);
+      h += seccion("Tus medidas de frente", tabla2(f2), `${f2.length + p2.length} medidas tomadas de tus fotos. Son estimaciones a partir de fotos de celular.`, true);
+      h += seccion("Tus medidas de perfil", tabla2(p2));
+    }
     const nMed = (M.medidas || []).length + (pf ? (pf.medidas || []).length : 0);
-    h += seccion("Tus medidas de frente", tabla(M.medidas, (M.resumen || {}).zonas), `${nMed} medidas tomadas de tus fotos. Son estimaciones a partir de fotos de celular.`, true);
-    if (pf) h += seccion("Tus medidas de perfil", tabla(pf.medidas, (pf.resumen || {}).zonas));
+    if (!b2) h += seccion("Tus medidas de frente", tabla(M.medidas, (M.resumen || {}).zonas), `${nMed} medidas tomadas de tus fotos. Son estimaciones a partir de fotos de celular.`, true);
+    if (!b2 && pf) h += seccion("Tus medidas de perfil", tabla(pf.medidas, (pf.resumen || {}).zonas));
 
     if (o.tier === "hard" && (r.avanzado || []).length) {
       h += seccion("Procedimientos a considerar", r.avanzado.map(a => `<div class="doc-zona"><div class="doc-zona-t"><b>${esc(a.nombre)}</b></div><p>${esc(a.que_hace)}</p><p><b>Antes de decidir.</b> ${esc(a.considerar)}</p></div>`).join(""), "Información general para que llegues mejor preparado a una consulta. Cada caso lo debe evaluar un médico certificado.");

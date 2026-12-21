@@ -192,6 +192,11 @@ for fname, title, desc, extra in PAGES:
         og = (_post.get("imagen") if _post else None) or "/assets/img/og.png"
     html = HEAD.format(title=title, desc=desc, path="" if fname == "index.html" else (fname[:-10] if fname.endswith("/index.html") else fname[:-5]), page=page, extra_head=GATES.get(page, ""), og=og, og_type="article" if fname.startswith("blog/") else "website")
     html += HEADER + body + FOOTER + SCRIPTS.format(extra_scripts=extra)
+    if fname == "analisis.html":
+        html = html.replace('<meta name="theme-color" content="#6E7E8E">', '<meta name="theme-color" content="#56636E">')
+    if fname == "index.html":  # these used to live only in the published page and a rebuild erased them
+        html = html.replace('</title>', '</title>\n  <meta name="facebook-domain-verification" content="2a9ktk78g7la0d2l8ff4rxe8g8bhv9" />', 1)
+        html = html.replace('src="/assets/img/mark-ink.svg" alt="">', 'src="/assets/img/mark-ink.svg" alt="" loading="lazy" decoding="async">')
     html = html.replace("__V__", str(int(time.time())))
     (ROOT / fname).write_text(html, encoding="utf-8")
     print("built", fname)
