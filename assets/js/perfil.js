@@ -350,9 +350,9 @@ export async function analizarPerfil(image, sexo) {
   for (let y = y0; y <= y1; y++) {
     const my = Math.min(mw - 1, Math.floor(y / e)); let mx = mw - 1; while (mx >= 0 && !enF[my * mw + mx]) mx--; if (mx < 0) continue;
     let x = mx, n = 0, l2 = 0, l4 = 0, l5 = 0; while (x + 1 < mw && cat[my * mw + x + 1] !== 0 && n < 0.3 * L / e) { x++; n++; const c = cat[my * mw + x]; if (c === 2) l2++; if (c === 4) l4++; if (c === 5) l5++; }
-    // in front of the face skin: cloth or a thick piece of other skin is a hand or a phone, glasses are glasses, and a thin
+    // in front of the face skin: a thick piece of cloth or other skin is a sleeve, a hand or a phone, glasses are glasses, and a thin
     // layer is a beard, or a bit of chin or lip that the model took for the neck, so the face goes on
-    if (l4 > 2 || (l2 > 2 && n >= 0.08 * L / e)) tapa[y] = 1; else if (l5 > 2) tapa[y] = 2; else if (n >= 0.06 * L / e && l2 < n / 2) tapa[y] = 3; else mx = x;
+    if (l2 + l4 > 2 && n >= 0.08 * L / e) tapa[y] = 1; else if (l5 > 2) tapa[y] = 2; else if (n >= 0.06 * L / e && l2 + l4 < n / 2) tapa[y] = 3; else mx = x;
     let X = (mx + 0.5) * e;
     if (tapa[y]) { crudo[y] = X + e / 2; continue; } // glasses or a hand right in front: the skin ends there
     if (fondo) { let p = conf(X - e, y); for (let q = X - e + 1; q <= X + 2 * e; q++) { const r = conf(q, y); if (p >= 0.5 && r < 0.5) { X = q - 1 + (p - 0.5) / (p - r); break; } p = r; } }
