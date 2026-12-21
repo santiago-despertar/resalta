@@ -30,7 +30,7 @@ async function giroCara(c) {
 }
 export function precargarPerfil() { getSegmenter().catch(() => {}); }
 
-import { enderezar } from "/assets/js/armonia.js?v=3";
+import { enderezar } from "/assets/js/armonia.js?v=4";
 
 const deg = (r) => (r * 180) / Math.PI;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

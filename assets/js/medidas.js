@@ -10,7 +10,7 @@ function getLandmarker() {
       const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
       return FaceLandmarker.createFromOptions(fs, {
         baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task" },
-        runningMode: "IMAGE", numFaces: 2
+        runningMode: "IMAGE", numFaces: 2, outputFacialTransformationMatrixes: true, outputFaceBlendshapes: true
       });
     })();
     landmarker.catch(() => { landmarker = null; }); // a failed load (bad connection) is tried again next time
@@ -27,22 +27,29 @@ function detectarEn(lm, image, x, y, s, lado = 768) {
   c.getContext("2d").drawImage(image, x, y, s, s, 0, 0, lado, lado);
   return (lm.detect(c).faceLandmarks || []).map(f => f.map(p => ({ x: x + p.x * s, y: y + p.y * s })));
 }
+// With two faces, the one measured is the clearly bigger one (someone behind, a poster); two of a similar size can't be told apart.
+function principal(caras) {
+  if (caras.length < 2) return caras;
+  const area = f => { const xs = f.map(p => p.x), ys = f.map(p => p.y); return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)); };
+  const o = caras.slice().sort((a, b) => area(b) - area(a));
+  return area(o[0]) > 2.5 * area(o[1]) ? [o[0]] : o;
+}
 function buscarCaras(lm, image, w, h) {
-  const todo = (lm.detect(image).faceLandmarks || []).map(f => f.map(p => ({ x: p.x * w, y: p.y * h })));
+  const todo = principal((lm.detect(image).faceLandmarks || []).map(f => f.map(p => ({ x: p.x * w, y: p.y * h }))));
   if (todo.length) return todo;
   const m = Math.min(w, h);
   for (const f of [0.6, 0.42, 0.3]) {
     const s = Math.round(m * f), paso = Math.round(s / 2);
     for (let y = 0; y + s <= h + 1; y += paso) for (let x = 0; x + s <= w + 1; x += paso) {
-      const caras = detectarEn(lm, image, Math.min(x, w - s), Math.min(y, h - s), s);
+      const caras = principal(detectarEn(lm, image, Math.min(x, w - s), Math.min(y, h - s), s));
       if (!caras.length) continue;
       // crop again, centered on the face with room around it, so the whole face is measured at a good size
       const xs = caras[0].map(p => p.x), ys = caras[0].map(p => p.y);
       const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
       const t = Math.min(m, Math.round(2.2 * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))));
       const x0 = Math.max(0, Math.min(w - t, Math.round(cx - t / 2))), y0 = Math.max(0, Math.min(h - t, Math.round(cy - t / 2)));
-      const fino = detectarEn(lm, image, x0, y0, t);
-      return fino.length ? fino : caras;
+      const fino = principal(detectarEn(lm, image, x0, y0, t));
+      return fino.length === 1 ? fino : caras;
     }
   }
   return [];
@@ -51,13 +58,19 @@ function buscarCaras(lm, image, w, h) {
 // Refinement: the model is run again on upright crops around the face at a few sizes and positions, and every
 // point is the median of those runs. One run moves a point by a fraction of a millimetre from one crop to the
 // next (more on the chin and the jaw); the median removes that jitter and also measures small faces at a good size.
+// How the head is turned (yaw, + to one side) and raised (pitch), in degrees, from the model's head-pose matrix.
+function poseDe(m) {
+  const n = Math.hypot(m[8], m[9], m[10]) || 1;
+  return { yaw: deg(Math.atan2(m[8], m[10])), pitch: -deg(Math.asin(Math.max(-1, Math.min(1, m[9] / n)))) };
+}
+const GESTOS = { sonrisa: ["mouthSmileLeft", "mouthSmileRight"], boca: ["jawOpen"], parpadeo: ["eyeBlinkLeft", "eyeBlinkRight"], cejas: ["browInnerUp"] };
 function afinar(lm, image, L0) {
   let pL = L0[468], pR = L0[473]; if (pL.x > pR.x) [pL, pR] = [pR, pL];
   const ang = Math.atan2(pR.y - pL.y, pR.x - pL.x), co = Math.cos(ang), si = Math.sin(ang);
   const xs = L0.map(p => p.x), ys = L0.map(p => p.y);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   const T = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-  const lado = 768, corridas = [L0];
+  const lado = 768, corridas = [L0], poses = [], gestos = [];
   for (const [f, dx, dy] of [[1.7, 0, 0], [2.0, 0.03, -0.02], [2.0, -0.03, 0.02], [2.35, 0, 0.03]]) {
     const S = T * f, ox = cx + dx * T, oy = cy + dy * T, k = S / lado;
     const c = document.createElement("canvas"); c.width = c.height = lado;
@@ -65,11 +78,17 @@ function afinar(lm, image, L0) {
     // the crop, turned so the eyes are level: canvas point (u,v) is image point o + R(ang)·((u,v) - centre)·k
     g.translate(lado / 2, lado / 2); g.rotate(-ang); g.scale(1 / k, 1 / k); g.translate(-ox, -oy);
     g.drawImage(image, 0, 0);
-    let caras; try { caras = lm.detect(c).faceLandmarks || []; } catch (e) { continue; }
+    let o; try { o = lm.detect(c); } catch (e) { continue; }
+    const caras = o.faceLandmarks || [];
     if (caras.length !== 1 || caras[0].length < 478) continue;
+    if (o.facialTransformationMatrixes && o.facialTransformationMatrixes[0]) poses.push(poseDe(o.facialTransformationMatrixes[0].data));
+    if (o.faceBlendshapes && o.faceBlendshapes[0]) { const b = Object.fromEntries(o.faceBlendshapes[0].categories.map(q => [q.categoryName, q.score])); gestos.push(Object.fromEntries(Object.entries(GESTOS).map(([k, ns]) => [k, ns.reduce((s, x) => s + (b[x] || 0), 0) / ns.length]))); }
     corridas.push(caras[0].map(p => { const u = (p.x * lado - lado / 2) * k, v = (p.y * lado - lado / 2) * k; return { x: ox + u * co - v * si, y: oy + u * si + v * co }; }));
   }
-  if (corridas.length < 3) return L0;
+  const r2 = v => Math.round(v * 100) / 100;
+  const extra = { pose: poses.length ? { yaw: r2(medianaDe(poses.map(p => p.yaw))), pitch: r2(medianaDe(poses.map(p => p.pitch))) } : null,
+    gestos: gestos.length ? Object.fromEntries(Object.keys(GESTOS).map(k => [k, r2(medianaDe(gestos.map(g => g[k])))])) : null };
+  if (corridas.length < 3) return { L: L0, ...extra };
   // drop a run that disagrees with the rest (a different face read in one crop): its eyes far from the median
   const med = (arr) => { const a = arr.slice().sort((p, q) => p - q), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
   const ipd = Math.hypot(pR.x - pL.x, pR.y - pL.y);
@@ -77,8 +96,9 @@ function afinar(lm, image, L0) {
   const e1 = ojo(468), e2 = ojo(473);
   const buenas = corridas.filter(r => Math.hypot(r[468].x - e1.x, r[468].y - e1.y) < 0.08 * ipd && Math.hypot(r[473].x - e2.x, r[473].y - e2.y) < 0.08 * ipd);
   const usar = buenas.length >= 3 ? buenas : corridas;
-  return L0.map((_, i) => ({ x: med(usar.map(r => r[i].x)), y: med(usar.map(r => r[i].y)) }));
+  return { L: L0.map((_, i) => ({ x: med(usar.map(r => r[i].x)), y: med(usar.map(r => r[i].y)) })), ...extra };
 }
+function medianaDe(arr) { const a = arr.slice().sort((p, q) => p - q), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
 
 // A beard covers the chin and the jaw line, so the points there are the model's guess. Compares the skin under
 // the lower lip with the forehead: much darker means hair. Only used to warn that those measures may vary.
@@ -101,6 +121,9 @@ function hayBarba(image, L, w, h) {
 }
 
 // Starts loading the model ahead of time so the first measurement is not the one that waits for it.
+// pitch of a face looking straight at a camera at eye level, in the model's own terms (median of 276 press photos)
+const PITCH_0 = 2.8;
+
 export function precargar() { return getLandmarker().catch(() => {}); }
 
 // ---- geometry (all points are in image pixels)
@@ -453,8 +476,10 @@ export function resumen(medidas) {
 }
 
 // Checks that the photo is usable: one face, looking at the camera, head level.
-function calidad(L, w, h) {
+function calidad(L, w, h, pose, gestos) {
   const avisos = [];
+  if (pose && Math.abs(pose.yaw) > 15) avisos.push("Tu cara está girada hacia un lado, así que algunas medidas no salen. Mira directo a la cámara.");
+  else if (pose && Math.abs(pose.pitch - PITCH_0) > 13) avisos.push("Tu cabeza está muy levantada o agachada, así que algunas medidas no salen. Pon la cámara a la altura de tus ojos.");
   const pupL = L[468], pupR = L[473];
   const roll = Math.abs(deg(Math.atan2(pupR.y - pupL.y, pupR.x - pupL.x)));
   if (roll > 6) avisos.push("La cabeza está inclinada. Con la cabeza derecha las medidas salen más exactas.");
@@ -483,11 +508,13 @@ export async function analizar(image, sexo) {
   if (!faces.length) throw new Error("sin_cara");
   if (faces.length > 1) throw new Error("varias_caras");
   if (faces[0].length < 478) throw new Error("sin_iris");
-  const L = afinar(lm, image, faces[0]);
+  const { L, pose, gestos } = afinar(lm, image, faces[0]);
+  // turned so far that the front measures would be guesses: the only case where the photo is asked again
+  if (pose && (Math.abs(pose.yaw) > 30 || Math.abs(pose.pitch - PITCH_0) > 25)) throw new Error("frente_girada");
   const medidas = medir(L, sexo);
   const xs = L.map(p => p.x), ys = L.map(p => p.y);
   const caja = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
-  const avisos = calidad(L, w, h), barba = hayBarba(image, L, w, h);
+  const avisos = calidad(L, w, h, pose, gestos), barba = hayBarba(image, L, w, h);
   if (barba) avisos.push("Tu barba tapa parte del mentón y de la mandíbula, así que las medidas de esa zona son aproximadas.");
-  return { ancho: w, alto: h, puntos: L, caja, medidas, resumen: resumen(medidas), avisos, barba };
+  return { ancho: w, alto: h, puntos: L, caja, medidas, resumen: resumen(medidas), avisos, barba, pose, gestos };
 }

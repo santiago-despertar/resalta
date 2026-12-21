@@ -24,7 +24,7 @@ let S = null; // state of the mounted panel
 
 // ---------- entry point, called by app.js once the report is painted
 export async function montar(ctx) {
-  A = A || await import("/assets/js/armonia.js?v=3");
+  A = A || await import("/assets/js/armonia.js?v=4");
   const { r, o } = ctx;
   const b2 = (o.medidas && o.medidas.beta2) || null;
   S = { ...ctx, b2, P: puntajes(r, b2), pil: { res: "general", fort: "armonia", mej: "armonia", pot: "general", an: "armonia", anVista: "frente", plan: "general" }, abiertos: {} };
@@ -33,14 +33,18 @@ export async function montar(ctx) {
   pintarResumen(); pintarAnalisis(); pintarPlan(); ventas();
   const rgCtx = $("#rgCtx"); if (rgCtx && S.P.general != null) rgCtx.textContent = `Con tu análisis · ${f1(S.P.general)}`;
   fotos();
-  if (b2 && (!tienePerfil() || (b2.vp || 1) < A.VERSION_PERFIL)) medirPerfilOtraVez();
+  // measured with an older version: front first, then the profile (one after the other, so the saves don't cross)
+  if (b2) (async () => {
+    if ((b2.vf || 1) < A.VERSION_FRENTE) await medirFrenteOtraVez();
+    if (!tienePerfil() || (S.b2.vp || 1) < A.VERSION_PERFIL) await medirPerfilOtraVez();
+  })();
   if (!b2 && o.medidas) completarArmonia(); // reports from before Beta 2: measure the 66 now, once
 }
 
 // ---------- the free preview's Análisis tab: the same view, with only the front harmony numbers open.
 // Profile, the other pillars, the point editor and Resalta GPT stay locked (data-vp-lock opens the upgrade in app.js).
 export async function montarPrevia(ctx) {
-  A = A || await import("/assets/js/armonia.js?v=3");
+  A = A || await import("/assets/js/armonia.js?v=4");
   const b2 = (ctx.o.medidas && ctx.o.medidas.beta2) || null;
   S = { ...ctx, r: {}, b2, previa: true, anBox: ctx.box, P: { armonia: b2 && b2.resumen ? b2.resumen.armonia : null }, pil: { an: "armonia", anVista: "frente" }, abiertos: {}, _pasos: [], planNombre: "Vista previa" };
   for (const k in IMGS) delete IMGS[k];
@@ -437,11 +441,11 @@ function guardarPerfilNuevo(perfil) {
   S.sb.functions.invoke("guardar-armonia", { body: { order_id: S.o.id, beta2: S.b2 } }).then(() => {}, () => {});
   pintarResumen(); pintarAnalisis(); pintarPlan();
 }
-async function medirPerfilOtraVez() {
+async function medirPerfilOtraVez() { // returns once the profile is measured or given up
   const yo = S, tenia = tienePerfil(); // with older measurements on screen they stay until the new ones are ready
   if (!tenia) { S.pfEstado = "midiendo"; pintarAnalisis(); }
   try {
-    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=29"), cargarImg("perfil")]);
+    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=30"), cargarImg("perfil")]);
     const p = await analizarPerfil(img, S.b2.sexo || (S.o.answers || {}).sexo || "hombre");
     if (yo !== S) return;
     // the saved box came from an older, wrong reading of this photo: keep the good one (once)
@@ -468,7 +472,7 @@ async function subirPerfil(file) {
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
     blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
     img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); });
-    const { analizarPerfil } = await import("/assets/js/perfil.js?v=29");
+    const { analizarPerfil } = await import("/assets/js/perfil.js?v=30");
     p = await analizarPerfil(img, S.b2.sexo || (S.o.answers || {}).sexo || "hombre"); // checked before it replaces anything
   } catch (e) { return falla(motivoPerfil(e)); }
   try {
@@ -841,19 +845,37 @@ async function fotos() {
 }
 
 // ---------- reports from before Beta 2: run the 66 measurements on their saved photos, once, and keep them
+// The front of an analysis measured with an older version: measured again from its photo. If the photo can't be read
+// any more, the numbers it had stay.
+async function medirFrenteOtraVez() {
+  const yo = S;
+  try {
+    const sexo = S.b2.sexo || (S.o.answers || {}).sexo || "hombre";
+    const [{ analizar }, { extrasFrente }, img] = await Promise.all([import("/assets/js/medidas.js?v=25"), import("/assets/js/perfil.js?v=30"), cargarImg("frente")]);
+    const fr = await analizar(img, sexo);
+    const ex = await extrasFrente(img, fr.puntos).catch(() => ({}));
+    if (yo !== S) return;
+    const f = A.medirFrente(fr.puntos, sexo, { ...ex, pose: fr.pose, gestos: fr.gestos });
+    Object.assign(S.b2, { frente: f, vf: A.VERSION_FRENTE, pose: fr.pose || null, gestos: fr.gestos || null, Tr: ex.Tr || null, puntos: fr.puntos.map(q => [r1(q.x), r1(q.y)]), ancho: fr.ancho, alto: fr.alto });
+    S.b2.resumen = A.resumenArmonia(f, S.b2.perfil);
+    S.P = puntajes(S.r, S.b2); S.items = itemsPorPilar(S.r, S.b2); S._pasos = null;
+    await S.sb.functions.invoke("guardar-armonia", { body: { order_id: S.o.id, beta2: S.b2 } }).catch(() => {});
+    if (yo === S) { pintarResumen(); pintarAnalisis(); pintarPlan(); }
+  } catch (e) { /* kept as it was; tried again next time */ }
+}
 async function completarArmonia() {
   try {
     const sexo = (S.o.answers || {}).sexo || "hombre";
     const carga = async k => { const { data } = await S.sb.storage.from("fotos").createSignedUrl(`${S.user.id}/${S.o.id}/${k}.jpg`, 600); if (!data) throw new Error("sin_foto"); return new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = data.signedUrl; }); };
     const pfk = (S.o.medidas.perfil && S.o.medidas.perfil.foto) || "perfil_izq";
-    const [{ analizar }, { analizarPerfil, extrasFrente }, imgF] = await Promise.all([import("/assets/js/medidas.js?v=24"), import("/assets/js/perfil.js?v=29"), carga("frente")]);
+    const [{ analizar }, { analizarPerfil, extrasFrente }, imgF] = await Promise.all([import("/assets/js/medidas.js?v=25"), import("/assets/js/perfil.js?v=30"), carga("frente")]);
     const fr = await analizar(imgF, sexo);
     const ex = await extrasFrente(imgF, fr.puntos).catch(() => ({}));
-    const f = A.medirFrente(fr.puntos, sexo, ex);
+    const f = A.medirFrente(fr.puntos, sexo, { ...ex, pose: fr.pose, gestos: fr.gestos });
     let pf = null, pp = null;
     const r1 = v => Math.round(v * 10) / 10;
     try { const imgP = await carga(pfk); const p = await analizarPerfil(imgP, sexo); if (p && p.puntos) { pf = A.medirPerfilPuntos(p.puntos, p.d, sexo, p.ocultos); pp = ppDe(p); } } catch (e) { S.pfEstado = e && e.message ? motivoPerfil(e) : "sin_foto"; }
-    const b2 = { v: 1, vp: A.VERSION_PERFIL, sexo, frente: f, perfil: pf, resumen: A.resumenArmonia(f, pf), Tr: ex.Tr || null, puntos: fr.puntos.map(q => [r1(q.x), r1(q.y)]), ancho: fr.ancho, alto: fr.alto, pp, despues: true };
+    const b2 = { v: 1, vp: A.VERSION_PERFIL, vf: A.VERSION_FRENTE, pose: fr.pose || null, gestos: fr.gestos || null, sexo, frente: f, perfil: pf, resumen: A.resumenArmonia(f, pf), Tr: ex.Tr || null, puntos: fr.puntos.map(q => [r1(q.x), r1(q.y)]), ancho: fr.ancho, alto: fr.alto, pp, despues: true };
     S.o.medidas = { ...S.o.medidas, beta2: b2 }; S.b2 = b2;
     // kept for next time (and for the list and Resalta GPT): a paid order is saved through the server
     S.sb.functions.invoke("guardar-armonia", { body: { order_id: S.o.id, beta2: b2 } }).then(() => {}, () => {});
@@ -925,7 +947,7 @@ document.addEventListener("click", async e => {
   const ir = t.closest("[data-ir]");
   if (ir && t.closest("#p2Res,#p2An,#p2Plan,#p2Modal")) {
     // "Verlo en mi cara" opens the simulator with that treatment already applied
-    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=63").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
+    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=64").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
     S.irA(ir.dataset.ir); return;
   }
 });
@@ -1012,7 +1034,7 @@ function cargarImg(v) {
 async function puntosPerfil() {
   if (S.b2 && S.b2.pp) return S.b2.pp;
   if (!S._pp) S._pp = (async () => {
-    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=29"), cargarImg("perfil")]);
+    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=30"), cargarImg("perfil")]);
     const p = await analizarPerfil(img, (S.o.answers || {}).sexo || "hombre");
     const pp = ppDe(p); if (S.b2) S.b2.pp = pp; return pp;
   })();

@@ -110,6 +110,23 @@ function angleAt(v, a, b) { let x = Math.abs(deg(Math.atan2(a.y - v.y, a.x - v.x
 function aLinea(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y; return ((p.x - a.x) * dy - (p.y - a.y) * dx) / Math.hypot(dx, dy); }
 
 // ---------- front: MediaPipe Face Landmarker (478 points, with iris)
+export const VERSION_FRENTE = 2;
+// How each measure changes with the head turned (per degree of yaw, either side) and raised (per degree of pitch),
+// fitted on 276 photos of 24 people, each against their own other photos. Only the measures where taking it out
+// made the same person's photos agree better (checked on people left out of the fit) are corrected.
+const PITCH_0 = 2.8;
+const POSE = { cejas_ancho: [0.00046, -0.0011], inclinacion_cejas: [0.064, 0.34], tercio_inferior_pct: [0.024, -0.25], ojo_aspecto: [-0.021, 0.012],
+  comisuras: [-0.12, 0.38], mandibula_pendiente: [-0.38, -0.4], mandibula_frontal: [-0.78, -0.51], sienes: [-0.077, 0.1], menton_filtrum: [-0.012, 0],
+  tercio_medio_prop: [-0.0076, -0.0066] };
+// What a clear expression or a turned head bends too much to measure: left out instead of scored wrong.
+const NO_MIDE = [
+  [x => x.gestos && x.gestos.sonrisa > 0.4, ["pupilas_boca", "boca_nariz", "comisuras", "labios_proporcion", "tercio_inferior_prop", "arco_cupido"]],
+  [x => x.gestos && x.gestos.boca > 0.12, ["labios_proporcion", "tercio_inferior_prop", "menton_filtrum", "tercio_inferior_pct", "arco_cupido"]],
+  [x => x.gestos && x.gestos.parpadeo > 0.5, ["ojo_aspecto", "un_ojo"]],
+  [x => x.gestos && x.gestos.cejas > 0.4, ["cejas_altura", "inclinacion_cejas"]],
+  [x => x.pose && Math.abs(x.pose.yaw) > 15, ["punta_nariz", "mandibula_frontal", "fwhr_total", "mandibula_pendiente", "tercio_medio_prop", "fwhr", "separacion_ojos_pct", "bigonial"]],
+  [x => x.pose && Math.abs(x.pose.pitch - PITCH_0) > 13, ["tercio_inferior_pct", "inclinacion_cejas", "comisuras", "inclinacion_ojos", "arco_cupido", "tercio_medio_pct", "tercio_superior_pct"]],
+];
 // extra: { Tr: hairline point, cuello: neck width in px } from the segmentation, when found.
 export function medirFrente(L, sexo, extra = {}) {
   const P = i => L[i];
@@ -163,7 +180,8 @@ export function medirFrente(L, sexo, extra = {}) {
     sienes: 100 * tem / zy,
     un_ojo: H(P(133), P(362)) / ojoAncho,
     inclinacion_ojos: lado(ang(P(133), P(33)), ang(P(362), P(263))),
-    punta_nariz: mm * Math.abs(((P(1).x - mid(pL, pR).x) * ux + (P(1).y - mid(pL, pR).y) * uy)),
+    // the nose tip moves sideways about 0.95 mm per degree the head is turned
+    punta_nariz: Math.abs(mm * ((P(1).x - mid(pL, pR).x) * ux + (P(1).y - mid(pL, pR).y) * uy) - (extra.pose ? 0.945 * extra.pose.yaw : 0)),
     alar: null,
     alar_mandibula: null,
     pupilas_boca: boca / ipd,
@@ -171,6 +189,8 @@ export function medirFrente(L, sexo, extra = {}) {
     bigonial: 100 * gon / zy,
     orejas_salidas: null,
   };
+  if (extra.pose) for (const [id, [cy, cp]] of Object.entries(POSE)) if (v[id] != null) v[id] -= cy * Math.abs(extra.pose.yaw) + cp * (extra.pose.pitch - PITCH_0);
+  for (const [si, ids] of NO_MIDE) if (si(extra)) ids.forEach(id => { v[id] = null; });
   return lista("frente", v, sexo);
 }
 
