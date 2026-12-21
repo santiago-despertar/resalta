@@ -414,17 +414,50 @@ function leerOrden() { try { return JSON.parse(localStorage.getItem(kOrden()) ||
 function guardarOrden() { try { localStorage.setItem(kOrden(), JSON.stringify({ orden: S._pasos.map(p => p.id), fuera: S._pasos.filter(p => p.fuera && !p.cat).map(p => p.id), cat: S._pasos.filter(p => p.cat && !p.fuera).map(p => p.id) })); } catch (e) {} }
 
 // ---------- 9.2 Análisis
+// The preview shows every section with its real list of what gets measured; the numbers are placeholders ("•••"),
+// never the person's own, so nothing can be read from the page without paying.
+const QUE_PERFIL = {
+  cervicomentoniano: "Qué tan marcado está el cambio entre mentón y cuello", rotacion_punta: "Hacia dónde apunta la punta de la nariz",
+  holdaway: "Balance entre labios y mentón", burstone_inf: "Qué tanto sale el labio inferior", sline_inf: "Labio inferior contra nariz y mentón",
+  ceja_osea: "Qué tan marcado está el hueso de la ceja", convexidad_nasion: "Qué tan recta o curva es tu cara de lado", sline_sup: "Labio superior contra nariz y mentón",
+  eline_inf: "Labio inferior contra la línea nariz-mentón", convexidad_glabela: "Balance entre frente, nariz y mentón", convexidad_total: "La curva de tu perfil con la nariz incluida",
+  angulo_z: "Qué tan alineados están labios y mentón", nasolabial: "El ángulo entre nariz y labio", nasofacial: "Qué tanto se proyecta la nariz",
+  nasomentoniano: "Balance entre nariz y mentón", eline_sup: "Labio superior contra la línea nariz-mentón", burstone_sup: "Qué tanto sale el labio superior",
+  mentolabial: "El pliegue entre labio y mentón",
+};
+// what the paid report scores in each pillar (same names as CATALOGO in generar-reporte; the smile and three-quarter
+// groups are left out because the onboarding no longer asks for those photos)
+const EVALUA = {
+  angularidad: [["Angularidad", ["Prominencia de pómulos", "Definición de la mandíbula", "Mejillas sin exceso de volumen", "Definición del mentón", "Definición bajo el mentón"]]],
+  dimorfismo: [["Dimorfismo", ["Mandíbula", "Arco de la ceja", "Grosor de cejas", "Ojos", "Forma de la cara", "Vello facial", "Cabello", "Línea del cabello", "Labios", "Nariz"]]],
+  rasgos: [["Piel", ["Acné y granitos", "Cicatrices y marcas", "Manchas", "Rojez", "Textura y poros", "Brillo y grasa", "Tono uniforme", "Líneas finas", "Surcos de nariz a boca", "Firmeza"]],
+    ["Zona de ojos", ["Ojeras (color)", "Hundimiento bajo el ojo", "Bolsas", "Blanco del ojo", "Párpado superior", "Párpado inferior", "Pestañas", "Soporte bajo el ojo"]],
+    ["Cejas", ["Densidad", "Forma", "Parejas entre sí"]], ["Nariz", ["Dorso", "Punta", "Alas"]],
+    ["Cabello", ["Densidad", "Línea frontal", "Salud y brillo", "Corte actual para tu cara"]], ["Labios", ["Definición del contorno", "Hidratación"]], ["Conjunto", ["Simetría a la vista"]]],
+};
+const filaCerrada = (n, que) => `<button type="button" class="p2-med p2-cerr" data-vp-lock aria-label="${esc(n)}, bloqueado"><span class="p2-med-n">${esc(n)}${que ? `<small>${esc(que)}</small>` : ""}</span><span class="p2-cerr-b" aria-hidden="true"></span><span class="p2-cerr-p" aria-hidden="true">•••</span></button>`;
+// app.js opens a section of the preview directly (from the summary cards)
+export function verPrevia(k) { if (!S || !S.previa) return; if (k === "perfil") { S.pil.an = "armonia"; S.pil.anVista = "perfil"; } else { S.pil.an = k; if (k === "armonia") S.pil.anVista = "frente"; } S.abiertos.an = false; pintarAnalisis(); }
 function pintarAnalisis() {
   const box = S.anBox || $("#p2An"); if (!box) return;
   const pv = !!S.previa, LK = ' <span class="lk" aria-hidden="true">🔒</span>';
-  if (pv) { S.pil.an = "armonia"; S.pil.anVista = "frente"; }
   const k = S.pil.an, rs = (S.b2 && S.b2.resumen) || {}, vista = S.pil.anVista;
   const seg = `<div class="p2-seg">${PIL.map(([q, n]) => q === "armonia"
-    ? `<span class="p2-seg-a ${k === q ? "on" : ""}"><button type="button" data-an="armonia">${n}</button>${S.b2 ? `<span class="p2-seg-v"><button type="button" data-vista="frente" class="${vista === "frente" ? "on" : ""}">Frente</button>${pv ? `<button type="button" data-vp-lock>Perfil${LK}</button>` : `<button type="button" data-vista="perfil" class="${vista === "perfil" ? "on" : ""}">Perfil</button>`}</span>` : ""}</span>`
-    : pv ? `<button type="button" data-vp-lock>${n}${LK}</button>` : `<button type="button" data-an="${q}" class="${k === q ? "on" : ""}">${n}</button>`).join("")}</div>`;
-  const chip = (v, val) => pv && v !== "frente" ? `<button type="button" class="p2-vchip p2-vlock" data-vp-lock><span data-foto="${v}"></span><span><small>${v === "frente" ? "FRENTE" : "PERFIL"}</small><b class="p2-num xs">🔒</b></span></button>` : `<button type="button" class="p2-vchip ${vista === v && k === "armonia" ? "on" : ""}" data-vista="${v}"><span data-foto="${v}"></span><span><small>${v === "frente" ? "FRENTE" : "PERFIL"}</small><b class="p2-num xs ${color(val)}">${f1(val)}<small>/10</small></b></span></button>`;
+    ? `<span class="p2-seg-a ${k === q ? "on" : ""}"><button type="button" data-an="armonia">${n}</button>${S.b2 ? `<span class="p2-seg-v"><button type="button" data-vista="frente" class="${vista === "frente" ? "on" : ""}">Frente</button><button type="button" data-vista="perfil" class="${vista === "perfil" ? "on" : ""}">Perfil${pv ? LK : ""}</button></span>` : ""}</span>`
+    : `<button type="button" data-an="${q}" class="${k === q ? "on" : ""}">${n}${pv ? LK : ""}</button>`).join("")}</div>`;
+  const chip = (v, val) => pv && v !== "frente" ? `<button type="button" class="p2-vchip p2-vlock ${vista === v && k === "armonia" ? "on" : ""}" data-vista="${v}"><span data-foto="${v}"></span><span><small>${v === "frente" ? "FRENTE" : "PERFIL"}</small><b class="p2-num xs">🔒</b></span></button>` : `<button type="button" class="p2-vchip ${vista === v && k === "armonia" ? "on" : ""}" data-vista="${v}"><span data-foto="${v}"></span><span><small>${v === "frente" ? "FRENTE" : "PERFIL"}</small><b class="p2-num xs ${color(val)}">${f1(val)}<small>/10</small></b></span></button>`;
   let lista, titulo, score, sub;
-  if (k === "armonia") {
+  const cerr = pv && !(k === "armonia" && vista === "frente"); // a locked section of the preview
+  if (cerr && k === "armonia") {
+    const xs = ((S.b2 && S.b2.perfil) || []).filter(m => m.valor != null);
+    const ls = A.DATOS.filter(d => d.vista === "perfil" && (xs.length ? xs.some(m => m.id === d.id) : QUE_PERFIL[d.id]));
+    titulo = "Tus medidas de perfil"; sub = `${ls.length} medidas`;
+    lista = ls.map(d => filaCerrada(d.nombre, QUE_PERFIL[d.id])).join("");
+  } else if (cerr) {
+    const mujer = ((S.b2 && S.b2.sexo) || (S.o.answers || {}).sexo) === "mujer", gs = EVALUA[k].map(([t, xs]) => [t, xs.filter(x => !(mujer && x === "Vello facial"))]);
+    titulo = "Lo que evaluamos"; sub = `${gs.reduce((s, g) => s + g[1].length, 0)} evaluaciones`;
+    lista = gs.map(([t, xs]) => (gs.length > 1 ? `<p class="label p2-sub">${esc(t)}</p>` : "") + xs.map(x => filaCerrada(x)).join("")).join("");
+  } else if (k === "armonia") {
     const xs = S.b2 ? (S.b2[vista] || []) : [];
     const ok = xs.filter(m => m.puntaje != null).sort((a, b) => a.puntaje - b.puntaje), no = xs.filter(m => m.puntaje == null);
     score = vista === "frente" ? rs.frente : rs.perfil;
@@ -443,18 +476,21 @@ function pintarAnalisis() {
     ${seg}
     <div class="card p2-an-h"><div><p class="label">${esc(nombreP)}</p><p class="hint">${DESC[k]}</p></div>${k === "armonia" && S.b2 ? `<div class="p2-vchips">${chip("frente", rs.frente)}${chip("perfil", rs.perfil)}</div>` : ""}</div>
     <div class="p2-an">
-      <figure class="p2-an-foto">${k === "armonia" && S.b2 ? `<canvas class="p2-cv" id="p2Cv" role="img" aria-label="Tu foto con la medida marcada"></canvas>` : `<div class="p2-img" data-foto="frente"></div>`}
+      <figure class="p2-an-foto">${cerr ? `<div class="p2-img" data-foto="${k === "armonia" ? "perfil" : "frente"}"></div>` : k === "armonia" && S.b2 ? `<canvas class="p2-cv" id="p2Cv" role="img" aria-label="Tu foto con la medida marcada"></canvas>` : `<div class="p2-img" data-foto="frente"></div>`}
         ${k === "armonia" && !pv ? `<button type="button" class="p2-ajustar" data-ajustar="${vista}">⚙ Ajustar puntos</button>` : ""}
-        <figcaption><span class="p2-marca">RESALTA.CO</span><span><b>${esc(k === "armonia" ? `Armonía de ${vista}` : nombreP)}</b><small>Puntaje</small></span><span class="p2-num lg2">${f1(score)}<small>/10</small><em>${esc(frase(score, k))}</em></span></figcaption></figure>
+        <figcaption><span class="p2-marca">RESALTA.CO</span><span><b>${esc(k === "armonia" ? `Armonía de ${vista}` : nombreP)}</b><small>Puntaje</small></span>${cerr ? `<span class="p2-num lg2"><i class="p2-cerr-p" aria-label="Bloqueado">•••</i><small>/10</small></span>` : `<span class="p2-num lg2">${f1(score)}<small>/10</small><em>${esc(frase(score, k))}</em></span>`}</figcaption></figure>
       <div class="card p2-an-l"><div class="p2-h"><button type="button" class="p2-link" data-que="1">Qué es ${esc(nombreP.toLowerCase())} ⌄</button>${pv ? `<button type="button" class="p2-link" data-vp-lock>✦ Pregúntale a Resalta GPT${LK}</button>` : `<button type="button" class="p2-link" data-preguntar="Explícame mi ${esc(nombreP.toLowerCase())}">✦ Pregúntale a Resalta GPT →</button>`}</div>
         <div class="p2-que" hidden><p class="hint">${DESC[k]}</p></div>
         <div class="p2-h"><h3>${esc(titulo)}</h3><span class="hint">${esc(sub)}</span></div>
         <div class="p2-meds">${lista}</div></div>
     </div>
-    ${pv ? `<div class="card p2-vp-lock"><div><p class="label">Bloqueado en la vista previa</p><h3>Tu perfil, angularidad, dimorfismo y rasgos</h3><p class="hint">${rs.medidas_perfil ? rs.medidas_perfil + " medidas de perfil, " : ""}cada rasgo evaluado, tu calificación general, tu potencial y tu plan.</p></div><button type="button" class="btn btn-primary" data-vp-lock>Ver mi análisis completo <span aria-hidden="true">→</span></button></div>` : ""}
+    ${cerr ? `<div class="p2-abrir"><button type="button" class="btn btn-primary" data-vp-lock>🔒 ${k === "armonia" ? "Desbloquear mi perfil" : `Desbloquear ${esc(nombreP.toLowerCase())}`}</button></div>` : pv ? `<div class="card p2-vp-lock"><div><p class="label">Bloqueado en la vista previa</p><h3>Tu perfil, angularidad, dimorfismo y rasgos</h3><p class="hint">${rs.medidas_perfil ? rs.medidas_perfil + " medidas de perfil, " : ""}cada rasgo evaluado, tu calificación general, tu potencial y tu plan.</p></div><button type="button" class="btn btn-primary" data-vp-lock>Ver mi análisis completo <span aria-hidden="true">→</span></button></div>` : ""}
 `;
   fotos();
-  if (k === "armonia" && S.b2) { const prim = (S.b2[vista] || []).filter(m => m.puntaje != null).sort((a, b) => a.puntaje - b.puntaje)[0]; S.medSel = prim || null; requestAnimationFrame(() => dibujarMedida($("#p2Cv"), vista, prim)); }
+  // the bar of sections starts on the left and only moves if the chosen one is out of sight
+  { const sg = box.querySelector(".p2-seg"), on = sg && (sg.querySelector(":scope > .on") || sg.querySelector(".p2-seg-a")); if (on) sg.scrollLeft = k === "armonia" ? 0 : Math.max(0, on.offsetLeft - sg.offsetLeft - 12); }
+  if (cerr) S.medSel = null;
+  if (!cerr && k === "armonia" && S.b2) { const prim = (S.b2[vista] || []).filter(m => m.puntaje != null).sort((a, b) => a.puntaje - b.puntaje)[0]; S.medSel = prim || null; requestAnimationFrame(() => dibujarMedida($("#p2Cv"), vista, prim)); }
 }
 function filaMedida(m) {
   const ps = pasosPara(m);
@@ -712,6 +748,16 @@ async function fotos() {
   }
   await S.urlsP;
   $$("[data-foto]").forEach(el => { const u = S.urls[el.dataset.foto]; if (u) el.style.backgroundImage = `url("${u}")`; });
+  // every photo of the face is framed the same way, whatever the shape of its box
+  const M = S.o.medidas || {};
+  $$("[data-foto]").forEach(el => {
+    const pf = el.dataset.foto === "perfil", r = pf ? M.perfil : M, c = r && r.caja; if (!c || !r.ancho || !r.alto) return;
+    const q = el.getBoundingClientRect(), cs = getComputedStyle(el).aspectRatio.match(/([\d.]+)\s*\/\s*([\d.]+)/);
+    const asp = q.width && q.height ? q.width / q.height : cs ? cs[1] / cs[2] : 0.8, d = pf ? (r.mira === "derecha" ? -0.1 : 0.1) * (c.y1 - c.y0) : 0; // the back of the head counts too
+    const e = encuadre({ ...c, x0: c.x0 + d, x1: c.x1 + d }, r.ancho, r.alto, asp, pf);
+    el.style.backgroundSize = `${r.ancho / e.w * 100}% ${r.alto / e.h * 100}%`;
+    el.style.backgroundPosition = `${r.ancho - e.w > 0.5 ? e.x / (r.ancho - e.w) * 100 : 0}% ${r.alto - e.h > 0.5 ? e.y / (r.alto - e.h) * 100 : 0}%`;
+  });
 }
 
 // ---------- reports from before Beta 2: run the 66 measurements on their saved photos, once, and keep them
@@ -799,7 +845,7 @@ document.addEventListener("click", async e => {
   const ir = t.closest("[data-ir]");
   if (ir && t.closest("#p2Res,#p2An,#p2Plan,#p2Modal")) {
     // "Verlo en mi cara" opens the simulator with that treatment already applied
-    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=59").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
+    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=60").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
     S.irA(ir.dataset.ir); return;
   }
 });
@@ -892,6 +938,15 @@ async function puntosPerfil() {
   })();
   return S._pp;
 }
+// The part of a photo to show for a face: centred on it, with the hair and a bit of air above. The measured points stop
+// at the forehead, so the hair is allowed for as a share of the face's height. b = box of the points, asp = width / height
+function encuadre(b, W, H, asp, perfil) {
+  const fw = b.x1 - b.x0, fh = b.y1 - b.y0, arriba = perfil ? 0.4 : 0.52, abajo = perfil ? 0.12 : 0.24;
+  let h = Math.max(fh * (1 + arriba + abajo), fw * (perfil ? 1.15 : 1.25) / asp), w = h * asp;
+  const f = Math.min(1, W / w, H / h); w *= f; h *= f;
+  const libre = h - fh, t = libre > 0 ? libre * arriba / (arriba + abajo) : libre / 2; // keep the same balance above and below
+  return { x: Math.max(0, Math.min(W - w, (b.x0 + b.x1) / 2 - w / 2)), y: Math.max(0, Math.min(H - h, b.y0 - t)), w, h };
+}
 async function dibujarMedida(cv, vista, m) {
   if (!cv || !S.b2) return;
   const tok = (cv._tok = (cv._tok || 0) + 1);
@@ -908,16 +963,9 @@ async function dibujarMedida(cv, vista, m) {
   // crop around the face, keeping the canvas proportions
   const lista = vista === "frente" ? pts : Object.values(pts);
   let x0 = Math.min(...lista.map(p => p.x)), x1 = Math.max(...lista.map(p => p.x)), y0 = Math.min(...lista.map(p => p.y)), y1 = Math.max(...lista.map(p => p.y));
-  const Tr = vista === "frente" && S.b2.Tr ? { x: S.b2.Tr.x * esc, y: S.b2.Tr.y * esc } : null; if (Tr) y0 = Math.min(y0, Tr.y);
+  const Tr = vista === "frente" && S.b2.Tr ? { x: S.b2.Tr.x * esc, y: S.b2.Tr.y * esc } : null; 
   if (vista !== "frente") { const hacia = pts.Prn && pts.Tr && pts.Prn.x < pts.Tr.x ? 1 : (pts.Prn && pts.C && pts.Prn.x < pts.C.x ? 1 : -1), ext = (y1 - y0) * 0.55; if (hacia > 0) x1 += ext; else x0 -= ext; }
-  let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + (y1 - y0) * 0.04;
-  let w = (x1 - x0) * (vista === "frente" ? 1.5 : 1.9), h = (y1 - y0) * 1.45;
-  if (w / h > W / H) h = w * H / W; else w = h * W / H;
-  const IW = img.naturalWidth, IH = img.naturalHeight;
-  if (w > IW || h > IH) { const f = Math.min(IW / w, IH / h); if (f > 0.6) { w *= f; h *= f; } }
-  let sx = cx - w / 2, sy = cy - h / 2;
-  if (w <= IW) sx = Math.max(0, Math.min(IW - w, sx));
-  if (h <= IH) sy = Math.max(0, Math.min(IH - h, sy));
+  const { x: sx, y: sy, w, h } = encuadre({ x0, x1, y0, y1 }, img.naturalWidth, img.naturalHeight, W / H, vista !== "frente");
   const k = W / w;
   c.fillStyle = "#1d2228"; c.fillRect(0, 0, W, H);
   c.drawImage(img, sx, sy, w, h, 0, 0, W, H);

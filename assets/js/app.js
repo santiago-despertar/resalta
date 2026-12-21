@@ -772,12 +772,17 @@
         const img = drop.querySelector(":scope > img"); if (!img || !caja) return;
         const W = bmp.width, H = bmp.height, r = drop.getBoundingClientRect(), asp = r.width && r.height ? r.width / r.height : 0.8;
         const fw = caja.x1 - caja.x0, fh = caja.y1 - caja.y0;
-        let ch = Math.max(fh * (perfil ? 1.9 : 1.75), fw * (perfil ? 1.5 : 1.9) / asp), cw = ch * asp;
-        if (cw > W) { cw = W; ch = cw / asp; } if (ch > H) { ch = H; cw = ch * asp; }
-        const cx = (caja.x0 + caja.x1) / 2, cy = (caja.y0 + caja.y1) / 2 + fh * 0.08;
-        const x0 = Math.max(0, Math.min(W - cw, cx - cw / 2)), y0 = Math.max(0, Math.min(H - ch, cy - ch / 2));
+        let ch = Math.max(fh * (perfil ? 1.9 : 1.85), fw * (perfil ? 1.5 : 1.5) / asp), cw = ch * asp;
+        if (ch > H) { ch = H; cw = ch * asp; }
+        const cx = (caja.x0 + caja.x1) / 2, cy = (caja.y0 + caja.y1) / 2 - fh * (perfil ? 0.04 : 0.08); // a bit up: the box stops at the forehead and the hair has to fit
+        const y0 = Math.max(0, Math.min(H - ch, cy - ch / 2)), vw = Math.min(cw, W), x0 = Math.max(0, Math.min(W - vw, cx - vw / 2));
         const c = document.createElement("canvas"), k = Math.min(1, 900 / cw); c.width = Math.round(cw * k); c.height = Math.round(ch * k);
-        c.getContext("2d").drawImage(bmp, x0, y0, cw, ch, 0, 0, c.width, c.height);
+        const g = c.getContext("2d");
+        if (vw < cw) { // the box is wider than the photo: soft copy of the photo on the sides instead of cutting the hair
+          const s = document.createElement("canvas"); s.width = 16; s.height = 20; s.getContext("2d").drawImage(bmp, x0, y0, vw, ch, 0, 0, 16, 20);
+          g.imageSmoothingQuality = "high"; g.drawImage(s, 0, 0, c.width, c.height);
+        }
+        g.drawImage(bmp, x0, y0, vw, ch, (cw - vw) / 2 * k, 0, vw * k, c.height);
         c.toBlob(b => { if (b) { const old = img.src; img.src = URL.createObjectURL(b); if (old.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(old), 1000); } }, "image/jpeg", 0.9);
       } catch (e) { /* the full photo stays as the preview */ }
     }
@@ -1601,11 +1606,12 @@
       pintarDemoSim();
     }
     function pintarDemoSim() {
-      const d = SIM_DEMOS[simDemo.i], f2 = v => v.toFixed(2), sube = (a, b) => `+${(b - a).toFixed(2)}`;
+      const d = SIM_DEMOS[simDemo.i], f2 = v => v.toFixed(1), sube = (a, b) => `+${(+b.toFixed(1) - +a.toFixed(1)).toFixed(1)}`;
       { const k = ["g", "r"][simDemo.i] || "g"; $("#vpsAntesImg").src = `/assets/img/sim-demo/${k}-antes.jpg`; $("#vpsDespImg").src = `/assets/img/sim-demo/${k}-desp.jpg`; }
-      $("#vpsPanel").innerHTML = `<div class="vps-b"><p class="vps-k">Tratamiento</p><h3>${esc(d.n)}</h3><p class="hint">${esc(d.tipo)}</p>${d.mov.map(([n, v]) => `<div class="vps-mov"><span>${esc(n)}</span><b>${esc(v)}</b></div>`).join("")}</div>
+      $("#vpsPanel").innerHTML = `<div class="vps-b"><p class="vps-k">Tratamiento</p><h3>${esc(d.n)}</h3><p class="hint">${esc(d.tipo)}</p><div class="vps-movs">${d.mov.map(([n, v]) => `<div class="vps-mov"><span>${esc(n)}</span><b>${esc(v)}</b></div>`).join("")}</div></div>
         <div class="vps-b vps-b2"><p class="label">Armonía</p><p class="vps-sc"><span>${f2(d.arm[0])}</span> → <b>${f2(d.arm[1])}</b><em>${sube(...d.arm)}</em></p><p class="hint">Perfil ${f2(d.per[0])} → ${f2(d.per[1])} <b class="vps-ok">${sube(...d.per)}</b></p></div>
-        <div class="vps-b"><p class="label">Medidas que se mueven</p>${d.med.map(([n, a, b]) => `<div class="vps-m"><span>${esc(n)}</span><span class="mono"><s>${esc(a)}</s> → <b>${esc(b)}</b></span><i>Ideal</i></div>`).join("")}</div>`;
+        <p class="vps-b vps-corto"><span aria-hidden="true">✓</span> <b>${d.med.length} medidas</b> pasan a su rango ideal</p>
+        <div class="vps-b vps-largo"><p class="label">Medidas que se mueven</p>${d.med.map(([n, a, b]) => `<div class="vps-m"><span>${esc(n)}</span><span class="mono"><s>${esc(a)}</s> → <b>${esc(b)}</b></span><i>Ideal</i></div>`).join("")}</div>`;
     }
     // the Resalta GPT sales page: the first answer uses the person's real weakest front measure (they already see it
     // for free); the other modes are fixed examples and say so
@@ -1621,27 +1627,23 @@
       const col = p => p < 5 ? "rojo" : p < 7 ? "ambar" : "verde", mujer = b2 && b2.sexo === "mujer";
       const fr = ((b2 && b2.frente) || []).filter(x => typeof x.puntaje === "number"), bien = fr.filter(x => x.puntaje >= 7).length;
       const ej = '<span class="vpg-ej">Ejemplo</span>';
-      let chat, sug, modo;
-      // the questions are the ones customers really ask in the chat (Dec 2026)
+      let chat, modo;
+      // one question, one short answer and one picture per tab. The questions are the ones customers ask (Dec 2026)
       if (gptModo === 0) {
         modo = "Con tus medidas";
-        chat = yo("¿Qué es lo que más me resta?") + ia((m ? `<p>${m.puntaje < 7 ? `De frente, lo que más te resta es esto: <b>${esc((m.defecto || m.nombre).toLowerCase())}</b>.` : `De frente, nada te resta mucho. Lo más bajo es <b>${esc(m.nombre.toLowerCase())}</b>, y aun así está bien.`} ${bien ? `Lo bueno: <b>${bien} de tus ${fr.length}</b> medidas de frente ya están bien.` : ""}</p>
-            <div class="vpg-card"><span>${esc(m.nombre)}</span><b class="${col(m.puntaje)}">${m.puntaje.toFixed(1)}<small>/10</small></b></div>` : "<p>Reviso tus medidas de frente y de perfil y te digo cuál te baja más, en palabras sencillas.</p>")
-          + `<button type="button" class="vpg-sig" data-vp-lock>🔒 Ver qué hacer primero y cuánto te sube</button>`);
-        sug = ["¿Qué corte de pelo me queda mejor?", mujer ? "¿Qué cejas me quedan mejor?" : "¿Me conviene dejarme barba?", "¿Qué lentes me favorecen?"];
+        const bueno = bien ? ` Lo demás va bien: <b>${bien} de tus ${fr.length}</b> medidas de frente ya están donde deben.` : "";
+        chat = yo("¿Qué es lo que más me resta?") + ia(m ? `<p>${m.puntaje < 7 ? `<b>${esc(m.defecto || m.nombre)}</b>.` : `De frente, nada te resta mucho. Lo más bajo es <b>${esc(m.nombre.toLowerCase())}</b>.`}${bueno}</p>
+            <div class="vpg-card"><span>${esc(m.nombre)}</span><b class="${col(m.puntaje)}">${m.puntaje.toFixed(1)}<small>/10</small></b></div>` : "<p>Reviso tus medidas de frente y de perfil y te digo cuál te baja más, en palabras sencillas.</p>");
       } else if (gptModo === 1) {
         modo = "Modo simular";
-        chat = yo("¿Cómo me vería con la mandíbula más marcada?") + ia(`<p>Te lo muestro en tu foto. Una mandíbula más marcada separa mejor la cara del cuello. Muévela poco a poco y quédate con el punto que se vea natural en ti.</p>
-          <div class="vpg-sim"><span class="vpg-simi" aria-hidden="true">◐</span><div><b>Mandíbula más marcada</b><small>De 6.2 a 6.7 ${ej}</small></div><em>+0.5</em><button type="button" class="btn btn-primary" data-vp-lock>Verlo en mi foto 🔒</button></div>`);
-        sug = ["¿Se puede sin cirugía?", "¿Y con los labios más llenos?", "¿Qué cirugía me quedaría bien?"];
+        chat = yo("¿Cómo me vería con la mandíbula más marcada?") + ia(`<p>Así se vería: ${ej}</p>
+          <div class="vpg-ad"><figure><img src="/assets/img/sim-demo/m-antes.jpg" alt="Perfil de un modelo, antes" width="480" height="600"><figcaption>Hoy</figcaption></figure><figure><img src="/assets/img/sim-demo/m-desp.jpg" alt="El mismo perfil con la mandíbula más marcada" width="480" height="600"><figcaption>Más marcada</figcaption></figure></div>`);
       } else {
         modo = "Modo plan";
-        chat = yo("¿Qué es lo primero que debo trabajar?") + ia(`<p>Empieza por lo fácil: lo que puedes cambiar este mes, sin cirugía. Así se vería: ${ej}</p>
-          <ol class="vpg-pl"><li><span>${mujer ? "Corte y color para tu cara" : "Corte y barba para tu cara"}</span><em>+0.3</em></li><li><span>Rutina de piel de mañana y noche</span><em>+0.2</em></li><li><span>Forma de cejas</span><em>+0.1</em></li></ol><p>Los tres juntos llevan de <b>6.2 a 6.8</b>. Lo demás viene después, si lo quieres.</p>`);
-        sug = ["¿Cuánto cuesta cada paso?", "¿En cuánto tiempo se nota?", "¿Qué puedo hacer gratis?"];
+        chat = yo("¿Qué es lo primero que debo trabajar?") + ia(`<p>Empieza por lo fácil, sin cirugía: ${ej}</p>
+          <ol class="vpg-pl"><li><span>${mujer ? "Corte y color" : "Corte y barba"}</span><em>+0.3</em></li><li><span>Rutina de piel</span><em>+0.2</em></li><li><span>Forma de cejas</span><em>+0.1</em></li></ol><p class="vpg-tot">Calificación <b>6.2 → 6.8</b></p>`);
       }
       $("#vpgModo").textContent = modo; $("#vpgChat").innerHTML = chat;
-      $("#vpgSug").innerHTML = sug.map(q => `<button type="button" data-vp-lock>${esc(q)} <span aria-hidden="true">→</span></button>`).join("");
     }
     // the Plan sales page, built from this person's analysis: their photo, what takes points away from them (front
     // names shown, profile ones locked), and their steps by level with the titles and gains blurred
@@ -1649,8 +1651,8 @@
     let vidObs = null;
     function videosVP() {
       if (!("IntersectionObserver" in window)) return;
-      vidObs = vidObs || new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting) { if (!v.src && v.dataset.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.25 });
-      $$("#vp video[data-src]").forEach(v => vidObs.observe(v));
+      vidObs = vidObs || new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting) { if (!v.src && v.dataset.src) v.src = matchMedia("(max-width:640px)").matches && v.dataset.srcMovil || v.dataset.src; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.25 });
+      $$("#vp video[data-src]").forEach(v => { if (matchMedia("(max-width:640px)").matches && v.dataset.posterMovil) { v.poster = v.dataset.posterMovil; v.closest(".vpl-demo").classList.add("movil"); } vidObs.observe(v); });
     }
     // "Hoy" and "Potencial" on the population curve (same mean and deviation as the general score in armonia.js).
     // The two positions are the same for everyone and the caption says so: the real ones are part of the paid analysis.
@@ -1718,13 +1720,50 @@
       const st = e.state || {}, m = $("#vpm");
       if (!m.hidden) { if (!st.rsM) ocultarMejora(); return; }
       if (st.rsM) { history.back(); return; } // forward into a popup that was closed: stay where they were
-      const t = st.rsT; if (!t || t === tabAct) return;
+      const t = st.rsT || "inicio"; if (t === tabAct) return;
       volviendo = true;
-      try { if (!$("#reportArea").hidden) irA(t); else if (vpOrder) vpTab(t); } finally { volviendo = false; }
+      try { if (t.startsWith("cta-")) { verCta(t.slice(4)); return; } quitarCta(); if ($("#reportArea").hidden && !vpOrder) { tabAct = t; return; } if (!$("#reportArea").hidden) irA(t); else if (vpOrder) vpTab(t); } finally { volviendo = false; }
+    });
+    // ---- the account pages (Mi cuenta, Mi plan y pagos, Ayuda), opened from the circle with the initial
+    const quitarCta = () => { document.documentElement.classList.remove("con-cta"); $$(".mca").forEach(x => { x.hidden = true; }); };
+    function verCta(t) {
+      const sec = $("#cta-" + t); if (!sec) return;
+      marcaTab("cta-" + t); document.documentElement.classList.add("con-cta");
+      $$(".mca").forEach(x => { x.hidden = x !== sec; });
+      $$("#appTabs [data-t]").forEach(b => b.classList.remove("on"));
+      scrollTo({ top: 0, behavior: "instant" });
+      if (t === "cuenta") { $("#ctaNombre").textContent = $("#who").textContent; $("#ctaCorreo").textContent = (user && user.email) || "–"; }
+      if (t === "pagos") pintarPagos();
+    }
+    async function pintarPagos() {
+      const pag = todos.filter(o => o.status === "pagado" || o.status === "listo"), box = $("#ctaPagos");
+      const nom = o => o.origen === "suscripcion" ? "Escaneo de tu seguimiento" : o.origen === "plan_completo" ? "Análisis incluido en tu Plan Completo" : (C.PLAN_NAMES || {})[o.tier] || "Análisis Resalta";
+      const plan = pag.some(o => o.tier === "hard") ? "hard" : pag.length ? "soft" : "";
+      box.innerHTML = `<div class="card"><p class="label">Tu plan</p><h3 class="mca-h">${plan ? esc((C.PLAN_NAMES || {})[plan]) : "Vista previa gratis"}</h3>
+          <p class="hint">${plan ? "Pago único. Tus análisis se quedan en tu cuenta para siempre." : "Todavía no compras un plan. Ya puedes ver tu armonía de frente."}</p>${!plan && vpOrder ? '<button type="button" class="btn btn-primary" data-vp-lock>Ver planes</button>' : ""}</div>
+        <div class="card"><p class="label">Tus compras</p>${pag.length ? `<ul class="mca-l">${pag.map(o => `<li><span><b>${esc(nom(o))}</b><small>${esc(fecha(o.paid_at || o.created_at))}</small></span><i class="vt-tag ok">${o.origen === "suscripcion" || o.origen === "plan_completo" ? "Incluido" : "Pagado"}</i></li>`).join("")}</ul><p class="hint">¿Necesitas un comprobante? Escríbenos a <a href="mailto:contacto@resalta.co">contacto@resalta.co</a>.</p>` : '<p class="hint">Aquí van a aparecer tus compras.</p>'}</div>
+        <div id="ctaSub"></div>`;
+      if (!pag.length) return;
+      let st = null; try { st = await fnCall("suscripcion", { accion: "estado" }); } catch (e) {}
+      const d = $("#ctaSub"); if (!d) return;
+      const fin = st && st.periodo_fin ? fecha(st.periodo_fin) : "";
+      d.innerHTML = `<div class="card"><p class="label">Seguimiento mensual</p><p class="hint">${!st ? "No pudimos cargar tu seguimiento. Inténtalo de nuevo en un momento." : st.activa ? (st.cancela ? `Lo cancelaste. Termina el ${esc(fin)} y no se te vuelve a cobrar.` : `Está activo.${fin ? ` ${st.prueba ? "Tu primer cobro es" : "Se renueva"} el ${esc(fin)}.` : ""}`) : "No lo tienes activo."}</p>${st ? `<button type="button" class="btn btn-ghost" id="ctaSubIr">${st.activa ? "Administrar mi seguimiento" : "Conocer el seguimiento"}</button>` : ""}</div>`;
+      const ir = $("#ctaSubIr"); if (ir) ir.onclick = () => irA("progreso");
+    }
+    $$("[data-cta-volver]").forEach(b => b.addEventListener("click", () => history.back()));
+    $("#ctaClave").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const f = ev.target, m = $("#ctaClaveMsg"), b = f.querySelector("button"), p = f.clave.value; clearMsg(m);
+      if (p.length < 8) return msg(m, "La contraseña debe tener al menos 8 caracteres.");
+      b.disabled = true;
+      const { error } = await sb.auth.updateUser({ password: p, data: { sin_clave: false } });
+      b.disabled = false;
+      if (error) return msg(m, errES(error));
+      f.reset(); msg(m, "Listo. Tu contraseña cambió.", "ok");
     });
     function vpTab(t) {
-      marcaTab(t);
-      if (t === "analisis" && vpOrder && !vpAnMontado) vpAnMontado = import("/assets/js/panel2.js?v=64").then(m => m.montarPrevia({ o: vpOrder, sb, user, fecha: fecha(vpOrder.created_at), box: $("#p2AnVP") })).catch(e => { console.warn("previa analisis", e); vpAnMontado = null; });
+      marcaTab(t); quitarCta();
+      if (t === "analisis" && vpOrder && !vpAnMontado) vpAnMontado = import("/assets/js/panel2.js?v=66").then(async m => { await m.montarPrevia({ o: vpOrder, sb, user, fecha: fecha(vpOrder.created_at), box: $("#p2AnVP") }); return m; }).catch(e => { console.warn("previa analisis", e); vpAnMontado = null; });
       $("#vpRes").hidden = t !== "inicio"; $("#vpAn").hidden = t !== "analisis"; $("#vpPlan").hidden = t !== "plan"; $("#vpSim").hidden = t !== "simular"; $("#vpGpt").hidden = t !== "chat"; if (t === "simular") demoSim(); if (t === "chat") demoGpt(); if (t === "plan") planVP();
       $$("#vp [data-vp-tab]").forEach(b => { if (b.closest(".vp-tabs")) b.classList.toggle("on", b.dataset.vpTab === t); });
       $$("#appTabs [data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
@@ -1760,7 +1799,7 @@
       {
         const todas = [...(b2.frente || []), ...(b2.perfil || [])].filter(m => m.valor != null && typeof m.puntaje === "number");
         const buenas = todas.filter(m => m.puntaje >= 7).sort((p, q) => q.puntaje - p.puntaje), malas = todas.filter(m => m.puntaje < 7).sort((p, q) => p.puntaje - q.puntaje);
-        const tabs = `<div class="vt-tabs"><button type="button" class="on">Armonía</button>${["Angularidad", "Dimorfismo", "Rasgos"].map(n => `<button type="button" data-vp-lock>${n} <span class="lk" aria-hidden="true">🔒</span></button>`).join("")}</div>`;
+        const tabs = `<div class="vt-tabs"><button type="button" class="on">Armonía</button>${["Angularidad", "Dimorfismo", "Rasgos"].map(n => `<button type="button" data-vp-pil="${n.toLowerCase()}">${n} <span class="lk" aria-hidden="true">🔒</span></button>`).join("")}</div>`;
         const oculto = ["Proporción que se desbloquea", "Ángulo que se desbloquea", "Medida de tu perfil"];
         const fila = (m, i, buena) => {
           const vis = i === 2 && m.vista === "frente", tag = buena ? (m.puntaje >= 9.5 ? ["Ideal", "ok"] : ["Bien", "ok"]) : m.puntaje < 3 ? ["Severo", "sev"] : m.puntaje < 5 ? ["Moderado", "mod"] : ["Leve", "lev"];
@@ -1770,8 +1809,8 @@
         const tres = xs => { const fr = xs.find((m, i) => i >= 2 && m.vista === "frente"); const top = xs.filter(m => m !== fr).slice(0, 2); return fr ? [...top, fr] : xs.slice(0, 3); };
         const caja = (t, xs, buena, txt) => xs.length ? `<section class="card vt"><div class="vt-h"><h3>${t}</h3><button type="button" class="btn btn-primary vt-b" data-vp-lock>🔒 ${txt}</button></div>${tabs}<div class="vt-l">${tres(xs).map((m, i) => fila(m, i, buena)).join("")}</div>${xs.length > 3 ? `<button type="button" class="vt-mas ${buena ? "ok" : "no"}" data-vp-lock>Ver ${xs.length - 3} más ⌄</button>` : ""}</section>` : "";
         const PASOS = [["Básico", "Cambio de arreglo para la forma de tu cara"], ["Sin cirugía", "Tratamiento para la zona que más te resta"], ["Cirugía", "Procedimiento que se suele considerar en tu caso"]];
-        const plan = `<section class="card vt"><div class="vt-h"><div><h3>Tu plan</h3><p class="hint">Tus pasos en orden, con lo que te sube cada uno.</p></div><button type="button" class="btn btn-primary vt-b" data-vp-tab="plan">🔒 Ver tu plan</button></div>
-          <ol class="vt-pasos">${PASOS.map(([n, x], i) => `<li data-vp-lock><span class="vt-i">${i + 1}</span><span class="vt-tag ${i === 2 ? "sev" : "ok"}">${n}</span><b class="borroso">${x}</b><span class="mono borroso vt-p">•••</span></li>`).join("")}</ol></section>`;
+        const plan = `<section class="card vt"><div class="vt-h"><div><h3>Tu plan</h3><p class="hint">Tus pasos en orden, con lo que te sube cada uno.</p></div></div>
+          <ol class="vt-pasos">${PASOS.map(([n, x], i) => `<li data-vp-lock><span class="vt-i">${i + 1}</span><span class="vt-tag ${i === 2 ? "sev" : "ok"}">${n}</span><b class="borroso">${x}</b><span class="mono borroso vt-p">•••</span></li>`).join("")}</ol><button type="button" class="btn btn-primary vt-fin" data-vp-tab="plan">🔒 Ver tu plan</button></section>`;
         $("#vpTeas").innerHTML = caja("Tus fortalezas", buenas, true, `Ver tus ${buenas.length} fortalezas`) + caja("Lo que puedes mejorar", malas, false, `Ver lo que te resta (${malas.length})`) + plan;
       }
       // the free analysis is the paid Análisis tab (panel2.js) with only the front harmony numbers open
@@ -1797,9 +1836,9 @@
         const img = await new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = data.signedUrl; });
         const P = i => ({ x: b2.puntos[i][0], y: b2.puntos[i][1] });
         const xs = b2.puntos.map(q => q[0]), ys = b2.puntos.map(q => q[1]);
-        const top = b2.Tr ? b2.Tr.y : Math.min(...ys);
+        const top = Math.min(...ys), alto = Math.max(...ys) - top;
         const x0 = Math.max(0, Math.min(...xs) - 0.25 * (Math.max(...xs) - Math.min(...xs))), x1 = Math.min(img.width, Math.max(...xs) + 0.25 * (Math.max(...xs) - Math.min(...xs)));
-        const y0 = Math.max(0, top - 0.12 * (Math.max(...ys) - top)), y1 = Math.min(img.height, Math.max(...ys) + 0.12 * (Math.max(...ys) - top));
+        const y0 = Math.max(0, top - 0.5 * alto), y1 = Math.min(img.height, Math.max(...ys) + 0.2 * alto);
         const k = Math.min(2, 640 / (x1 - x0)); cv.width = Math.round((x1 - x0) * k); cv.height = Math.round((y1 - y0) * k);
         const c = cv.getContext("2d"); c.drawImage(img, x0, y0, x1 - x0, y1 - y0, 0, 0, cv.width, cv.height);
         const T = p => [(p.x - x0) * k, (p.y - y0) * k];
@@ -1829,6 +1868,7 @@
     function cerrarMejora() { ocultarMejora(); if ((history.state || {}).rsM) history.back(); }
     document.addEventListener("click", e => {
       if (e.target.closest("[data-vp-lock]")) { e.preventDefault(); abrirMejora(1); return; }
+      const vp = e.target.closest("[data-vp-pil]"); if (vp) { e.preventDefault(); vpTab("analisis"); if (vpAnMontado) vpAnMontado.then(m => m && m.verPrevia(vp.dataset.vpPil)); return; }
       const vt = e.target.closest("[data-vp-tab]"); if (vt) { e.preventDefault(); vpTab(vt.dataset.vpTab); return; }
       const ir = e.target.closest("[data-vpm-ir]"); if (ir) { abrirMejora(+ir.dataset.vpmIr); return; }
       if (e.target.closest("[data-vpm-cerrar]") || e.target.id === "vpmX" || e.target.id === "vpm") { cerrarMejora(); return; }
@@ -1888,7 +1928,7 @@
       const der = document.createElement("div"); der.className = "app-der";
       der.innerHTML = `<div class="app-w"><button type="button" class="app-an" id="appAn" hidden aria-haspopup="true"></button><div class="app-m app-an-m" id="appAnM" hidden></div></div>
         <div class="app-w"><button type="button" class="app-yo" id="appYo" aria-haspopup="true" aria-label="Tu cuenta"></button><div class="app-m app-yo-m" id="appYoM" hidden>
-          <button type="button" data-yo="cuenta">Mi cuenta y privacidad</button><a href="/soporte">Ayuda</a><button type="button" data-yo="salir">Cerrar sesión</button></div></div>`;
+          <button type="button" data-yo="cuenta">Mi cuenta</button><button type="button" data-yo="pagos">Mi plan y pagos</button><button type="button" data-yo="ayuda">Ayuda</button><button type="button" data-yo="salir">Cerrar sesión</button></div></div>`;
       if (br) br.after(tabs); else nav.prepend(tabs);
       nav.appendChild(der);
       const menus = [["#appAn", "#appAnM"], ["#appYo", "#appYoM"]];
@@ -1897,7 +1937,7 @@
       $("#appYoM").addEventListener("click", e => {
         const b = e.target.closest("[data-yo]"); if (!b) return; $("#appYoM").hidden = true;
         if (b.dataset.yo === "salir") $("#logout").click();
-        else { const c = $("#privMsg") && $("#privMsg").closest(".card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); }
+        else verCta(b.dataset.yo);
       });
       const ini = (($("#who") && $("#who").textContent) || "").trim().charAt(0).toUpperCase();
       $("#appYo").textContent = ini && ini !== "…" ? ini : "·";
@@ -1909,9 +1949,9 @@
         const i = new Image(); i.crossOrigin = "anonymous";
         i.onload = () => { try {
           const k = i.naturalWidth / ancho, fw = (caja.x1 - caja.x0) * k, fh = (caja.y1 - caja.y0) * k, asp = 46 / 58;
-          let h = Math.max(fh * (perfil ? 1.5 : 1.6), fw * 1.25 / asp), w = h * asp;
+          let h = Math.max(fh * (perfil ? 1.6 : 1.8), fw * 1.25 / asp), w = h * asp;
           if (w > i.naturalWidth) { w = i.naturalWidth; h = w / asp; } if (h > i.naturalHeight) { h = i.naturalHeight; w = h * asp; }
-          const cx = (caja.x0 + caja.x1) / 2 * k, cy = ((caja.y0 + caja.y1) / 2) * k + fh * 0.05;
+          const cx = (caja.x0 + caja.x1) / 2 * k, cy = ((caja.y0 + caja.y1) / 2) * k - fh * 0.1;
           const x0 = Math.max(0, Math.min(i.naturalWidth - w, cx - w / 2)), y0 = Math.max(0, Math.min(i.naturalHeight - h, cy - h / 2));
           const c = document.createElement("canvas"); c.width = 138; c.height = 174;
           c.getContext("2d").drawImage(i, x0, y0, w, h, 0, 0, c.width, c.height);
@@ -2093,7 +2133,7 @@
 
     let sim = null, actual = null;
     function irA(tab) {
-      marcaTab(tab);
+      marcaTab(tab); quitarCta();
       $$("#dashNav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       $$("#appTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
       $$("#repBody .dash-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
@@ -2740,7 +2780,7 @@
         return;
       }
       if (!sim && actual) {
-        sim = import("/assets/js/simular.js?v=59").then(m => m.iniciar(actual)).then(() => { $("#simWait").hidden = true; $("#simBox").hidden = false; })
+        sim = import("/assets/js/simular.js?v=60").then(m => m.iniciar(actual)).then(() => { $("#simWait").hidden = true; $("#simBox").hidden = false; })
           .catch(e => { sim = null; $("#simWait").hidden = true; msg($("#simMsg"), e && e.message === "sin_foto" ? "No encontramos tu foto de frente para simular." : "No pudimos preparar el simulador. Vuelve a intentarlo en un momento."); });
       }
     }
@@ -2927,7 +2967,7 @@
 
       // Beta 2 panel (Figma 9.1 to 9.6): Resumen, Análisis and Plan are drawn from this same report
       try {
-        const m = await import("/assets/js/panel2.js?v=64"); P2 = m;
+        const m = await import("/assets/js/panel2.js?v=66"); P2 = m;
         await m.montar({ r, o, sb, user, irA, moneda, planNombre: (C.PLAN_NAMES || {})[o.tier] || "", fecha: fecha(o.paid_at || o.created_at), chatIncluido: chatIncluido(o),
           preguntar: q => { irA("chat"); if (chatIncluido(o)) setTimeout(() => { $("#chatIn").value = q; $("#chatIn").focus(); }, 60); },
           upgrade: async b => {

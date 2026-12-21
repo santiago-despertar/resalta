@@ -4543,3 +4543,65 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 .vpg-ej{display:inline-block;font-size:11px;letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:#F2F4F6;color:var(--ink-muted);vertical-align:1px}
 .vpg-sig{display:block;width:100%;font:inherit;font-size:14.5px;font-weight:500;text-align:left;color:var(--ink);background:#F2F4F6;border:0;border-radius:12px;padding:13px 16px;margin-bottom:12px;cursor:pointer}
 .vpg-card .rojo{color:var(--bad)}.vpg-card .ambar{color:#8A6A12}.vpg-card .verde{color:var(--ok)}
+
+/* ---------- Dec 21 2026, second batch ---------- */
+/* preview: locked sections show what gets measured, with the numbers blurred */
+.p2-cerr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(70px,1fr) 52px;align-items:center;gap:14px;width:100%;padding:14px 4px;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;color:inherit;text-align:left;cursor:pointer}
+.p2-cerr .p2-med-n small{display:block;font-size:12.5px;color:var(--ink-muted);margin-top:2px}
+.p2-cerr-b{height:6px;border-radius:6px;background:linear-gradient(90deg,#C98B87,#D9B26E,#6FB08A,#D9B26E,#C98B87);opacity:.35;filter:blur(3px)}
+.p2-cerr-p{font:500 17px var(--font-mono);font-style:normal;color:#8A939C;filter:blur(5px);user-select:none;text-align:right}
+.p2-an-foto .p2-cerr-p{color:#fff;font-size:34px;filter:blur(8px);display:inline-block}
+.p2-vchip.p2-vlock{opacity:1}
+.p2-abrir{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;display:flex;justify-content:center;margin-top:18px;pointer-events:none}
+.p2-abrir .btn{pointer-events:auto;box-shadow:0 14px 34px -10px rgba(22,25,29,.5)}
+.vp-pil[data-vp-pil]{cursor:pointer}
+@media (max-width:760px){
+  .p2-cerr{grid-template-columns:minmax(0,1fr) 48px;gap:8px}
+  .p2-cerr-b{display:none}
+  .p2-abrir .btn{width:100%}
+  .p2-seg-a{gap:2px}.p2-seg-a>button{padding:0 8px 0 10px}
+}
+/* account pages */
+.con-cta .app-main>.wrap>:not(.mca):not(.vpm):not(.p2-modal):not(#acceso){display:none!important}
+.mca[hidden]{display:none}
+.mca{max-width:640px;margin:0 auto;padding:0}
+.mca-v{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:8px 8px 8px 0;font:inherit;font-size:15px;color:var(--ink-muted);cursor:pointer}
+.mca-v:hover{color:var(--ink)}
+.mca-t{font-size:36px;font-weight:400;letter-spacing:-.02em;margin:6px 0 20px}
+.mca .card{margin:0 0 14px;padding:24px}
+.mca .card>.label{margin:0 0 10px}
+.mca .card>.btn,.mca .priv-acc{margin-top:14px}
+.mca .hint{margin:0}
+.mca-h{font-size:24px;font-weight:400;margin:0 0 6px}
+.mca-d{margin:0}.mca-d>div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}.mca-d>div:first-child{border-top:0;padding-top:0}.mca-d>div:last-child{padding-bottom:0}
+.mca-d dt{color:var(--ink-muted)}.mca-d dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.mca-l{list-style:none;margin:0 0 14px;padding:0}.mca-l li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.mca-l li:first-child{border-top:0;padding-top:0}
+.mca-l b{display:block;font-weight:500}.mca-l small{color:var(--ink-muted);font-size:13px}.mca-l i{font-style:normal}
+.mca-faq{padding:6px 24px!important}
+.mca-faq details{border-top:1px solid var(--line)}.mca-faq details:first-child{border-top:0}
+.mca-faq summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;cursor:pointer;list-style:none;font-weight:500;font-size:15.5px}
+.mca-faq summary::-webkit-details-marker{display:none}.mca-faq summary::after{content:"+";font-size:20px;font-weight:300;color:var(--ink-muted)}.mca-faq details[open] summary::after{content:"–"}
+.mca-faq p{margin:0 0 16px;color:var(--ink-muted);font-size:15px;line-height:1.55}
+/* sales pages: benefit cards two by two on phones */
+.vpl-fi{border-radius:11px}
+@media (max-width:560px){
+  .vpl-feat{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:32px}
+  .vpl-f{padding:16px 14px}.vpl-fi{margin-bottom:12px}
+  .vpl-f b{font-size:15.5px;line-height:1.25;margin-bottom:4px}.vpl-f .hint{font-size:13.5px;line-height:1.4}
+}
+.vpl-demo.movil{max-width:300px}
+.vpl-demo.movil .vpl-vid{aspect-ratio:4/5}
+.vpl-demo.movil .vpl-bar{display:none}
+/* simulator example: the long list only where it sits next to the photo */
+.vps-corto{display:none;margin:0;font-size:14.5px}.vps-corto span{color:var(--ok)}.vps-corto b{font-weight:500}
+@media (max-width:900px){.vps-largo{display:none}.vps-corto{display:block}.vps-movs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vps-mov{flex-direction:column;gap:2px;padding:10px 12px}.vps-b{padding:16px 18px}}
+/* Resalta GPT demo */
+.vpg-chat{min-height:0;padding-bottom:24px}
+.vpg-ad{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px}
+.vpg-ad figure{position:relative;margin:0;border-radius:14px;overflow:hidden;aspect-ratio:4/5}
+.vpg-ad img{display:block;width:100%;height:100%;object-fit:cover}
+.vpg-ad figcaption{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.5);color:#fff;font-size:12px;padding:3px 9px;border-radius:999px}
+.vpg-tot{display:flex;justify-content:space-between;color:var(--ink-muted)}.vpg-tot b{color:var(--ink)}
+.vpg-card{margin-bottom:0}
+@media (max-width:560px){.vpg-chat{padding:18px 14px 20px}}
+.vt-fin{width:100%;margin-top:16px}

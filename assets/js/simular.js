@@ -124,7 +124,7 @@ async function frente(url, sexo) {
   const Ap = (p, dir, r, k = 1) => ({ p, dir: [dir[0] * k, dir[1] * k], r: r * ipd });
   const oreja = (i) => { const f = fuera(L[i]); return { x: L[i].x + f[0] * 0.22 * ipd, y: L[i].y + f[1] * 0.22 * ipd }; };
   return {
-    vista: "frente", img, ancho: base.ancho, alto: base.alto, caja: base.caja, alto_marco: 1.75, mm: ipd / 63, L,
+    vista: "frente", img, ancho: base.ancho, alto: base.alto, caja: base.caja, alto_marco: 1.9, mm: ipd / 63, L,
     anclas: {
       menton_largo: [A(152, abajo, .42), A(148, abajo, .3), A(377, abajo, .3)],
       menton_ancho: [148, 377, 176, 400].map(i => A(i, fuera(L[i]), .26)),
@@ -259,7 +259,7 @@ function marco(S, cv) {
   let vh = Math.min(H, fh * S.alto_marco), vw = vh * 0.8;
   if (vw > W) { vw = W; vh = Math.min(H, vw / 0.8); }
   if (vw < fw * 1.15) { vw = Math.min(W, fw * 1.15); vh = Math.min(H, vw / 0.8); }
-  const vx = Math.max(0, Math.min(W - vw, (b.x0 + b.x1) / 2 - vw / 2)), vy = Math.max(0, Math.min(H - vh, (b.y0 + b.y1) / 2 - fh * 0.04 - vh / 2));
+  const vx = Math.max(0, Math.min(W - vw, (b.x0 + b.x1) / 2 - vw / 2)), vy = Math.max(0, Math.min(H - vh, (b.y0 + b.y1) / 2 - fh * (S.vista === "frente" ? 0.1 : 0.04) - vh / 2));
   const cw = 720, ch = Math.round(cw * vh / vw);
   cv.width = cw; cv.height = ch; cv.parentElement.style.aspectRatio = cw + " / " + ch;
   S.cv = cv; S.v = { vx, vy, vw, vh, cw, ch, k: cw / vw, g: cv.getContext("2d") };
