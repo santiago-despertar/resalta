@@ -4760,3 +4760,31 @@ html[data-tab=chat] body[data-page=panel] .app-main>.wrap>div:first-child,html[d
 .rg-bar,.rg-marca,.rg-der,.rg-pill{white-space:nowrap}
 .rg-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 @media (max-width:640px){.rg-pill{padding:0 10px}}
+
+/* ---------- Dec 21, batch 8 (own review at 320 and 390) ---------- */
+/* the Análisis section bar fades at its edge, so it reads as scrollable */
+@media (max-width:640px){
+  .p2-seg{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+}
+/* full-page chat: no site footer under it */
+html[data-tab=chat] body[data-page=panel] .site-footer{display:none}
+/* narrow phones: the chat header keeps only the logo, so the two buttons fit */
+@media (max-width:380px){
+  .rg-marca b,.rg-ctx{display:none}
+  .rg-pill{padding:0 10px}
+}
+/* narrow phones: Plan thumbnails show only the score, the label sits above it */
+@media (max-width:360px){
+  .p5-fotos figcaption{padding:0 8px;font-size:10px;letter-spacing:.06em}
+  .p5-foto{width:56px}
+}
+/* narrow phones: each simulator score puts its label on top, so the change never gets cut */
+@media (max-width:400px){
+  .sm-sc{flex-wrap:wrap;row-gap:1px;padding:4px 7px}
+  .sm-sc small{flex:0 0 100%;font-size:9px}
+  #smActivos .sm-a>small{display:none}
+}
+/* short phone screens: smaller pinned photos, so the controls keep room */
+@media (max-width:900px) and (max-height:700px){
+  .sm-pegado .sm-stage{max-height:24vh}
+}

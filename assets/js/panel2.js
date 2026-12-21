@@ -1,5 +1,5 @@
 // Resalta Beta 2: the customer panel with the FaceIQ-style structure (Figma 9.1 to 9.6, Matías's spec).
-// Resumen, Análisis, Plan, Simular and Preguntar for Básico and Completo. The data is the report the AI wrote
+// Resumen, Análisis, Plan, Simular and Preguntar for Esencial and Completo. The data is the report the AI wrote
 // (pillars, items, plan, procedures) plus the harmony pillar measured with Matías's 66 measurements.
 
 import { NIVELES, EF, COSTO, CATALOGO, corteDe, barbaDe, cejasDe, lentesDe, evita, dibujoCorte, dibujoBarba, dibujoCejas, dibujoLentes, nombreDe, peinarDe, fotoDe, PRECIO } from "/assets/js/estilo.js?v=8";
@@ -138,7 +138,7 @@ function conPlan(k) {
 const tabs = (grupo, sel, lista) => `<div class="p2-chips" data-grupo="${grupo}">${lista.map(([k, n]) => `<button type="button" data-k="${k}" class="${k === sel ? "on" : ""}">${n}</button>`).join("")}</div>`;
 function curvaSVG(k, marcas, banda) {
   const [m, s] = A.POBLACION[k === "general" ? "general" : k] || A.POBLACION.general;
-  const W = innerWidth < 700 ? 380 : 640, H = innerWidth < 700 ? 190 : 200, B = H - 34, x = t => 14 + t / 10 * (W - 28), g = t => Math.exp(-(((t - m) / s) ** 2) / 2);
+  const W = innerWidth < 700 ? Math.max(250, Math.min(380, innerWidth - 80)) : 640, H = innerWidth < 700 ? 190 : 200, B = H - 34, x = t => 14 + t / 10 * (W - 28), g = t => Math.exp(-(((t - m) / s) ** 2) / 2);
   const nM = marcas.filter(q => q.v != null).length, techo = 14 + nM * 22 + 10, amp = Math.max(56, B - techo); // labels sit above the curve's top
   let d = ""; for (let t = 0; t <= 10.001; t += 0.05) d += (t ? "L" : "M") + x(t).toFixed(1) + "," + (B - g(t) * amp).toFixed(1);
   const ejes = [...Array(11).keys()].filter(t => W > 400 || t % 2 === 0).map(t => `<text x="${x(t)}" y="${B + 16}" text-anchor="middle">${t}</text>`).join("") + `<text x="${x(5)}" y="${B + 30}" text-anchor="middle" class="t2">PUNTAJE</text>`;
@@ -577,9 +577,9 @@ function pintarAnalisis() {
 }
 function filaMedida(m) {
   const ps = pasosPara(m);
-  return `<details class="p2-med" data-id="${esc(m.id)}"><summary><span class="p2-med-n">${esc(m.nombre)}<em class="p2-val ${color(m.puntaje)}">${esc(valorTxt(m))}</em></span>${barra(m)}<span class="p2-med-p ${color(m.puntaje)}">${f2(m.puntaje)}</span><i class="p2-chev">›</i></summary>
+  return `<details class="p2-med" data-id="${esc(m.id)}"><summary><span class="p2-med-n">${esc(m.nombre)}<em class="p2-val ${color(m.puntaje)}">${esc(valorTxt(m))}</em></span>${barra(m)}<span class="p2-med-p ${color(m.puntaje)}">${f1(m.puntaje)}</span><i class="p2-chev">›</i></summary>
     <div class="p2-det"><canvas class="p2-det-cv" role="img" aria-label="${esc(m.nombre)} marcada en tu foto"></canvas>
-      <div class="p2-det-g"><div><small>TU VALOR</small><b>${esc(valorTxt(m))}</b></div><div><small>RANGO IDEAL</small><b>${m.ideal[0]} – ${m.ideal[1]}${m.unidad === "°" ? "°" : m.unidad === "%" ? "%" : m.unidad === "mm" ? " mm" : ""}</b></div><div><small>PUNTAJE</small><b class="${color(m.puntaje)}">${f2(m.puntaje)} / 10</b></div></div>
+      <div class="p2-det-g"><div><small>TU VALOR</small><b>${esc(valorTxt(m))}</b></div><div><small>RANGO IDEAL</small><b>${m.ideal[0]} – ${m.ideal[1]}${m.unidad === "°" ? "°" : m.unidad === "%" ? "%" : m.unidad === "mm" ? " mm" : ""}</b></div><div><small>PUNTAJE</small><b class="${color(m.puntaje)}">${f1(m.puntaje)} / 10</b></div></div>
       <p class="hint"><b>Qué mide.</b> ${esc(m.nombre)} (${esc(m.tecnico)}).${m.defecto ? ` <b>Qué puede indicar.</b> ${esc(m.defecto)}.` : " Está dentro o cerca de su rango ideal."}</p>
       ${ps.length ? `<p class="hint"><b>Qué pasos la mejoran.</b> ${ps.map(p => esc(p.titulo)).join(" · ")}</p>` : ""}
       ${curvaMedida(m)}
@@ -806,7 +806,7 @@ function avisoPlan() {
     <button type="button" class="btn btn-primary" data-aviso="1">Entendido, ver mi plan</button></section>`;
 }
 
-// ---------- sale pages for Básico (8.5, 8.6) and the locked part of the plan (8.7)
+// ---------- sale pages for Esencial (8.5, 8.6) and the locked part of the plan (8.7)
 function ventaInline(donde) {
   const U = (window.RESALTA || {}).UPSELL || {};
   const T = { hard: ["Hardmaxxing viene con el Plan Completo", "Los rellenos, el bótox y las cirugías que se suelen considerar para tu cara: cuánto te sube cada uno, qué corrige y qué pensar antes, y el simulador para verlo en tu foto."], plan: ["Ve tu plan completo", "Todos los pasos de tu plan con lo que corrige cada uno, los procedimientos que se suelen considerar para tu cara y en qué orden."], simular: ["Simula los cambios en tu cara", "Elige un procedimiento y ve tu cara antes y después, de frente y de perfil, con tu puntaje y las medidas que mejoran."], chat: ["Pregúntale a Resalta GPT", "Un chat que conoce todas tus medidas. Pregunta qué hacer primero, qué corte te queda o qué esperar de un procedimiento."] }[donde];

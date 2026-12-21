@@ -9,7 +9,7 @@ window.RESALTA = {
   UPSELL: { was: "$300", now: "$300" },
   // Affiliate commission, % of what the buyer paid. Must match afiliados.comision_pct in Supabase.
   AF_PCT: 50,
-  PLAN_NAMES: { soft: "Plan Básico", hard: "Plan Completo" },
+  PLAN_NAMES: { soft: "Plan Esencial", hard: "Plan Completo" },
   // Monthly follow-up plan. Must match the Stripe price in STRIPE_PRICE_SUB.
   SUB_PRICE: "$349",
   // Price levels by onboarding answers: [Esencial, Completo, upgrade to Completo], in each currency's own units.
