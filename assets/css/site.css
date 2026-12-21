@@ -4605,3 +4605,14 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
 .vpg-card{margin-bottom:0}
 @media (max-width:560px){.vpg-chat{padding:18px 14px 20px}}
 .vt-fin{width:100%;margin-top:16px}
+
+/* ---------- Dec 21 2026, third batch: profile photo ---------- */
+.p2-an-foto .p2-img{aspect-ratio:4/5}
+.p2-chip-t{font-size:13px;font-weight:500;color:var(--ink)}
+.p2-falta{padding:14px 0 4px}
+.p2-falta>p{margin:0 0 18px;font-size:16px;line-height:1.5}
+.p2-falta-g{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;align-items:center;margin-bottom:20px}
+.p2-falta-g img{display:block;width:100%;height:auto;border-radius:14px}
+.p2-falta-g ul{margin:0;padding-left:18px;color:var(--ink-muted);font-size:14.5px;line-height:1.5}.p2-falta-g li+li{margin-top:8px}
+.p2-falta .btn{cursor:pointer}
+@media (max-width:560px){.p2-falta-g{grid-template-columns:96px minmax(0,1fr);gap:14px}.p2-falta .btn{width:100%}}

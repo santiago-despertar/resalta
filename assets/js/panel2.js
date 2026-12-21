@@ -28,10 +28,12 @@ export async function montar(ctx) {
   const { r, o } = ctx;
   const b2 = (o.medidas && o.medidas.beta2) || null;
   S = { ...ctx, b2, P: puntajes(r, b2), pil: { res: "general", fort: "armonia", mej: "armonia", pot: "general", an: "armonia", anVista: "frente", plan: "general" }, abiertos: {} };
+  for (const k in IMGS) delete IMGS[k]; // the photos belong to one analysis
   S.items = itemsPorPilar(r, b2);
   pintarResumen(); pintarAnalisis(); pintarPlan(); ventas();
   const rgCtx = $("#rgCtx"); if (rgCtx && S.P.general != null) rgCtx.textContent = `Con tu análisis · ${f1(S.P.general)}`;
   fotos();
+  if (b2 && !tienePerfil()) medirPerfilOtraVez();
   if (!b2 && o.medidas) completarArmonia(); // reports from before Beta 2: measure the 66 now, once
 }
 
@@ -41,6 +43,7 @@ export async function montarPrevia(ctx) {
   A = A || await import("/assets/js/armonia.js?v=1");
   const b2 = (ctx.o.medidas && ctx.o.medidas.beta2) || null;
   S = { ...ctx, r: {}, b2, previa: true, anBox: ctx.box, P: { armonia: b2 && b2.resumen ? b2.resumen.armonia : null }, pil: { an: "armonia", anVista: "frente" }, abiertos: {}, _pasos: [], planNombre: "Vista previa" };
+  for (const k in IMGS) delete IMGS[k];
   S.items = itemsPorPilar(S.r, b2);
   pintarAnalisis();
 }
@@ -413,6 +416,61 @@ const kOrden = () => "rs_plan2_" + S.o.id;
 function leerOrden() { try { return JSON.parse(localStorage.getItem(kOrden()) || "null"); } catch (e) { return null; } }
 function guardarOrden() { try { localStorage.setItem(kOrden(), JSON.stringify({ orden: S._pasos.map(p => p.id), fuera: S._pasos.filter(p => p.fuera && !p.cat).map(p => p.id), cat: S._pasos.filter(p => p.cat && !p.fuera).map(p => p.id) })); } catch (e) {} }
 
+// ---------- a paid analysis without profile measurements: say why, and let them add or change the photo
+const tienePerfil = () => !!(S.b2 && (S.b2.perfil || []).some(m => m.puntaje != null));
+const motivoPerfil = e => { const t = String((e && e.message) || e); return /^(perfil_|sin_)/.test(t) ? t : /fetch|network|load|wasm|model|import/i.test(t) ? "conexion" : "perfil_no_claro"; };
+const MOTIVO = {
+  sin_foto: "Este análisis no tiene foto de perfil. Súbela y te damos tus medidas aquí mismo.",
+  perfil_objeto: "En tu foto, la mano o el celular queda enfrente de tu cara, y así las medidas saldrían mal. Sube otra donde no haya nada enfrente.",
+  perfil_cortado: "Tu cara queda cortada en la foto. Sube otra donde se vea completa, de la frente al cuello.",
+  conexion: "No pudimos medir tu perfil. Revisa tu conexión y vuelve a abrir esta página.",
+  perfil_no_claro: "No pudimos leer bien tu perfil en esa foto. Sube otra de lado, con buena luz y un fondo liso.",
+};
+function aplicarPerfil(p) {
+  const sexo = S.b2.sexo || (S.o.answers || {}).sexo || "hombre";
+  S.b2.perfil = A.medirPerfilPuntos(p.puntos, p.d, sexo); S.b2.pp = ppDe(p); S._pp = null; S.b2.resumen = A.resumenArmonia(S.b2.frente, S.b2.perfil);
+  S.pfEstado = null; S.P = puntajes(S.r, S.b2); S.items = itemsPorPilar(S.r, S.b2); S._pasos = null;
+  S.sb.functions.invoke("guardar-armonia", { body: { order_id: S.o.id, beta2: S.b2 } }).then(() => {}, () => {});
+  pintarResumen(); pintarAnalisis(); pintarPlan();
+}
+async function medirPerfilOtraVez() {
+  const yo = S; S.pfEstado = "midiendo"; pintarAnalisis();
+  try {
+    const [{ analizarPerfil }, img] = await Promise.all([import("/assets/js/perfil.js?v=26"), cargarImg("perfil")]);
+    const p = await analizarPerfil(img, S.b2.sexo || (S.o.answers || {}).sexo || "hombre");
+    if (yo === S) aplicarPerfil(p);
+  } catch (e) { if (yo === S) { S.pfEstado = motivoPerfil(e); pintarAnalisis(); } }
+}
+async function subirPerfil(file) {
+  if (!file || S.pfEstado === "midiendo") return;
+  const yo = S; S.pfEstado = "midiendo"; pintarAnalisis();
+  const falla = m => { if (yo === S) { S.pfEstado = m; pintarAnalisis(); } };
+  let blob, img, p;
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+    img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); });
+    const { analizarPerfil } = await import("/assets/js/perfil.js?v=26");
+    p = await analizarPerfil(img, S.b2.sexo || (S.o.answers || {}).sexo || "hombre"); // checked before it replaces anything
+  } catch (e) { return falla(motivoPerfil(e)); }
+  try {
+    const { error } = await S.sb.storage.from("fotos").upload(`${S.user.id}/${S.o.id}/perfil_izq.jpg`, blob, { upsert: true, contentType: "image/jpeg" });
+    if (error) throw error;
+    await S.guardarPerfil(p);
+  } catch (e) { return falla("guardar"); }
+  if (yo !== S) return;
+  await S.urlsP; S.urls = { ...S.urls, perfil: img.src }; IMGS.perfil = Promise.resolve(img);
+  aplicarPerfil(p);
+}
+document.addEventListener("change", e => { if (S && e.target.matches && e.target.matches("[data-subir-perfil]")) { const f = e.target.files[0]; e.target.value = ""; subirPerfil(f); } });
+function faltaPerfil() {
+  if (S.pfEstado === "midiendo") return `<div class="p2-espera"><div class="rep-spin" aria-hidden="true"></div><p class="hint">Estamos midiendo tu perfil. Tarda unos segundos.</p></div>`;
+  const t = S.pfEstado === "guardar" ? "Medimos tu foto, pero no se pudo guardar. Inténtalo de nuevo en un momento." : MOTIVO[S.pfEstado] || MOTIVO.perfil_no_claro;
+  return `<div class="p2-falta"><p>${t}</p><div class="p2-falta-g"><img src="/assets/img/onb/perfil-si.jpg" alt="Ejemplo de foto de perfil bien tomada" width="600" height="750"><ul><li>Gira hasta que ya no se vea tu otra ceja.</li><li>Que se vean tu oreja, tu mandíbula y tu cuello.</li><li>Pide que alguien te la tome, o apoya el celular y usa el temporizador. No en el espejo.</li></ul></div>
+    <label class="btn btn-primary">Subir foto de perfil<input type="file" accept="image/*" data-subir-perfil hidden></label></div>`;
+}
+
 // ---------- 9.2 Análisis
 // The preview shows every section with its real list of what gets measured; the numbers are placeholders ("•••"),
 // never the person's own, so nothing can be read from the page without paying.
@@ -445,7 +503,7 @@ function pintarAnalisis() {
   const seg = `<div class="p2-seg">${PIL.map(([q, n]) => q === "armonia"
     ? `<span class="p2-seg-a ${k === q ? "on" : ""}"><button type="button" data-an="armonia">${n}</button>${S.b2 ? `<span class="p2-seg-v"><button type="button" data-vista="frente" class="${vista === "frente" ? "on" : ""}">Frente</button><button type="button" data-vista="perfil" class="${vista === "perfil" ? "on" : ""}">Perfil${pv ? LK : ""}</button></span>` : ""}</span>`
     : `<button type="button" data-an="${q}" class="${k === q ? "on" : ""}">${n}${pv ? LK : ""}</button>`).join("")}</div>`;
-  const chip = (v, val) => pv && v !== "frente" ? `<button type="button" class="p2-vchip p2-vlock ${vista === v && k === "armonia" ? "on" : ""}" data-vista="${v}"><span data-foto="${v}"></span><span><small>${v === "frente" ? "FRENTE" : "PERFIL"}</small><b class="p2-num xs">🔒</b></span></button>` : `<button type="button" class="p2-vchip ${vista === v && k === "armonia" ? "on" : ""}" data-vista="${v}"><span data-foto="${v}"></span><span><small>${v === "frente" ? "FRENTE" : "PERFIL"}</small><b class="p2-num xs ${color(val)}">${f1(val)}<small>/10</small></b></span></button>`;
+  const chip = (v, val) => pv && v !== "frente" ? `<button type="button" class="p2-vchip p2-vlock ${vista === v && k === "armonia" ? "on" : ""}" data-vista="${v}"><span data-foto="${v}"></span><span><small>${v === "frente" ? "FRENTE" : "PERFIL"}</small><b class="p2-num xs">🔒</b></span></button>` : `<button type="button" class="p2-vchip ${vista === v && k === "armonia" ? "on" : ""}" data-vista="${v}"><span data-foto="${v}"></span><span><small>${v === "frente" ? "FRENTE" : "PERFIL"}</small>${v === "perfil" && S.b2 && !tienePerfil() ? `<b class="p2-chip-t">${S.pfEstado === "midiendo" ? "Midiendo…" : "Subir foto"}</b>` : `<b class="p2-num xs ${color(val)}">${f1(val)}<small>/10</small></b>`}</span></button>`;
   let lista, titulo, score, sub;
   const cerr = pv && !(k === "armonia" && vista === "frente"); // a locked section of the preview
   if (cerr && k === "armonia") {
@@ -463,7 +521,9 @@ function pintarAnalisis() {
     score = vista === "frente" ? rs.frente : rs.perfil;
     titulo = `Tus medidas de ${vista}`; sub = `${ok.length} medidas · de peor a mejor`;
     const ver = S.abiertos.an ? ok : ok.slice(0, 11);
-    lista = S.b2 ? ver.map(m => filaMedida(m)).join("") + (ok.length > 11 ? `<button type="button" class="p2-mas-l" data-mas="an">${S.abiertos.an ? "Ver menos ↑" : `Ver las ${ok.length} medidas de ${vista} ↓`}</button>` : "")
+    const falta = S.b2 && vista === "perfil" && !tienePerfil();
+    if (falta) sub = "";
+    lista = falta ? faltaPerfil() : S.b2 ? ver.map(m => filaMedida(m)).join("") + (ok.length > 11 ? `<button type="button" class="p2-mas-l" data-mas="an">${S.abiertos.an ? "Ver menos ↑" : `Ver las ${ok.length} medidas de ${vista} ↓`}</button>` : "")
       + (no.length && S.abiertos.an ? `<p class="label p2-sub">No se pudieron medir en tu foto</p><p class="hint">${no.map(m => esc(m.nombre)).join(" · ")}</p>` : "")
       : `<div class="p2-espera"><div class="rep-spin" aria-hidden="true"></div><p class="hint">Estamos midiendo las proporciones de tu cara con el sistema nuevo. Tarda unos segundos.</p></div>`;
   } else {
@@ -472,12 +532,14 @@ function pintarAnalisis() {
     lista = gs.map(g => `<p class="label p2-sub">${esc(g.titulo)} <span class="mono">${f1(g.puntaje)}</span></p>` + [...g.items].sort((a, b) => a.puntaje - b.puntaje).map(x => filaRasgo(x, g)).join("")).join("");
   }
   const nombreP = PIL.find(x => x[0] === k)[1];
+  // the photo on the left is drawn the same way in every section, so it does not jump when they change
+  const deFoto = k === "armonia" ? vista : "frente", sinCv = deFoto === "perfil" && (cerr || !tienePerfil());
   box.innerHTML = `<p class="label">${esc((S.planNombre || "").toUpperCase())}${S.fecha ? " · " + esc(S.fecha.toUpperCase()) : ""}</p><h2 class="p2-t">Tu análisis</h2>
     ${seg}
     <div class="card p2-an-h"><div><p class="label">${esc(nombreP)}</p><p class="hint">${DESC[k]}</p></div>${k === "armonia" && S.b2 ? `<div class="p2-vchips">${chip("frente", rs.frente)}${chip("perfil", rs.perfil)}</div>` : ""}</div>
     <div class="p2-an">
-      <figure class="p2-an-foto">${cerr ? `<div class="p2-img" data-foto="${k === "armonia" ? "perfil" : "frente"}"></div>` : k === "armonia" && S.b2 ? `<canvas class="p2-cv" id="p2Cv" role="img" aria-label="Tu foto con la medida marcada"></canvas>` : `<div class="p2-img" data-foto="frente"></div>`}
-        ${k === "armonia" && !pv ? `<button type="button" class="p2-ajustar" data-ajustar="${vista}">⚙ Ajustar puntos</button>` : ""}
+      <figure class="p2-an-foto">${sinCv ? `<div class="p2-img" data-foto="${deFoto}"></div>` : S.b2 && S.b2.puntos || deFoto === "perfil" ? `<canvas class="p2-cv" id="p2Cv" role="img" aria-label="Tu foto con la medida marcada"></canvas>` : `<div class="p2-img" data-foto="frente"></div>`}
+        ${k === "armonia" && !pv && !sinCv ? `<button type="button" class="p2-ajustar" data-ajustar="${vista}">⚙ Ajustar puntos</button>` : ""}
         <figcaption><span class="p2-marca">RESALTA.CO</span><span><b>${esc(k === "armonia" ? `Armonía de ${vista}` : nombreP)}</b><small>Puntaje</small></span>${cerr ? `<span class="p2-num lg2"><i class="p2-cerr-p" aria-label="Bloqueado">•••</i><small>/10</small></span>` : `<span class="p2-num lg2">${f1(score)}<small>/10</small><em>${esc(frase(score, k))}</em></span>`}</figcaption></figure>
       <div class="card p2-an-l"><div class="p2-h"><button type="button" class="p2-link" data-que="1">Qué es ${esc(nombreP.toLowerCase())} ⌄</button>${pv ? `<button type="button" class="p2-link" data-vp-lock>✦ Pregúntale a Resalta GPT${LK}</button>` : `<button type="button" class="p2-link" data-preguntar="Explícame mi ${esc(nombreP.toLowerCase())}">✦ Pregúntale a Resalta GPT →</button>`}</div>
         <div class="p2-que" hidden><p class="hint">${DESC[k]}</p></div>
@@ -489,7 +551,8 @@ function pintarAnalisis() {
   fotos();
   // the bar of sections starts on the left and only moves if the chosen one is out of sight
   { const sg = box.querySelector(".p2-seg"), on = sg && (sg.querySelector(":scope > .on") || sg.querySelector(".p2-seg-a")); if (on) sg.scrollLeft = k === "armonia" ? 0 : Math.max(0, on.offsetLeft - sg.offsetLeft - 12); }
-  if (cerr) S.medSel = null;
+  S.medSel = null;
+  if (!sinCv && k !== "armonia" && S.b2) requestAnimationFrame(() => dibujarMedida($("#p2Cv"), "frente", null, true));
   if (!cerr && k === "armonia" && S.b2) { const prim = (S.b2[vista] || []).filter(m => m.puntaje != null).sort((a, b) => a.puntaje - b.puntaje)[0]; S.medSel = prim || null; requestAnimationFrame(() => dibujarMedida($("#p2Cv"), vista, prim)); }
 }
 function filaMedida(m) {
@@ -755,7 +818,7 @@ async function fotos() {
     const q = el.getBoundingClientRect(), cs = getComputedStyle(el).aspectRatio.match(/([\d.]+)\s*\/\s*([\d.]+)/);
     const asp = q.width && q.height ? q.width / q.height : cs ? cs[1] / cs[2] : 0.8, d = pf ? (r.mira === "derecha" ? -0.1 : 0.1) * (c.y1 - c.y0) : 0; // the back of the head counts too
     const e = encuadre({ ...c, x0: c.x0 + d, x1: c.x1 + d }, r.ancho, r.alto, asp, pf);
-    el.style.backgroundSize = `${r.ancho / e.w * 100}% ${r.alto / e.h * 100}%`;
+    el.style.backgroundSize = `${r.ancho / e.w * 100}% auto`;
     el.style.backgroundPosition = `${r.ancho - e.w > 0.5 ? e.x / (r.ancho - e.w) * 100 : 0}% ${r.alto - e.h > 0.5 ? e.y / (r.alto - e.h) * 100 : 0}%`;
   });
 }
@@ -772,7 +835,7 @@ async function completarArmonia() {
     const f = A.medirFrente(fr.puntos, sexo, ex);
     let pf = null, pp = null;
     const r1 = v => Math.round(v * 10) / 10;
-    try { const imgP = await carga(pfk); const p = await analizarPerfil(imgP, sexo); if (p && p.puntos) { pf = A.medirPerfilPuntos(p.puntos, p.d, sexo); pp = ppDe(p); } } catch (e) {}
+    try { const imgP = await carga(pfk); const p = await analizarPerfil(imgP, sexo); if (p && p.puntos) { pf = A.medirPerfilPuntos(p.puntos, p.d, sexo); pp = ppDe(p); } } catch (e) { S.pfEstado = e && e.message ? motivoPerfil(e) : "sin_foto"; }
     const b2 = { v: 1, sexo, frente: f, perfil: pf, resumen: A.resumenArmonia(f, pf), Tr: ex.Tr || null, puntos: fr.puntos.map(q => [r1(q.x), r1(q.y)]), ancho: fr.ancho, alto: fr.alto, pp, despues: true };
     S.o.medidas = { ...S.o.medidas, beta2: b2 }; S.b2 = b2;
     // kept for next time (and for the list and Resalta GPT): a paid order is saved through the server
@@ -789,7 +852,7 @@ document.addEventListener("toggle", e => {
   S.medSel = m; dibujarMedida($("#p2Cv"), m.vista, m);
   const mini = d.querySelector(".p2-det-cv"); if (mini && getComputedStyle(mini).display !== "none") dibujarMedida(mini, m.vista, m);
 }, true);
-addEventListener("resize", () => { if (S && S.medSel && $("#p2Cv")) dibujarMedida($("#p2Cv"), S.medSel.vista, S.medSel); });
+addEventListener("resize", () => { if (!S || !$("#p2Cv")) return; if (S.medSel) dibujarMedida($("#p2Cv"), S.medSel.vista, S.medSel); else if (S.pil.an !== "armonia") dibujarMedida($("#p2Cv"), "frente", null, true); });
 // "Lo que puedes mejorar": opening a problem draws its measurement on the photo, like FaceIQ
 document.addEventListener("toggle", e => {
   const d = e.target; if (!S || !S.b2 || !d.classList || !d.classList.contains("p2-mej-row") || !d.open || !d.dataset.mid) return;
@@ -947,7 +1010,7 @@ function encuadre(b, W, H, asp, perfil) {
   const libre = h - fh, t = libre > 0 ? libre * arriba / (arriba + abajo) : libre / 2; // keep the same balance above and below
   return { x: Math.max(0, Math.min(W - w, (b.x0 + b.x1) / 2 - w / 2)), y: Math.max(0, Math.min(H - h, b.y0 - t)), w, h };
 }
-async function dibujarMedida(cv, vista, m) {
+async function dibujarMedida(cv, vista, m, limpia) {
   if (!cv || !S.b2) return;
   const tok = (cv._tok = (cv._tok || 0) + 1);
   let img, pts, esc = 1;
@@ -968,7 +1031,9 @@ async function dibujarMedida(cv, vista, m) {
   const { x: sx, y: sy, w, h } = encuadre({ x0, x1, y0, y1 }, img.naturalWidth, img.naturalHeight, W / H, vista !== "frente");
   const k = W / w;
   c.fillStyle = "#1d2228"; c.fillRect(0, 0, W, H);
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
   c.drawImage(img, sx, sy, w, h, 0, 0, W, H);
+  if (limpia) return; // only the photo, without points
   const T = p => [(p.x - sx) * k, (p.y - sy) * k];
   const P = id => {
     if (vista !== "frente") return pts[id];
