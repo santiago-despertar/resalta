@@ -422,14 +422,14 @@ export async function analizarPerfil(image, sexo) {
   // the frame of the photo must not cut the face
   let corte = 0, objeto = 0, filas = 0; for (let y = yN; y <= yPog; y += 4) { filas++; if (a[y] === null || fuera(p(y))) corte++; if (tapa[y] === 1) objeto++; }
   if (corte > 0.04 * filas) falla("perfil_cortado");
-  if (objeto > 0.12 * filas) falla("perfil_objeto");
   if (nariz < 0.14) falla("perfil_de_frente");
-  let entre = 0, lentes = 0, pelo = 0; for (let y = yG; y <= yN + 0.05 * L; y++) { entre++; if (tapa[y] === 2) lentes++; if (tapa[y] === 3) pelo++; }
-  if (lentes + pelo > 0.7 * entre) falla("perfil_tapado");
   // the same piece with more room around it; the reading counts only if it is this same face
   const ancha = recorte(cx, cy, lado * 1.5, g, d), v = await giroCara(ancha.c), z = q => ({ x: (q.x - 0.5) * 1.5 * T + T / 2, y: (q.y - 0.5) * 1.5 * T + T / 2 });
   let giro = null; if (v) { const n = z(v.nariz), m = z(v.menton); if (Math.hypot(n.x - a[yPrn], n.y - yPrn) < 0.25 * L && Math.hypot(m.x - me.x, m.y - me.y) < 0.4 * L) giro = v.grados; }
   if (giro !== null && giro < 47) falla("perfil_de_frente");
+  if (objeto > 0.12 * filas) falla("perfil_objeto");
+  let entre = 0, lentes = 0, pelo = 0; for (let y = yG; y <= yN + 0.05 * L; y++) { entre++; if (tapa[y] === 2) lentes++; if (tapa[y] === 3) pelo++; }
+  if (lentes + pelo > 0.7 * entre) falla("perfil_tapado");
   if (E.c > 0.055 || terc < 0.42 || terc > 0.72) falla("perfil_no_claro");
 
   const aF = q => R.aFoto(q), yCm = Math.round(ySn - 0.45 * (ySn - yPrn));
