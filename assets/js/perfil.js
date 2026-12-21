@@ -425,7 +425,7 @@ export async function analizarPerfil(image, sexo) {
   if (nariz < 0.14) falla("perfil_de_frente");
   // the same piece with more room around it; the reading counts only if it is this same face
   const ancha = recorte(cx, cy, lado * 1.5, g, d), v = await giroCara(ancha.c), z = q => ({ x: (q.x - 0.5) * 1.5 * T + T / 2, y: (q.y - 0.5) * 1.5 * T + T / 2 });
-  let giro = null; if (v) { const n = z(v.nariz), m = z(v.menton); if (Math.hypot(n.x - a[yPrn], n.y - yPrn) < 0.25 * L && Math.hypot(m.x - me.x, m.y - me.y) < 0.4 * L) giro = v.grados; }
+  let giro = null; if (v) { const n = z(v.nariz), nx = Math.floor(n.x / e), ny = Math.floor(n.y / e); if (Math.hypot(n.x - a[yPrn], n.y - yPrn) < 0.25 * L || (nx >= 0 && ny >= 0 && nx < mw && ny < mw && enF[ny * mw + nx])) giro = v.grados; }
   if (giro !== null && giro < 47) falla("perfil_de_frente");
   if (objeto > 0.12 * filas) falla("perfil_objeto");
   let entre = 0, lentes = 0, pelo = 0; for (let y = yG; y <= yN + 0.05 * L; y++) { entre++; if (tapa[y] === 2) lentes++; if (tapa[y] === 3) pelo++; }
