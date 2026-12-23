@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/site.css?v=1797897304">
+<link rel="stylesheet" href="/assets/css/site.css?v=1798050321">
 <script>try{var _q=new URLSearchParams(location.search),_u={};["utm_source","utm_medium","utm_campaign","utm_content"].forEach(function(k){if(_q.get(k))_u[k]=_q.get(k).slice(0,80)});if(!_u.utm_source&&_q.get("fbclid")){_u.utm_source="facebook";_u.utm_medium=_u.utm_medium||"paid"}if(!_u.utm_source&&_q.get("gclid")){_u.utm_source="google";_u.utm_medium=_u.utm_medium||"cpc"}if(!_u.utm_source&&_q.get("ttclid")){_u.utm_source="tiktok";_u.utm_medium=_u.utm_medium||"paid"}if(_u.utm_source||_u.utm_campaign)sessionStorage.setItem("rs_utm",JSON.stringify(_u))}catch(e){}</script>
 <script>try{var _p=location.pathname;if(/\.html$/.test(_p))history.replaceState(null,"",((/\/index\.html$/.test(_p)?_p.slice(0,-10):_p.slice(0,-5))||"/")+location.search+location.hash)}catch(e){}</script>
 <script>try{var _d=document.documentElement;if(document.fonts&&document.fonts.load){_d.classList.add("fload");var _ok=function(){_d.classList.remove("fload")};Promise.all([document.fonts.load("300 40px Inter"),document.fonts.load("400 16px Inter"),document.fonts.load("600 16px Inter")]).then(_ok,_ok);setTimeout(_ok,900)}}catch(e){}</script>
@@ -61,7 +61,7 @@
 </header>
 <main class="app-main">
   <div class="wrap" style="max-width:1080px">
-    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:32px">
+    <div class="pa-hola" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:32px">
       <div><span class="label">Mi cuenta</span><h1 style="font-size:44px;margin-top:8px">Hola, <span id="who">…</span><span class="p2-plan" id="p2Badge" hidden></span></h1></div>
       <div class="p2-head-acc" style="display:flex;gap:10px"><a class="btn btn-primary" href="/analisis">Nuevo análisis</a><button class="btn btn-ghost" id="logout">Cerrar sesión</button></div>
     </div>
@@ -367,12 +367,11 @@
             <div class="sm" id="simBox" hidden>
               <div class="sm-vis">
                 <div class="sm-pegado">
-                <div class="sm-scores" id="smScores" aria-live="polite"></div>
                 <div class="sm-fotos">
-                  <figure class="sm-col"><div class="sm-stage"><canvas id="smCvF" role="img" aria-label="Tu foto de frente con los cambios"></canvas></div><figcaption><span>Frente</span><span id="smFrenteN"></span></figcaption></figure>
-                  <figure class="sm-col" id="smColP"><div class="sm-stage"><canvas id="smCvP" role="img" aria-label="Tu foto de perfil con los cambios"></canvas></div><figcaption><span>Perfil</span><span id="smPerfilN"></span></figcaption></figure>
+                  <figure class="sm-col"><div class="sm-stage"><canvas id="smCvF" role="img" aria-label="Tu foto de frente con los cambios"></canvas></div><figcaption><span>Frente</span><span class="sm-nt" id="smFrenteN" aria-live="polite"></span></figcaption></figure>
+                  <figure class="sm-col" id="smColP"><div class="sm-stage"><canvas id="smCvP" role="img" aria-label="Tu foto de perfil con los cambios"></canvas></div><figcaption><span>Perfil</span><span class="sm-nt" id="smPerfilN" aria-live="polite"></span></figcaption></figure>
                 </div>
-                <div class="sm-barra"><span>Antes</span><input type="range" id="smMezcla" min="0" max="100" step="1" value="100" aria-label="De antes a después"><span>Después</span><button type="button" class="sm-ico" id="smReset" aria-label="Reiniciar" title="Reiniciar">↺</button><button type="button" class="sm-ico" id="smExport" aria-label="Exportar foto" title="Exportar foto">⤓</button></div>
+                <div class="sm-barra"><button type="button" class="sm-ver" id="smAntes"><span class="sm-ver-a">Mantén presionado para ver el antes</span><span class="sm-ver-b">Así estaba antes</span></button><button type="button" class="sm-ico" id="smReset" aria-label="Reiniciar" title="Reiniciar">↺</button><button type="button" class="sm-ico" id="smExport" aria-label="Exportar foto" title="Exportar foto">⤓</button></div>
                 </div>
                 <p class="hint" id="smSinPerfil" hidden>No pudimos leer tu foto de perfil, así que solo simulamos el frente. Con una foto de perfil nueva verías los dos.</p>
                 <div class="sm-activos" id="smActivos" hidden></div>
@@ -380,7 +379,7 @@
                 <details class="card sm-med"><summary><b>Lo que cambia en tus medidas</b><i aria-hidden="true">⌄</i></summary><div id="smDelta"></div></details>
               </div>
               <div class="sm-ctl">
-                <div class="sm-seg" role="tablist" aria-label="Simulador"><button type="button" class="on" data-smodo="ajustar">Ajustar</button><button type="button" data-smodo="medidas">Medidas</button><button type="button" id="smGpt">✦ Resalta GPT</button></div>
+                <div class="sm-seg" role="tablist" aria-label="Simulador"><button type="button" class="on" data-smodo="ajustar">Ajustar</button><button type="button" data-smodo="medidas">Medidas</button></div>
                 <div class="sm-movil" id="smMovil"></div>
                 <section class="sm-sec sm-sec-mov"><div class="sm-tc" id="smTratCtl" hidden></div><p class="hint sm-nota" id="smNota" hidden></p></section>
                 <section class="sm-sec">
@@ -513,8 +512,8 @@
   </div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="/assets/js/config.js?v=1797897304"></script>
-<script src="/assets/js/app.js?v=1797897304"></script>
+<script src="/assets/js/config.js?v=1798050321"></script>
+<script src="/assets/js/app.js?v=1798050321"></script>
 
 </body>
 </html>

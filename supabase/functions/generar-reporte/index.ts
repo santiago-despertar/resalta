@@ -326,9 +326,9 @@ async function cerrarCorreo(db: any, id: string | undefined, ok: boolean) {
 
 // "Your analysis is ready" email, through Sender. Secret: SENDER_API_KEY (without it nothing is sent).
 // deno-lint-ignore no-explicit-any
-async function avisarListo(db: any, email: string, nombre: string, general: unknown, tier = "soft") {
+async function avisarListo(db: any, email: string, nombre: string, general: unknown, tier = "soft"): Promise<boolean> {
   const key = Deno.env.get("SENDER_API_KEY");
-  if (!key) return;
+  if (!key) return false;
   const site = Deno.env.get("SITE_URL") ?? "https://resalta.co";
   const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
   const primero = nombre.trim().split(/\s+/)[0] || "";
@@ -351,14 +351,42 @@ async function avisarListo(db: any, email: string, nombre: string, general: unkn
       body: JSON.stringify({ from: { name: "Resalta", email: Deno.env.get("SENDER_FROM") ?? "contacto@resalta.co" }, to: { email, name: primero || email },
         subject: asunto, html: rastrear(html, idc) }),
     });
-    await cerrarCorreo(db, idc, r.ok);
-    if (!r.ok) console.error("sender listo", r.status, (await r.text()).slice(0, 200));
-  } catch (e) { console.error("sender listo", e); }
+    const t = await r.text(), ok = r.ok && /"success"\s*:\s*true/.test(t);
+    await cerrarCorreo(db, idc, ok);
+    if (!ok) console.error("sender listo", r.status, t.slice(0, 200));
+    return ok;
+  } catch (e) { console.error("sender listo", e); await cerrarCorreo(db, idc, false); return false; }
+}
+
+// "Your analysis is ready" emails that Sender refused (its daily limit, mostly) are tried again by a scheduled task
+// (supabase/reintentos.sql) until they go out: at most 14 days and 40 tries. Safe for anyone to call: it only sends to
+// buyers whose last notice failed, and never twice.
+async function reintentarAvisos() {
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const desde = new Date(Date.now() - 14 * 864e5).toISOString();
+  const { data: logs, error } = await db.from("correos_log").select("email,ok,enviado_at").eq("tipo", "listo").gt("enviado_at", desde).order("enviado_at", { ascending: false }).limit(1000);
+  if (error) throw error;
+  const porCorreo = new Map<string, { ultimo: boolean | null; veces: number }>();
+  for (const l of logs ?? []) { const x = porCorreo.get(l.email); if (x) x.veces++; else porCorreo.set(l.email, { ultimo: l.ok, veces: 1 }); }
+  let enviados = 0, pendientes = 0;
+  for (const [email, x] of porCorreo) {
+    if (x.ultimo !== false || x.veces >= 40) continue;
+    pendientes++;
+    const { data: p } = await db.from("profiles").select("id,full_name").ilike("email", email.replace(/([\\%_])/g, "\\$1")).limit(1).maybeSingle();
+    if (!p) continue;
+    const { data: o } = await db.from("orders").select("id,tier,nombre:answers->>nombre").eq("user_id", p.id).eq("status", "listo").order("delivered_at", { ascending: false }).limit(1).maybeSingle();
+    if (!o) continue;
+    const { data: r } = await db.from("reports").select("general:data->puntajes->general").eq("order_id", o.id).maybeSingle();
+    if (!await avisarListo(db, email, String(o.nombre || p.full_name || ""), r?.general, String(o.tier || "soft"))) break; // Sender is still full
+    enviados++;
+  }
+  return { ok: true, pendientes, enviados };
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
+    if (new URL(req.url).searchParams.get("tarea") === "avisos") return json(await reintentarAvisos());
     const url = Deno.env.get("SUPABASE_URL")!;
     const userClient = createClient(url, req.headers.get("apikey") ?? Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },

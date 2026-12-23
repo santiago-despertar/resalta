@@ -110,6 +110,7 @@ async function limpiarFotos() {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
+    if (new URL(req.url).searchParams.get("tarea") === "pendientes") return json(await enviarPendientes());
     const b = await req.json().catch(() => ({}));
     const email = String(b.email ?? "").trim().toLowerCase().slice(0, 200);
     const nombre = String(b.nombre ?? "").trim().slice(0, 60);
@@ -151,17 +152,26 @@ Deno.serve(async (req) => {
     if (!key) return json({ ok: true, pendiente: true });
     const enviado = await enviar(key, { id: lead.id, email, nombre, score: cal ? Math.round(cal.general * 10) : score, metrics: { ...base, foto } });
 
-    // clear any backlog (leads saved while email was not set up yet)
-    const { data: atrasados } = await admin.from("leads").select("id,email,nombre,score,metrics")
-      .eq("source", "calificacion").is("enviado_at", null).neq("id", lead.id).order("created_at").limit(5);
-    for (const l of atrasados ?? []) await enviar(key, l);
-
+    // A result that Sender refused stays pending: a scheduled task sends it later (enviarPendientes).
     return json({ ok: true, enviado });
   } catch (e) {
     console.error(e);
     return json({ error: "No se pudo enviar" }, 500);
   }
 });
+
+// Results that could not go out when they were asked for, oldest first. Called by a scheduled task (supabase/reintentos.sql).
+// It stops at the first refusal, because Sender's limit is for the whole account. Results older than 14 days are left alone.
+async function enviarPendientes() {
+  const key = Deno.env.get("SENDER_API_KEY");
+  if (!key) return { ok: false };
+  const { data, error } = await admin.from("leads").select("id,email,nombre,score,metrics").eq("source", "calificacion").is("enviado_at", null)
+    .gt("created_at", new Date(Date.now() - 14 * 864e5).toISOString()).order("created_at").limit(20);
+  if (error) throw error;
+  let enviados = 0;
+  for (const l of data ?? []) { if (!await enviar(key, l)) break; enviados++; }
+  return { ok: true, pendientes: (data ?? []).length, enviados };
+}
 
 type Lead = { id: string; email: string; nombre: string; score: number; metrics: { partes?: Parte[]; fuerte?: string; debil?: { k: string; tip?: string } | null; foto?: string | null; escala?: number; general?: number; nota_fotos?: string } | null };
 

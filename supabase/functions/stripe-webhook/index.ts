@@ -171,6 +171,12 @@ Deno.serve(async (req) => {
     return new Response("Invalid signature", { status: 400 });
   }
 
+  // If anything that matters cannot be saved, Stripe gets an error and sends the notice again for up to three days.
+  try { return await procesar(event); }
+  catch (e) { console.error("webhook", event.type, event.id, e); return new Response("No se pudo guardar", { status: 500 }); }
+});
+
+async function procesar(event: Stripe.Event): Promise<Response> {
   const paidEvents = ["checkout.session.completed", "checkout.session.async_payment_succeeded"];
   if (paidEvents.includes(event.type)) {
     const s = event.data.object as Stripe.Checkout.Session;
@@ -179,7 +185,7 @@ Deno.serve(async (req) => {
       const userId = s.metadata?.user_id || s.client_reference_id;
       if (userId && s.subscription) {
         const sub = await stripe.subscriptions.retrieve(String(s.subscription));
-        await admin.from("suscripciones").upsert({
+        const { error } = await admin.from("suscripciones").upsert({
           user_id: userId,
           stripe_customer: String(s.customer ?? ""),
           stripe_subscription: sub.id,
@@ -189,27 +195,36 @@ Deno.serve(async (req) => {
           cancela: sub.cancel_at_period_end,
           actualizado: new Date().toISOString(),
         });
+        if (error) throw error;
         await capi("Subscribe", `sub-${sub.id}`, s, userId);
         await bienvenidaSub(userId, sub);
       }
     } else if (s.payment_status === "paid" && s.client_reference_id && s.metadata?.upgrade === "true") {
       // Upgrade paid through a separate checkout (fallback when the one-click charge was not possible).
-      const { data: o } = await admin.from("orders").select("amount_mxn,tier").eq("id", s.client_reference_id).single();
+      const { data: o, error: e0 } = await admin.from("orders").select("amount_mxn,tier").eq("id", s.client_reference_id).maybeSingle();
+      if (e0) throw e0;
       if (o && o.tier === "soft") {
-        await admin.from("orders").update({
+        const { error } = await admin.from("orders").update({
           tier: "hard",
           amount_mxn: (o.amount_mxn ?? 0) + (aPesos(s.amount_total, s.currency)),
         }).eq("id", s.client_reference_id).in("status", ["pagado", "listo"]);
+        if (error) throw error;
         await comision(s.client_reference_id, "mejora", aPesos(s.amount_total, s.currency));
       }
     } else if (s.payment_status === "paid" && s.client_reference_id) {
-      const { data: cambiado } = await admin.from("orders").update({
+      const { data: cambiado, error } = await admin.from("orders").update({
         status: "pagado",
         tier: s.metadata?.tier === "hard" ? "hard" : "soft",
         stripe_session_id: s.id,
         amount_mxn: s.amount_total ? aPesos(s.amount_total, s.currency) : null,
         paid_at: new Date().toISOString(),
       }).eq("id", s.client_reference_id).eq("status", "borrador").select("id");
+      if (error) throw error;
+      if (cambiado && !cambiado.length) {
+        // a payment without a draft order: a repeated notice (the order is already paid) or an order that was deleted
+        const { data: ya } = await admin.from("orders").select("id").eq("id", s.client_reference_id).maybeSingle();
+        if (!ya) console.error("PAGO SIN PEDIDO", s.id, s.client_reference_id, s.amount_total, s.currency);
+      }
       if (cambiado && cambiado.length) {
         await comision(s.client_reference_id, "venta", aPesos(s.amount_total, s.currency));
         await capi("Purchase", "compra-" + s.client_reference_id, s, s.metadata?.user_id);
@@ -230,20 +245,23 @@ Deno.serve(async (req) => {
       const s = sesiones[0];
       // only the purchase itself; a refunded upgrade or subscription charge is left for a person to review
       if (s && s.client_reference_id && s.mode === "payment" && s.metadata?.upgrade !== "true") {
-        await admin.from("orders").update({ status: "reembolsado" }).eq("id", s.client_reference_id).in("status", ["pagado", "listo"]);
-        await admin.from("comisiones").update({ estado: "cancelada" }).eq("order_id", s.client_reference_id).in("estado", ["pendiente", "aprobada"]);
+        const { error: e1 } = await admin.from("orders").update({ status: "reembolsado" }).eq("id", s.client_reference_id).in("status", ["pagado", "listo"]);
+        if (e1) throw e1;
+        const { error: e2 } = await admin.from("comisiones").update({ estado: "cancelada" }).eq("order_id", s.client_reference_id).in("estado", ["pendiente", "aprobada"]);
+        if (e2) throw e2;
       }
     }
   }
   if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
     const sub = event.data.object as Stripe.Subscription;
-    await admin.from("suscripciones").update({
+    const { error } = await admin.from("suscripciones").update({
       estado: sub.status,
       periodo_inicio: new Date(periodo(sub, "current_period_start") * 1000).toISOString(),
       periodo_fin: new Date(periodo(sub, "current_period_end") * 1000).toISOString(),
       cancela: sub.cancel_at_period_end,
       actualizado: new Date().toISOString(),
     }).eq("stripe_subscription", sub.id);
+    if (error) throw error;
   }
   return new Response("ok");
-});
+}

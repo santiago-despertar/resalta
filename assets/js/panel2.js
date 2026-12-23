@@ -176,12 +176,12 @@ function general() {
   const pot = potencialDe(k);
   const n = PIL.filter(([q]) => P[q] != null).length;
   const nom = k === "general" ? "Puntaje general" : PIL.find(x => x[0] === k)[1];
-  const fotoV = (vista, val) => `<figure class="p2-foto"><div class="p2-img" data-foto="${vista}"></div><figcaption><span><b>${vista === "frente" ? "FRENTE" : "PERFIL"}</b>${val != null ? `<small>${esc(topTxt(val, "armonia").split(" · ")[0])}</small>` : ""}</span>${val != null ? `<span class="p2-num xs">${f1(val)}<small>/10</small></span>` : ""}</figcaption></figure>`;
+  const fotoV = (vista, val) => `<figure class="p2-foto"><div class="p2-img" data-foto="${vista}"></div><figcaption><span><b>${vista === "frente" ? "FRENTE" : "PERFIL"}</b>${val != null ? `<small>${esc(topTxt(val, "armonia").split(" · ")[0])}</small>` : ""}</span>${val != null ? `<span class="p2-num xs ${color(val)}">${f1(val)}<small>/10</small></span>` : ""}</figcaption></figure>`;
   const conVistas = k === "armonia" || k === "general";
   $("#p2Gen").innerHTML = `
     <div class="p2-h"><h3><span class="p2-ic" aria-hidden="true">▮▮▮▮</span>${esc(nom)}</h3><span class="hint">${k === "general" ? `${n} de 4 pilares` : `General ${f1(P.general)}`}</span></div>
     ${tabs("res", k, [["general", "General"], ...PIL])}
-    <p class="p2-num lg p2-gen-v">${f1(v)}<small>/10</small></p><p class="hint p2-gen-d">${k === "general" ? DESC.general : esc(topTxt(v, k))}</p>
+    <p class="p2-num lg p2-gen-v ${color(v)}">${f1(v)}<small>/10</small></p><p class="hint p2-gen-d">${k === "general" ? DESC.general : esc(topTxt(v, k))}</p>
     <div class="p2-gen">
       <div class="p2-gen-l"><div class="p2-fotos">${fotoV("frente", conVistas ? rs.frente : null)}${fotoV("perfil", conVistas ? rs.perfil : null)}</div></div>
       <div class="p2-gen-r">${curvaSVG(k, [{ v: pot.max, t: `POTENCIAL · ${f1(pot.max)} · ${topTxt(pot.max, k).split(" · ")[0]}`, c: "pot" }, { v, t: `${k === "general" ? "TÚ" : PIL.find(x => x[0] === k)[1].toUpperCase()} · ${f1(v)} · ${topTxt(v, k).split(" · ")[0]}`, c: "tu" }], [v, pot.max])}</div>
@@ -946,7 +946,7 @@ document.addEventListener("click", async e => {
   const ir = t.closest("[data-ir]");
   if (ir && t.closest("#p2Res,#p2An,#p2Plan,#p2Modal")) {
     // "Verlo en mi cara" opens the simulator with that treatment already applied
-    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=65").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
+    if (ir.dataset.sim) { window.rsSimPedido = ir.dataset.sim; import("/assets/js/simular.js?v=66").then(m => m.pedir(ir.dataset.sim)).catch(() => {}); }
     S.irA(ir.dataset.ir); return;
   }
 });

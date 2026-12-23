@@ -1,0 +1,3 @@
+-- Emails that Sender refused are tried again: every 30 minutes, first the notices to buyers, then the free-rating results.
+select cron.schedule('reintentar-avisos', '20,50 * * * *', $$select net.http_post(url := 'https://jxluabbugwdonqchbaxm.supabase.co/functions/v1/generar-reporte?tarea=avisos', headers := '{"Content-Type":"application/json"}'::jsonb, body := '{}'::jsonb, timeout_milliseconds := 60000)$$);
+select cron.schedule('reintentar-resultados', '25,55 * * * *', $$select net.http_post(url := 'https://jxluabbugwdonqchbaxm.supabase.co/functions/v1/resultado-gratis?tarea=pendientes', headers := '{"Content-Type":"application/json"}'::jsonb, body := '{}'::jsonb, timeout_milliseconds := 60000)$$);

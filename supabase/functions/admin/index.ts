@@ -48,18 +48,20 @@ const cuenta = <T>(xs: T[], k: (x: T) => string | null | undefined) => {
   for (const x of xs) { const v = k(x) || "(directo)"; m[v] = (m[v] ?? 0) + 1; }
   return Object.entries(m).sort((a, b) => b[1] - a[1]);
 };
+// coming back from "Continuar con Google" is not a traffic source
+const NO_FUENTE = /(^|\.)resalta\.co$|^accounts\.google\./;
 const dominio = (r?: string | null) => { if (!r) return null; try { return new URL(r).hostname.replace(/^www\./, ""); } catch { return null; } };
-const fuente = (e: Obj) => e.utm_source || (dominio(e.ref) && !/resalta\.co$/.test(dominio(e.ref)!) ? dominio(e.ref) : null);
+const fuente = (e: Obj) => e.utm_source || (dominio(e.ref) && !NO_FUENTE.test(dominio(e.ref)!) ? dominio(e.ref) : null);
 const PAIS_TZ: [RegExp, string][] = [
   [/^America\/(Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Ojinaga|Mazatlan|Bahia_Banderas|Hermosillo|Tijuana)$/, "México"],
   [/^America\/Bogota$/, "Colombia"], [/^America\/(Santiago|Punta_Arenas)$/, "Chile"], [/^America\/Lima$/, "Perú"],
-  [/^America\/(Argentina\/|Buenos_Aires)/, "Argentina"], [/^Europe\/Madrid|^Atlantic\/Canary|^Africa\/Ceuta/, "España"],
+  [/^America\/(Argentina\/|Buenos_Aires|Cordoba|Rosario|Mendoza|Jujuy|Catamarca)/, "Argentina"], [/^Europe\/Madrid|^Atlantic\/Canary|^Africa\/Ceuta/, "España"],
   [/^America\/(Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama)$/, "Centroamérica"],
   [/^America\/(Caracas)$/, "Venezuela"], [/^America\/(Guayaquil)$/, "Ecuador"], [/^America\/(La_Paz)$/, "Bolivia"],
   [/^America\/(Asuncion)$/, "Paraguay"], [/^America\/(Montevideo)$/, "Uruguay"], [/^America\/(Santo_Domingo|Puerto_Rico|Havana)$/, "Caribe"],
   [/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Indiana)/, "Estados Unidos"],
 ];
-const paisDe = (tz?: string | null) => { if (!tz) return null; for (const [r, p] of PAIS_TZ) if (r.test(tz)) return p; return tz.split("/")[0] === "Europe" ? "Europa (otro)" : tz; };
+const paisDe = (tz?: string | null) => { if (!tz) return null; for (const [r, p] of PAIS_TZ) if (r.test(tz)) return p; return tz.startsWith("Europe/") ? "Europa (otro)" : /^(UTC|GMT|Etc\/|Asia\/Shanghai)/.test(tz) ? "Sin país (posibles bots)" : "Otro"; };
 
 async function todosLosUsuarios() {
   const out: Obj[] = [];
@@ -71,15 +73,28 @@ async function todosLosUsuarios() {
   }
   return out;
 }
-async function eventosDesde(desde: Date, cols = "*") {
-  const out: Obj[] = [];
-  for (let i = 0; i < 100; i++) {
-    const { data, error } = await admin.from("eventos").select(cols).gte("ts", desde.toISOString()).order("id").range(i * 1000, i * 1000 + 999);
-    if (error) throw error;
-    out.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
+// PostgREST returns at most 1000 rows per request, so bigger tables are read in pages.
+// Pages are fetched 8 at a time (not one after another) and ordered by a unique column so none repeat or get lost.
+async function filasDe(tabla: string, cols: string, orden: string, mod?: (q: any) => any, max = 1_000_000): Promise<Obj[]> {
+  const pag = (a: number) => { let q: any = admin.from(tabla).select(cols).order(orden.replace(/^-/, ""), { ascending: !orden.startsWith("-") }); if (mod) q = mod(q); return q.range(a, a + 999); };
+  const first = await pag(0);
+  if (first.error) throw first.error;
+  const out: Obj[] = [...(first.data ?? [])];
+  if (out.length < 1000) return out;
+  for (let a = 1000; a < max; a += 8000) {
+    const pages = await Promise.all(Array.from({ length: Math.min(8, Math.ceil((max - a) / 1000)) }, (_, k) => pag(a + k * 1000)));
+    let fin = false;
+    for (const p of pages) {
+      if (p.error) throw p.error;
+      out.push(...(p.data ?? []));
+      if ((p.data ?? []).length < 1000) { fin = true; break; }
+    }
+    if (fin) break;
   }
-  return out;
+  return out.length > max ? out.slice(0, max) : out;
+}
+async function eventosDesde(desde: Date, cols = "*") {
+  return filasDe("eventos", cols, "id", (q) => q.gte("ts", desde.toISOString()));
 }
 
 // Free-rating leads have no account, so their site visits are found through the device id (vid):
@@ -97,6 +112,27 @@ async function vidsDeLeads(leads: Obj[]) {
     if (m) vids.add(String(m.vid));
   }
   return [...vids].slice(0, 8);
+}
+// Test accounts (table testers) pay $10 or nothing: their orders are not sales.
+async function idsDePrueba() {
+  const { data, error } = await admin.from("testers").select("user_id");
+  if (error) throw error;
+  return new Set((data ?? []).map((t: Obj) => t.user_id));
+}
+const esPagada = (o: Obj) => o.status === "pagado" || o.status === "listo";
+// The number each order saw in the onboarding: the AI rating, or since Beta 2 its front harmony. "medidas" is heavy
+// (13 KB each), so it is only read for the orders without an AI rating, a few at a time.
+async function calificacionesDe(ids: string[]) {
+  const ias = await calsIA(ids), out = new Map<string, number>();
+  for (const [id, c] of ias) out.set(id, c.total);
+  const faltan = ids.filter((id) => !out.has(id)), partes: string[][] = [];
+  for (let i = 0; i < faltan.length; i += 60) partes.push(faltan.slice(i, i + 60));
+  for (let i = 0; i < partes.length; i += 4) await Promise.all(partes.slice(i, i + 4).map(async (p) => {
+    const { data, error } = await admin.from("orders").select("id,frente:medidas->beta2->resumen->>frente").in("id", p);
+    if (error) { console.error("calificaciones", error); return; } // the list still opens, without these numbers
+    for (const o of data ?? []) if (o.frente != null && Number.isFinite(Number(o.frente))) out.set(o.id, Number(o.frente));
+  }));
+  return out;
 }
 const EV_COLS = "ts,nombre,path,ref,vid,utm_source,utm_medium,utm_campaign,dispositivo,tz,valor,datos";
 
@@ -135,7 +171,12 @@ function nivelPrecio(a: any): string {
 }
 // Prices by level went live on this date; earlier orders all saw the regular price.
 const NIVELES_DESDE = "2026-11-26T21:45:00Z";
-const NIVELES_MXN: Obj = { bajo: "$199 / $399", medio: "$699 / $1,299", normal: "$1,499 / $2,999", alto: "$2,499 / $4,999" };
+// Since this moment every order gets the fixed price (create-checkout), whatever its answers are.
+const FIJO_DESDE = "2026-12-17T21:03:42Z";
+const nivelDe = (o: Obj) => o.nivel_precio || (new Date(o.created_at) >= new Date(FIJO_DESDE) ? "fijo" : nivelPrecio(o.answers));
+// The Beta 2 onboarding (photos first) went live here; before it the steps were others.
+const BETA2_DESDE = "2026-12-16T21:56:00Z";
+const NIVELES_MXN: Obj = { fijo: "$199 / $499", bajo: "$199 / $399", medio: "$699 / $1,299", normal: "$1,499 / $2,999", alto: "$2,499 / $4,999" };
 
 Deno.serve(async (req) => {
   const cors = corsDe(req);
@@ -168,14 +209,17 @@ Deno.serve(async (req) => {
       const mesIni = new Date(); mesIni.setUTCDate(1); mesIni.setUTCHours(0, 0, 0, 0);
       const t30 = Date.now() - 30 * 864e5, t1 = Date.now() - 864e5;
       const desde = new Date(Math.min(mesIni.getTime(), t30)).toISOString();
-      const [{ data: filas }, { data: uso }, { data: primera }] = await Promise.all([
-        admin.from("gasto_ia").select("creado,funcion,servicio,modelo,entrada,cache,salida,imagenes").gte("creado", desde).limit(100000),
+      const hace24 = new Date(t1).toISOString();
+      const contar = (ok: boolean) => admin.from("correos_log").select("id", { count: "exact", head: true }).eq("ok", ok).gte("enviado_at", hace24).then((r) => r.count ?? 0);
+      const [correos24, fallidos24, filas, { data: uso }, { data: primera }] = await Promise.all([
+        contar(true), contar(false),
+        filasDe("gasto_ia", "id,creado,funcion,servicio,modelo,entrada,cache,salida,imagenes", "id", (q) => q.gte("creado", desde)),
         admin.rpc("uso_supabase"),
         admin.from("gasto_ia").select("creado").order("creado").limit(1).maybeSingle(),
       ]);
       const ia: Obj = { anthropic: { mes: 0, d30: 0, hoy: 0 }, gemini: { mes: 0, d30: 0, hoy: 0, imagenes_mes: 0 } };
       const funciones: Obj = {};
-      for (const f of (filas ?? []) as Obj[]) {
+      for (const f of filas) {
         const c = costo(f), t = new Date(f.creado).getTime(), s = ia[f.servicio] ?? (ia[f.servicio] = { mes: 0, d30: 0, hoy: 0 });
         if (t >= mesIni.getTime()) { s.mes += c; if (f.servicio === "gemini") s.imagenes_mes += f.imagenes || 0; }
         if (t >= t1) s.hoy += c;
@@ -197,7 +241,7 @@ Deno.serve(async (req) => {
       }
       // the real Google (Gemini) bill for this month, sent by the Cloud budget through Pub/Sub to the google-gasto function
       const { data: gg } = await admin.from("gasto_google").select("periodo,costo,moneda,monto_presupuesto,actualizado").order("periodo", { ascending: false }).limit(1).maybeSingle();
-      return json({ ok: true, ia, anthropic_real: anthropicReal, google_real: gg ?? null, funciones: Object.values(funciones).sort((a: any, b: any) => b.usd - a.usd), uso, desde_registro: primera?.creado ?? null, mes_inicio: mesIni.toISOString() });
+      return json({ ok: true, ia, anthropic_real: anthropicReal, google_real: gg ?? null, funciones: Object.values(funciones).sort((a: any, b: any) => b.usd - a.usd), uso, correos_24h: correos24, correos_fallidos_24h: fallidos24, sender_limite_dia: Number(Deno.env.get("SENDER_LIMITE_DIA") ?? "100"), desde_registro: primera?.creado ?? null, mes_inicio: mesIni.toISOString() });
     }
 
     // ads across every platform: what each one reports (spend, clicks, its own conversions) next to what really
@@ -238,11 +282,13 @@ Deno.serve(async (req) => {
           };
         } catch (e) { plataformas.meta = { conectado: true, error: String(e) }; }
       })());
-      const [, { data: atrib }, { data: ventas }] = await Promise.all([
+      const [, { data: atrib }, { data: ventas0 }, prueba] = await Promise.all([
         Promise.all(tareas),
         admin.rpc("ads_atribucion", { desde: desde.toISOString().slice(0, 10) }),
-        admin.from("orders").select("amount_mxn").in("status", ["pagado", "listo"]).gte("paid_at", desde.toISOString().slice(0, 10)),
+        admin.from("orders").select("amount_mxn,user_id").in("status", ["pagado", "listo"]).gte("paid_at", desde.toISOString().slice(0, 10)),
+        idsDePrueba(),
       ]);
+      const ventas = (ventas0 ?? []).filter((o: Obj) => !prueba.has(o.user_id));
       return json({ ok: true, dias, desde: ymd(desde), hasta: ymd(hasta), plataformas, sitio: atrib ?? [], ventas_total: { compras: (ventas ?? []).length, ingresos: (ventas ?? []).reduce((t: number, o: Obj) => t + num(o.amount_mxn), 0) } });
     }
 
@@ -338,30 +384,37 @@ Deno.serve(async (req) => {
     if (accion === "resumen") {
       const dias = Math.min(365, Math.max(1, Number(b.dias) || 30));
       const desde = new Date(hoy0().getTime() - (dias - 1) * DIA);
-      const [usuarios, ord, subs, leads, rep, ev, com, afi, fis] = await Promise.all([
+      const [usuarios, ord, subs, leads, rep, ev, com, afi, fis, prueba] = await Promise.all([
         todosLosUsuarios(),
-        admin.from("orders").select("id,user_id,status,tier,amount_mxn,paid_at,created_at,origen,afiliado_id,photos_consent_at,nivel_precio,answers").then((r) => r.data ?? []),
-        admin.from("suscripciones").select("user_id,estado,periodo_fin,cancela,actualizado").then((r) => r.data ?? []),
-        admin.from("leads").select("id,email,score,source,created_at,enviado_at").then((r) => r.data ?? []),
-        admin.from("reports").select("order_id,data->>estado,data->>generado").then((r) => r.data ?? []),
-        eventosDesde(desde, "ts,nombre,path,ref,vid,sid,user_id,utm_source,utm_medium,utm_campaign,dispositivo,tz,valor"),
-        admin.from("comisiones").select("comision_mxn,estado").then((r) => r.data ?? []),
+        filasDe("orders", "id,user_id,status,tier,amount_mxn,paid_at,created_at,origen,afiliado_id,photos_consent_at,nivel_precio,answers", "id"),
+        filasDe("suscripciones", "user_id,estado,periodo_fin,cancela,actualizado", "user_id"),
+        filasDe("leads", "id,email,score,source,created_at,enviado_at", "id"),
+        filasDe("reports", "order_id,estado:data->>estado,generado:data->>generado", "order_id"),
+        // without the onboarding steps, which are most of the table and are not used here
+        filasDe("eventos", "id,ts,nombre,path,ref,vid,sid,user_id,utm_source,utm_medium,utm_campaign,dispositivo,tz", "id", (q) => q.gte("ts", desde.toISOString()).in("nombre", ["page_view", "calificacion_resultado", "generate_lead", "vista_previa", "mejorar_plan", "begin_checkout", "purchase"])),
+        filasDe("comisiones", "comision_mxn,estado", "id"),
         admin.from("afiliados").select("id,activo,clics").then((r) => r.data ?? []),
         admin.from("fisico").select("id,estado,created_at").then((r) => r.data ?? []),
+        idsDePrueba(),
       ]);
-      const pagadas = ord.filter((o: Obj) => o.status === "pagado" || o.status === "listo");
+      const pagadas = ord.filter((o: Obj) => esPagada(o) && !prueba.has(o.user_id));
       const enRango = (t?: string | null) => !!t && new Date(t) >= desde;
       const reales = usuarios.filter((u) => !u.is_anonymous);
       const vids = new Set(ev.filter((e) => e.nombre === "page_view").map((e) => e.vid));
       const visitasA = (re: RegExp) => new Set(ev.filter((e) => e.nombre === "page_view" && re.test(e.path ?? "")).map((e) => e.vid)).size;
       const unicos = (n: string) => new Set(ev.filter((e) => e.nombre === n).map((e) => e.vid || e.sid)).size;
+      // sales come from the orders, not from the browser's purchase event, which is lost when /gracias does not load
+      const compradores = new Set(pagadas.filter((o: Obj) => enRango(o.paid_at)).map((o: Obj) => o.user_id));
+      // "Leads" are people who did the free rating, counted once
+      const leadsCal = new Map<string, string>();
+      for (const l of leads) if (l.source === "calificacion") { const em = String(l.email).toLowerCase(), t = leadsCal.get(em); if (!t || l.created_at < t) leadsCal.set(em, l.created_at); }
       const activas = subs.filter((s: Obj) => s.estado === "active" || s.estado === "trialing");
 
       // daily series (Mexico City days)
       const serie: Obj = {};
       for (let i = 0; i < dias; i++) serie[diaMX(desde.getTime() + i * DIA + 7 * 3600e3)] = { visitantes: new Set(), vistas: 0, leads: 0, registros: 0, compras: 0, ingresos: 0 };
       for (const e of ev) { const s = serie[diaMX(e.ts)]; if (!s) continue; if (e.nombre === "page_view") { s.vistas++; s.visitantes.add(e.vid); } }
-      for (const l of leads) { const s = serie[diaMX(l.created_at)]; if (s) s.leads++; }
+      for (const t of leadsCal.values()) { const s = serie[diaMX(t)]; if (s) s.leads++; }
       for (const u of reales) { const s = serie[diaMX(u.created_at)]; if (s) s.registros++; }
       for (const o of pagadas) { if (!o.paid_at) continue; const s = serie[diaMX(o.paid_at)]; if (s) { s.compras++; s.ingresos += o.amount_mxn ?? 0; } }
       const serieOut = Object.entries(serie).map(([d, s]: [string, Obj]) => ({ dia: d, visitantes: s.visitantes.size, vistas: s.vistas, leads: s.leads, registros: s.registros, compras: s.compras, ingresos: s.ingresos }));
@@ -370,25 +423,26 @@ Deno.serve(async (req) => {
       const primeraPorVisitante = new Map<string, Obj>();
       for (const e of pv) if (e.vid && !primeraPorVisitante.has(e.vid)) primeraPorVisitante.set(e.vid, e);
       const entradas = [...primeraPorVisitante.values()];
-      const compradoresVid = new Set(ev.filter((e) => e.nombre === "purchase").map((e) => e.vid));
+      const compradoresVid = new Set(ev.filter((e) => e.user_id && compradores.has(e.user_id)).map((e) => e.vid));
       const fuentes = cuenta(entradas, fuente).slice(0, 15).map(([k, n]) => ({ fuente: k, visitantes: n, compras: entradas.filter((e) => (fuente(e) || "(directo)") === k && compradoresVid.has(e.vid)).length }));
 
       // Conversion by price level, only for orders started since prices by level went live (and inside the period).
       const desdeNiv = new Date(Math.max(desde.getTime(), new Date(NIVELES_DESDE).getTime()));
-      const conNivel = ord.filter((o: Obj) => o.answers && new Date(o.created_at) >= desdeNiv);
-      const niveles = ["bajo", "medio", "normal", "alto"].map((nv) => {
-        const os = conNivel.filter((o: Obj) => (o.nivel_precio || nivelPrecio(o.answers)) === nv);
+      const conNivel = ord.filter((o: Obj) => o.answers && new Date(o.created_at) >= desdeNiv && !prueba.has(o.user_id));
+      const abrioPago = new Set(ev.filter((e) => e.nombre === "begin_checkout" && e.user_id).map((e) => e.user_id));
+      const niveles = ["fijo", "bajo", "medio", "normal", "alto"].map((nv) => {
+        const os = conNivel.filter((o: Obj) => nivelDe(o) === nv);
         const pag = os.filter((o: Obj) => o.status === "pagado" || o.status === "listo");
         const ing = pag.reduce((x: number, o: Obj) => x + (o.amount_mxn ?? 0), 0);
         return { nivel: nv, precios: NIVELES_MXN[nv], onboarding: os.length, vieron_precio: os.filter((o: Obj) => o.photos_consent_at).length,
-          iniciaron_pago: os.filter((o: Obj) => o.nivel_precio).length, pagaron: pag.length, completo: pag.filter((o: Obj) => o.tier === "hard").length, ingresos_mxn: ing };
+          iniciaron_pago: new Set(os.filter((o: Obj) => abrioPago.has(o.user_id)).map((o: Obj) => o.user_id)).size, pagaron: pag.length, completo: pag.filter((o: Obj) => o.tier === "hard").length, ingresos_mxn: ing };
       });
 
       return json({
         ok: true, dias, desde: desde.toISOString(), niveles, niveles_desde: desdeNiv.toISOString(),
         kpis: {
           usuarios: reales.length, usuarios_rango: reales.filter((u) => enRango(u.created_at)).length, anonimos: usuarios.length - reales.length,
-          leads: leads.length, leads_rango: leads.filter((l: Obj) => enRango(l.created_at)).length,
+          leads: leadsCal.size, leads_rango: [...leadsCal.values()].filter((t) => enRango(t)).length,
           compras: pagadas.length, compras_rango: pagadas.filter((o: Obj) => enRango(o.paid_at)).length,
           ingresos_mxn: pagadas.reduce((s: number, o: Obj) => s + (o.amount_mxn ?? 0), 0),
           ingresos_rango_mxn: pagadas.filter((o: Obj) => enRango(o.paid_at)).reduce((s: number, o: Obj) => s + (o.amount_mxn ?? 0), 0),
@@ -402,14 +456,19 @@ Deno.serve(async (req) => {
           comisiones_pendientes_mxn: com.filter((c: Obj) => c.estado !== "pagada").reduce((s: number, c: Obj) => s + (c.comision_mxn ?? 0), 0),
           visitantes: vids.size, vistas: pv.length, sesiones: new Set(pv.map((e) => e.sid)).size,
         },
-        embudo: [
+        embudo_gratis: [
           { paso: "Visitantes", n: vids.size },
           { paso: "Vieron la calificación gratis", n: visitasA(/^\/calificacion/) },
           { paso: "Vieron su resultado", n: unicos("calificacion_resultado") },
           { paso: "Dejaron su correo (lead)", n: unicos("generate_lead") },
-          { paso: "Vieron la oferta", n: visitasA(/^\/(analisis|cuenta)/) },
+        ],
+        embudo: [
+          { paso: "Visitantes", n: vids.size },
+          { paso: "Empezaron el análisis", n: visitasA(/^\/(analisis|cuenta)/) },
+          { paso: "Vieron su vista previa", n: unicos("vista_previa") },
+          { paso: "Abrieron Mejorar plan", n: unicos("mejorar_plan") },
           { paso: "Iniciaron pago", n: unicos("begin_checkout") },
-          { paso: "Compraron", n: unicos("purchase") },
+          { paso: "Compraron", n: compradores.size },
         ],
         serie: serieOut,
         fuentes,
@@ -427,7 +486,7 @@ Deno.serve(async (req) => {
       const desde = new Date(hoy0().getTime() - (dias - 1) * DIA);
       const [ev, ord] = await Promise.all([
         eventosDesde(desde, "ts,nombre,vid,sid,user_id,utm_source,utm_medium,utm_campaign,utm_content,datos"),
-        admin.from("orders").select("id,amount_mxn,status,tier").then((r) => r.data ?? []),
+        filasDe("orders", "id,amount_mxn,status,tier", "id"),
       ]);
       const monto = new Map(ord.map((o: Obj) => [o.id, o]));
       const llave = (e: Obj) => [e.utm_source || "", e.utm_medium || "", e.utm_campaign || "", e.utm_content || ""].join("|");
@@ -462,16 +521,17 @@ Deno.serve(async (req) => {
     if (accion === "secuencias") {
       const [{ data: correos }, { data: ins0 }, { data: env0 }, ev, { data: insL }, { data: envL }, { data: logs }] = await Promise.all([
         admin.from("secuencia_correos").select("*").order("secuencia").order("paso"),
-        admin.from("secuencia_inscritos").select("secuencia,salio_at,motivo,desde"),
-        admin.from("secuencia_envios").select("secuencia,paso,ok"),
-        eventosDesde(new Date(Date.now() - 90 * DIA), "nombre,vid,utm_medium,utm_campaign"),
-        admin.from("lead_secuencia").select("salio_at,motivo,desde"),
-        admin.from("lead_envios").select("paso,ok"),
-        admin.from("correos_log").select("secuencia,paso,abierto_at,clic_at").eq("tipo", "secuencia"),
+        filasDe("secuencia_inscritos", "secuencia,salio_at,motivo,desde", "user_id").then((data) => ({ data })),
+        filasDe("secuencia_envios", "secuencia,paso,ok", "id").then((data) => ({ data })),
+        filasDe("eventos", "id,nombre,vid,utm_medium,utm_campaign", "id", (q) => q.gte("ts", new Date(Date.now() - 90 * DIA).toISOString()).or("nombre.eq.purchase,and(nombre.eq.page_view,utm_medium.in.(abandono,calificacion))")),
+        filasDe("lead_secuencia", "salio_at,motivo,desde", "email").then((data) => ({ data })),
+        filasDe("lead_envios", "paso,ok", "id").then((data) => ({ data })),
+        filasDe("correos_log", "email,secuencia,paso,abierto_at,clic_at", "id", (q) => q.eq("tipo", "secuencia").not("ok", "is", false)).then((data) => ({ data })),
       ]);
-      const ins = [...(ins0 ?? []), ...(insL ?? []).map((x: Obj) => ({ ...x, secuencia: "gratis" }))];
+      const ins: Obj[] = [...(ins0 ?? []), ...(insL ?? []).map((x: Obj) => ({ ...x, secuencia: "gratis" }))];
       const env = [...(env0 ?? []), ...(envL ?? []).map((x: Obj) => ({ ...x, secuencia: "gratis" }))];
-      const ab = (c: Obj, k: string) => (logs ?? []).filter((l: Obj) => l.secuencia === c.secuencia && l.paso === c.paso && l[k]).length;
+      // people, not emails, on both sides: someone who got an email twice counts once
+      const ab = (c: Obj, k: string) => new Set((logs ?? []).filter((l: Obj) => l.secuencia === c.secuencia && l.paso === c.paso && l[k]).map((l: Obj) => l.email)).size;
       const clics: Record<string, Set<string>> = {}, compras: Record<string, Set<string>> = {};
       const viaCorreo = new Map<string, string>();
       for (const e of ev) if ((e.utm_medium === "abandono" || e.utm_medium === "calificacion") && e.utm_campaign && e.nombre === "page_view") { (clics[e.utm_campaign] ??= new Set()).add(e.vid); viaCorreo.set(e.vid, e.utm_campaign); }
@@ -506,30 +566,35 @@ Deno.serve(async (req) => {
         const r = await fetch(`https://api.stripe.com/v1/${path}`, { headers: { Authorization: `Bearer ${stripeKey}` } });
         return r.ok ? r.json() : null;
       };
-      const [ord, rep, usuarios, leads, ev, envFall, subsSt, disputas, facturas] = await Promise.all([
-        admin.from("orders").select("id,user_id,status,tier,amount_mxn,paid_at,delivered_at,created_at,answers").then((r) => r.data ?? []),
-        admin.from("reports").select("order_id,data->uso,data->>estado,data->>desde,data->>generado,data->>motivo").then((r) => r.data ?? []),
+      const desdeOnb = new Date(Math.max(desde.getTime(), new Date(BETA2_DESDE).getTime()));
+      const [ord, rep, usuarios, leads, ev, envFall, subsSt, disputas, facturas, prueba] = await Promise.all([
+        filasDe("orders", "id,user_id,status,tier,amount_mxn,paid_at,delivered_at,created_at,answers", "id"),
+        filasDe("reports", "order_id,uso:data->uso,estado:data->>estado,desde:data->>desde,generado:data->>generado,motivo:data->>motivo", "order_id"),
         todosLosUsuarios(),
-        admin.from("leads").select("email,created_at,enviado_at,source").then((r) => r.data ?? []),
-        eventosDesde(desde, "ts,nombre,vid,user_id,datos"),
-        admin.from("secuencia_envios").select("email,secuencia,paso,enviado_at").eq("ok", false).gte("enviado_at", new Date(Date.now() - 3 * DIA).toISOString()).then((r) => r.data ?? []),
+        filasDe("leads", "email,created_at,enviado_at,source", "id"),
+        filasDe("eventos", "id,ts,nombre,vid,user_id,paso:datos->>paso", "id", (q) => q.gte("ts", desdeOnb.toISOString()).in("nombre", ["onboarding_paso", "onboarding_pregunta", "vista_previa", "mejorar_plan", "begin_checkout"])),
+        filasDe("correos_log", "id,tipo,enviado_at", "id", (q) => q.eq("ok", false).gte("enviado_at", new Date(Date.now() - 3 * DIA).toISOString())),
         stripe("subscriptions?status=all&limit=100&expand[]=data.items.data.price"),
         stripe("disputes?limit=20"),
         stripe(`invoices?status=open&limit=50&created[gte]=${Math.floor((Date.now() - 30 * DIA) / 1000)}`),
+        idsDePrueba(),
       ]);
-      const pagada = (o: Obj) => o.status === "pagado" || o.status === "listo";
+      const pagada = (o: Obj) => esPagada(o) && !prueba.has(o.user_id);
 
       // 1) onboarding drop-off, question by question
-      const ORDEN = ["nombre", "edad", "sexo", "pais", "estatura", "peso", "objetivo", "piel", "rutina", "lentes", "procedimientos", "presupuesto_procedimientos", "presupuesto", "tiempo", "notas", "mayor"];
-      const ETQ: Obj = { nombre: "Nombre", edad: "Edad", sexo: "Sexo", pais: "País", estatura: "Estatura", peso: "Peso", objetivo: "Qué quiere mejorar", piel: "Tipo de piel", rutina: "Rutina", lentes: "Lentes", procedimientos: "Procedimientos", presupuesto_procedimientos: "Presupuesto para procedimientos", presupuesto: "Presupuesto", tiempo: "Tiempo al día", notas: "Notas", mayor: "Confirma que es mayor de edad" };
+      // Beta 2 onboarding (Dec 2026): photos first, questions while measuring, account at the end, preview in the panel
+      const PASOS_B2: [string, string][] = [["bienvenida", "Bienvenida"], ["r1", "Reglas de la foto"], ["frente", "Foto de frente"], ["perfil", "Foto de perfil"], ["preguntas", "Midiendo y preguntas"]];
+      const ORDEN = ["sexo", "edad", "ubicacion", "frecuencia", "objetivo", "procedimientos", "presupuesto", "tiempo", "plazo", "molestia", "notas"];
+      const ETQ: Obj = { sexo: "Sexo", edad: "Edad", ubicacion: "País y ciudad", frecuencia: "Qué tanto piensa en su apariencia", objetivo: "Qué busca", procedimientos: "Qué tan lejos quiere llegar", presupuesto_procedimientos: "Presupuesto para procedimientos", presupuesto: "Presupuesto mensual", tiempo: "Tiempo al día", plazo: "Para cuándo", molestia: "Qué le molesta", notas: "Notas" };
       const unicos = (pred: (e: Obj) => boolean) => new Set(ev.filter(pred).map((e) => e.vid)).size;
       const onboarding = [
-        ...ORDEN.map((k) => ({ paso: ETQ[k], n: unicos((e) => e.nombre === "onboarding_pregunta" && e.datos?.paso === k) })).filter((x, i) => x.n > 0 || i < 7),
-        { paso: "Subir fotos", n: unicos((e) => e.nombre === "onboarding_paso" && e.datos?.paso === "fotos") },
-        { paso: "Midiendo su cara", n: unicos((e) => e.nombre === "onboarding_paso" && e.datos?.paso === "midiendo") },
-        { paso: "Vio la oferta", n: unicos((e) => e.nombre === "onboarding_paso" && e.datos?.paso === "oferta") },
+        ...PASOS_B2.map(([k, n]) => ({ paso: n, n: unicos((e) => e.nombre === "onboarding_paso" && e.paso === k) })),
+        ...ORDEN.map((k) => ({ paso: ETQ[k], n: unicos((e) => e.nombre === "onboarding_pregunta" && e.paso === k) })),
+        { paso: "Pantalla de crear cuenta", n: unicos((e) => e.nombre === "onboarding_paso" && e.paso === "cuenta") },
+        { paso: "Vio su vista previa", n: unicos((e) => e.nombre === "vista_previa") },
+        { paso: "Abrió Mejorar plan", n: unicos((e) => e.nombre === "mejorar_plan") },
         { paso: "Inició el pago", n: unicos((e) => e.nombre === "begin_checkout") },
-        { paso: "Compró", n: unicos((e) => e.nombre === "purchase") },
+        { paso: "Compró", n: new Set(ord.filter((o: Obj) => pagada(o) && o.paid_at && new Date(o.paid_at) >= desdeOnb).map((o: Obj) => o.user_id)).size },
       ];
 
       // 2) answers and how each one converts (everyone who answered, any date)
@@ -622,34 +687,37 @@ Deno.serve(async (req) => {
       for (const o of ord) if (o.status === "pagado" && o.paid_at && ahora - new Date(o.paid_at).getTime() > 2 * 3600e3 && !repPor.get(o.id)?.generado)
         alertas.push({ nivel: "media", tipo: "Pagó y no tiene reporte", detalle: `Pedido ${String(o.id).slice(0, 8)}, pagado ${new Date(o.paid_at).toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}. Puede que no haya subido sus fotos.`, user_id: o.user_id });
       const sinEnviar = leads.filter((l: Obj) => l.source === "calificacion" && !l.enviado_at && ahora - new Date(l.created_at).getTime() > 3600e3 && ahora - new Date(l.created_at).getTime() < 7 * DIA);
-      if (sinEnviar.length) alertas.push({ nivel: "media", tipo: "Resultados gratis sin enviar", detalle: `${sinEnviar.length} personas no han recibido su resultado por correo. Revisa Sender.` });
-      if (envFall.length) alertas.push({ nivel: "media", tipo: "Correos de secuencia rechazados", detalle: `${envFall.length} en los últimos 3 días. Revisa la cuenta de Sender.` });
+      if (sinEnviar.length) alertas.push({ nivel: "media", tipo: "Resultados gratis sin enviar", detalle: `${new Set(sinEnviar.map((l: Obj) => l.email)).size} personas no han recibido su resultado por correo. Revisa Sender.` });
+      if (envFall.length) { const av = envFall.filter((x) => x.tipo === "listo").length;
+        alertas.push({ nivel: av ? "alta" : "media", tipo: "Correos rechazados por Sender", detalle: `${envFall.length} en los últimos 3 días${av ? `, ${av} de ellos avisos de análisis listo a clientes que pagaron` : ""}. Casi siempre es el límite diario del plan: revisa Costos y límites.` }); }
       for (const d of (disputas?.data ?? []) as Obj[]) if (!["won", "lost", "warning_closed"].includes(d.status))
         alertas.push({ nivel: "alta", tipo: "Contracargo en Stripe", detalle: `${(d.amount / 100).toFixed(2)} ${String(d.currency).toUpperCase()}, motivo: ${d.reason}. Responde en Stripe antes de la fecha límite.` });
       const fallidas = ((facturas?.data ?? []) as Obj[]).filter((f) => f.attempt_count > 0);
       if (fallidas.length) alertas.push({ nivel: "media", tipo: "Cobros de suscripción fallidos", detalle: `${fallidas.length} facturas abiertas con cobro rechazado en los últimos 30 días.` });
       if (!stripeKey) alertas.push({ nivel: "baja", tipo: "Sin conexión a Stripe", detalle: "No se pudo leer Stripe desde el panel." });
 
-      return json({ ok: true, dias, onboarding, respuestas, personas: personas.length, margen, tiempos, suscripciones, alertas });
+      return json({ ok: true, dias, onboarding, onboarding_desde: desdeOnb.toISOString(), respuestas, personas: personas.length, margen, tiempos, suscripciones, alertas });
     }
 
     if (accion === "usuarios") {
       const [usuarios, ord, subs, leads] = await Promise.all([
         todosLosUsuarios(),
-        admin.from("orders").select("id,user_id,status,tier,amount_mxn,paid_at,created_at,answers->>nombre,answers->>pais,answers->>edad,answers->>sexo,med:medidas->medidas").then((r) => r.data ?? []),
-        admin.from("suscripciones").select("user_id,estado,periodo_fin,cancela").then((r) => r.data ?? []),
-        admin.from("leads").select("email,nombre,score,created_at,metrics->>foto,metrics->>escala").then((r) => r.data ?? []),
+        filasDe("orders", "id,user_id,status,tier,amount_mxn,paid_at,created_at,nombre:answers->>nombre,pais:answers->>pais,edad:answers->>edad,sexo:answers->>sexo", "id"),
+        filasDe("suscripciones", "user_id,estado,periodo_fin,cancela", "user_id"),
+        filasDe("leads", "email,nombre,score,created_at,foto:metrics->>foto,escala:metrics->>escala", "id"),
       ]);
-      const ias = await calsIA(ord.map((o: Obj) => o.id));
+      const cals = await calificacionesDe(ord.map((o: Obj) => o.id));
+      // indexed once: looking through every order for every user took most of the time
+      const porU = new Map<string, Obj[]>(); for (const o of ord) { const x = porU.get(o.user_id); if (x) x.push(o); else porU.set(o.user_id, [o]); }
+      for (const x of porU.values()) x.sort((a, b2) => (a.created_at < b2.created_at ? 1 : -1));
+      const porEm = new Map<string, Obj>(); for (const l of leads) { const em = String(l.email ?? "").toLowerCase(), x = porEm.get(em); if (!x || x.created_at < l.created_at) porEm.set(em, l); }
       const filas = usuarios.map((u) => {
-        const os = ord.filter((o: Obj) => o.user_id === u.id), pag = os.filter((o: Obj) => o.status === "pagado" || o.status === "listo");
+        const os = porU.get(u.id) ?? [], pag = os.filter(esPagada);
         const s = subs.find((x: Obj) => x.user_id === u.id), em = (u.email ?? "").toLowerCase();
-        const l = leads.filter((x: Obj) => x.email === em).sort((a: Obj, b2: Obj) => a.created_at < b2.created_at ? 1 : -1)[0];
+        const l = em ? porEm.get(em) : undefined;
         const o0 = os[0] ?? {};
-        const conIA = os.filter((o: Obj) => ias.has(o.id)).sort((a: Obj, b2: Obj) => (a.created_at < b2.created_at ? 1 : -1))[0];
-        const conMed = os.filter((o: Obj) => Array.isArray(o.med) && o.med.length).sort((a: Obj, b2: Obj) => (a.created_at < b2.created_at ? 1 : -1))[0];
-        const cal = conIA ? ias.get(conIA.id) : conMed ? califOnboarding(conMed.med) : null;
-        return { ...resumenUsuario(u), calif_onboarding: cal?.total ?? null, pedidos: os.length, pagados: pag.length, plan: pag.some((o: Obj) => o.tier === "hard") ? "Completo" : pag.length ? "Esencial" : null,
+        const conCal = os.find((o: Obj) => cals.has(o.id));
+        return { ...resumenUsuario(u), calif_onboarding: conCal ? cals.get(conCal.id) : null, pedidos: os.length, pagados: pag.length, plan: pag.some((o: Obj) => o.tier === "hard") ? "Completo" : pag.length ? "Esencial" : null,
           pagado_mxn: pag.reduce((t: number, o: Obj) => t + (o.amount_mxn ?? 0), 0), suscripcion: s?.estado ?? null,
           puntaje_gratis: gratisTxt(l), pais: o0.pais ?? null, edad: o0.edad ?? null, sexo: o0.sexo ?? null, nombre_form: o0.nombre ?? null };
       });
@@ -741,7 +809,7 @@ Deno.serve(async (req) => {
           longevidad: d.longevidad ?? null, potencial: d.potencial ?? null, motivo: d.motivo ?? null, segundos: d.segundos ?? null, modelo: d.modelo ?? null };
       });
       const ias = await calsIA(ord.map((o: Obj) => o.id));
-      const pedidos = ord.map((o: Obj) => ({ ...o, calificacion: ias.get(o.id) ?? califOnboarding(o.medidas?.medidas, o.medidas?.resumen?.zonas), medidas: o.medidas ? { n: (o.medidas.medidas?.length ?? 0) + (o.medidas.perfil?.medidas?.length ?? 0), resumen: o.medidas.resumen ?? null, avisos: o.medidas.avisos ?? null, ajustado: o.medidas.ajustado ?? null } : null }));
+      const pedidos = ord.map((o: Obj) => ({ ...o, calificacion: ias.get(o.id) ?? (o.medidas?.beta2?.resumen?.frente != null ? { total: Number(o.medidas.beta2.resumen.frente), zonas: [], razon: "Armonía de frente que vio en su vista previa (sistema de Matías, Beta 2)" } : califOnboarding(o.medidas?.medidas, o.medidas?.resumen?.zonas)), medidas: o.medidas ? { n: (o.medidas.medidas?.length ?? 0) + (o.medidas.perfil?.medidas?.length ?? 0), resumen: o.medidas.resumen ?? null, avisos: o.medidas.avisos ?? null, ajustado: o.medidas.ajustado ?? null } : null }));
       return json({ ok: true, usuario: { ...resumenUsuario(u), confirmado: u.email_confirmed_at, telefono: u.phone || null, metadata: u.user_metadata },
         pedidos, reportes, suscripcion: sub, fisico: fis, chat, leads, eventos: [...ev, ...antes].sort((a: Obj, b2: Obj) => (a.ts < b2.ts ? 1 : -1)), afiliado: afi, fotos, correos });
     }
@@ -766,29 +834,46 @@ Deno.serve(async (req) => {
 
     if (accion === "correos") {
       const desde = new Date(Date.now() - 180 * DIA).toISOString();
-      const [{ data: correos }, usuarios] = await Promise.all([
-        admin.from("correos_log").select("*").gt("enviado_at", desde).order("enviado_at", { ascending: false }).limit(10000),
+      const em = String(b.email ?? "").trim().toLowerCase().slice(0, 200);
+      const [todos, usuarios] = await Promise.all([
+        filasDe("correos_log", "id,email,tipo,secuencia,paso,asunto,ok,enviado_at,abierto_at,aperturas,clic_at,clics", "id", (q) => em ? q.eq("email", em) : q.gt("enviado_at", desde)),
         todosLosUsuarios(),
       ]);
+      const correos = todos.sort((x, y) => (x.enviado_at < y.enviado_at ? 1 : -1));
       const cuentas: Record<string, string> = {};
       for (const u of usuarios) if (u.email) cuentas[String(u.email).toLowerCase()] = u.id;
-      return json({ ok: true, correos: correos ?? [], cuentas });
+      // totals over every email; the list itself only carries the latest 1,000
+      const grupos: Record<string, Obj> = {}, T: Obj = { enviados: 0, abiertos: 0, clics: 0, fallidos: 0 };
+      const personas: Record<string, Record<string, Set<string>>> = {};
+      for (const c of correos) {
+        const k = c.tipo === "secuencia" ? `${c.secuencia}|${String(c.paso).padStart(2, "0")}` : `~${c.tipo}`;
+        const g = (grupos[k] ??= { k, ej: { tipo: c.tipo, secuencia: c.secuencia, paso: c.paso, asunto: c.asunto }, fall: 0, envios: 0 });
+        const p = (personas[k] ??= { env: new Set(), ab: new Set(), cl: new Set() });
+        if (c.ok === false) { g.fall++; T.fallidos++; continue; }
+        g.envios++; T.enviados++; p.env.add(c.email);
+        if (c.abierto_at) { T.abiertos++; p.ab.add(c.email); }
+        if (c.clic_at) { T.clics++; p.cl.add(c.email); }
+      }
+      for (const k in grupos) Object.assign(grupos[k], { env: personas[k].env.size, ab: personas[k].ab.size, cl: personas[k].cl.size });
+      T.personas = new Set(correos.map((c) => c.email)).size;
+      return json({ ok: true, correos: correos.slice(0, 1000), total: correos.length, totales: T, grupos: Object.values(grupos), cuentas });
     }
 
     if (accion === "leads") {
-      const { data } = await admin.from("leads").select("*").order("created_at", { ascending: false }).limit(2000);
-      return json({ ok: true, leads: data ?? [] });
+      const data = await filasDe("leads", "*", "-id", undefined, 2000);
+      return json({ ok: true, leads: data });
     }
 
     if (accion === "pedidos") {
-      const [{ data: ord }, usuarios] = await Promise.all([
-        admin.from("orders").select("id,user_id,status,tier,amount_mxn,paid_at,delivered_at,created_at,origen,afiliado_id,stripe_session_id,nivel_precio,answers,med:medidas->medidas").order("created_at", { ascending: false }).limit(2000),
-        todosLosUsuarios(),
+      const [ord, usuarios, prueba] = await Promise.all([
+        filasDe("orders", "id,user_id,status,tier,amount_mxn,paid_at,delivered_at,created_at,origen,afiliado_id,stripe_session_id,nivel_precio,answers", "id"),
+        todosLosUsuarios(), idsDePrueba(),
       ]);
+      ord.sort((x, y) => (x.created_at < y.created_at ? 1 : -1));
       const correo = new Map(usuarios.map((u) => [u.id, u.email]));
-      const ias = await calsIA((ord ?? []).map((o: Obj) => o.id));
-      return json({ ok: true, pedidos: (ord ?? []).map(({ med, answers, ...o }: Obj) => ({ ...o, nombre: answers?.nombre ?? null, edad: answers?.edad ?? null,
-        nivel: o.nivel_precio || (answers ? nivelPrecio(answers) : null), calificacion: ias.get(o.id)?.total ?? califOnboarding(med)?.total ?? null, email: correo.get(o.user_id) ?? null })) });
+      const cals = await calificacionesDe(ord.map((o: Obj) => o.id));
+      return json({ ok: true, pedidos: ord.map(({ answers, ...o }: Obj) => ({ ...o, nombre: answers?.nombre ?? null, edad: answers?.edad ?? null,
+        prueba: prueba.has(o.user_id), nivel: answers ? nivelDe({ ...o, answers }) : o.nivel_precio, calificacion: cals.get(o.id) ?? null, email: correo.get(o.user_id) ?? null })) });
     }
 
     if (accion === "afiliados") {

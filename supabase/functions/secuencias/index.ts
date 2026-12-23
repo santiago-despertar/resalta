@@ -11,12 +11,30 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 const SITE = Deno.env.get("SITE_URL") ?? "https://resalta.co";
 const GRUPO_LEADS = Deno.env.get("SENDER_GROUP_ID") ?? "aM2mX5";
 const ESPERA_MIN = 60;          // minutes after the onboarding before the first email
-const MAX_POR_CORRIDA = 150;    // emails per run, well under Sender's limits
+const MAX_POR_CORRIDA = 150;    // emails per run
+// Sender's plan accepts about 100 emails in any 24 hours, shared by every flow. The sequences only use a part, so
+// results and "your analysis is ready" emails always have room. Change them with secrets if the plan changes.
+const LIMITE_DIA = Number(Deno.env.get("SENDER_LIMITE_DIA") ?? "100");
+const RESERVA_AVISOS = Number(Deno.env.get("SENDER_RESERVA_AVISOS") ?? "40");
 type Obj = Record<string, any>; // deno-lint-ignore no-explicit-any
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const html = (b: string, s = 200) => new Response(b, { status: s, headers: { "Content-Type": "text/html; charset=utf-8" } });
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
+
+// PostgREST returns at most 1000 rows per request, so every list that decides who gets an email is read in pages.
+// A read error stops the whole run: with a partial list, people would get the same email again.
+async function filas(tabla: string, cols: string, orden: string, mod?: (q: any) => any): Promise<Obj[]> {
+  const out: Obj[] = [];
+  for (let a = 0; ; a += 1000) {
+    let q: any = admin.from(tabla).select(cols).order(orden);
+    if (mod) q = mod(q);
+    const { data, error } = await q.range(a, a + 999);
+    if (error) throw new Error(`${tabla}: ${error.message}`);
+    out.push(...(data ?? []));
+    if ((data ?? []).length < 1000) return out;
+  }
+}
 
 async function firma(email: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email.toLowerCase() + "|" + Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")));
@@ -163,7 +181,8 @@ async function cerrarCorreo(db: any, id: string | undefined, ok: boolean) {
   if (id) { try { await db.from("correos_log").update({ ok }).eq("id", id); } catch { /* ignore */ } }
 }
 
-async function enviar(key: string, email: string, asunto: string, cuerpo: string, nombre: string) {
+// "limite": Sender will not take more emails for now, so the run stops. false: only this address failed.
+async function enviar(key: string, email: string, asunto: string, cuerpo: string, nombre: string): Promise<true | false | "limite"> {
   const r = await fetch("https://api.sender.net/v2/message/send", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
@@ -173,12 +192,17 @@ async function enviar(key: string, email: string, asunto: string, cuerpo: string
   if (!r.ok || !/"success"\s*:\s*true/.test(t)) { console.error("sender", r.status, t.slice(0, 200));
     // a bounced or unsubscribed address never gets another try: it goes to bajas, which every flow skips
     if (/subscriber_status|bounced|unsubscribed/i.test(t)) await admin.from("bajas").upsert({ email: email.toLowerCase() }).then(() => {}, () => {});
-    return false;
+    return r.status === 429 ? "limite" : false;
   }
   return true;
 }
 
 Deno.serve(async (req) => {
+  try { return await atender(req); }
+  catch (e) { console.error("secuencias", e); return json({ ok: false, error: "No se pudo leer la base; no se envió nada más" }, 500); }
+});
+
+const atender = (async (req: Request): Promise<Response> => {
   const url = new URL(req.url);
   // unsubscribe link from the email footer
   if (req.method === "GET" && url.searchParams.get("baja")) {
@@ -197,18 +221,23 @@ Deno.serve(async (req) => {
   const ahora = Date.now();
   const resumen = { inscritos: 0, enviados: 0, fallidos: 0, salieron: 0 };
 
-  const [{ data: correos }, { data: pagos }, { data: bajasL }] = await Promise.all([
-    admin.from("secuencia_correos").select("*").eq("activo", true).order("paso"),
-    admin.from("orders").select("user_id").in("status", ["pagado", "listo"]),
-    admin.from("bajas").select("email"),
+  const [correos, pagos, bajasL] = await Promise.all([
+    filas("secuencia_correos", "*", "id", (q) => q.eq("activo", true)),
+    filas("orders", "id,user_id", "id", (q) => q.in("status", ["pagado", "listo"])),
+    filas("bajas", "email", "email"),
   ]);
-  const compro = new Set((pagos ?? []).map((o: Obj) => o.user_id));
+  correos.sort((a, b) => a.paso - b.paso);
+  const compro = new Set(pagos.map((o: Obj) => o.user_id));
   // Across every sequence, an address gets at most one sales email every 20 hours. The free-rating result,
   // the "analysis ready" email and account emails are not counted: the person asked for those.
-  const { data: recientes } = await admin.from("correos_log").select("email").eq("tipo", "secuencia").not("ok", "is", false)
-    .gt("enviado_at", new Date(ahora - 20 * 3600e3).toISOString());
-  const hoy = new Set((recientes ?? []).map((x: Obj) => String(x.email).toLowerCase()));
-  const bajas = new Set((bajasL ?? []).map((b: Obj) => b.email));
+  const ultimas24 = await filas("correos_log", "id,email,tipo,enviado_at", "id", (q) => q.not("ok", "is", false).gt("enviado_at", new Date(ahora - 24 * 3600e3).toISOString()));
+  const hoy = new Set(ultimas24.filter((x) => x.tipo === "secuencia" && ahora - new Date(x.enviado_at).getTime() < 20 * 3600e3).map((x) => String(x.email).toLowerCase()));
+  const bajas = new Set(bajasL.map((b: Obj) => String(b.email).toLowerCase()));
+  // What the sequences may still send now: their own share of the day, never the part kept for results and notices.
+  const deSecuencia = ultimas24.filter((x) => x.tipo === "secuencia").length;
+  const cupo = Math.max(0, Math.min(MAX_POR_CORRIDA, LIMITE_DIA - RESERVA_AVISOS - deSecuencia, LIMITE_DIA - ultimas24.length));
+  (resumen as Obj).cupo = cupo;
+  let lleno = cupo <= 0; // no room left in Sender
 
   // Engagement: no point sending sales emails nobody opens. The first email of a sequence always goes. Someone
   // who has never opened or clicked anything from us gets one more chance (many land in Promotions) and then
@@ -216,11 +245,14 @@ Deno.serve(async (req) => {
   // People who reached the payment page get more room: three more chances if they never opened, and they
   // leave only after skipping four in a row. Opens and clicks come from the tracking pixel and links in
   // correos_log; the free-rating result email counts.
-  const { data: logs } = await admin.from("correos_log").select("email,tipo,enviado_at,abierto_at,clic_at").not("ok", "is", false)
-    .gt("enviado_at", new Date(ahora - 60 * 864e5).toISOString()).order("enviado_at");
+  const logs = await filas("correos_log", "id,email,tipo,secuencia,paso,enviado_at,abierto_at,aperturas,clic_at", "id", (q) => q.not("ok", "is", false).gt("enviado_at", new Date(ahora - 60 * 864e5).toISOString()));
+  logs.sort((a, b) => (a.enviado_at < b.enviado_at ? -1 : 1));
   const historial: Record<string, Obj[]> = {};
-  for (const l of logs ?? []) (historial[String(l.email).toLowerCase()] ??= []).push(l);
-  const visto = (x: Obj) => !!(x.abierto_at || x.clic_at);
+  // every sequence email that already went out, by address: the last check before sending
+  const mandados = new Set(logs.filter((l) => l.tipo === "secuencia").map((l) => `${String(l.email).toLowerCase()}|${l.secuencia}|${l.paso}`));
+  for (const l of logs) (historial[String(l.email).toLowerCase()] ??= []).push(l);
+  // An open in the first seconds is the mail provider loading the images, not the person. It counts if it was opened again.
+  const visto = (x: Obj) => !!x.clic_at || (!!x.abierto_at && ((x.aperturas ?? 0) > 1 || new Date(x.abierto_at).getTime() - new Date(x.enviado_at).getTime() > 15e3));
   const sinInteres = (email: string, pago = false) => {
     const h = historial[email.toLowerCase()] ?? [], seq = h.filter((x) => x.tipo === "secuencia");
     if (!seq.length) return false;
@@ -229,7 +261,7 @@ Deno.serve(async (req) => {
     return ult.length === n && !ult.some(visto);
   };
   const porSec: Record<string, Obj[]> = {};
-  for (const c of correos ?? []) (porSec[c.secuencia] ??= []).push(c);
+  for (const c of correos) (porSec[c.secuencia] ??= []).push(c);
 
   // 0) Beta 2: someone who started without an account and never created one. After 24 hours their draft,
   // photos and temporary user are deleted, as the onboarding promises. Up to 50 per run.
@@ -256,9 +288,9 @@ Deno.serve(async (req) => {
   const limite = new Date(ahora - ESPERA_MIN * 60e3).toISOString(), mes = new Date(ahora - 30 * 864e5).toISOString();
   const { data: borradores } = await admin.from("orders").select("id,user_id,answers,created_at").eq("status", "borrador")
     .not("answers", "is", null).lt("created_at", limite).gt("created_at", mes).order("created_at", { ascending: false }).limit(500);
-  const { data: ya } = await admin.from("secuencia_inscritos").select("user_id,email");
-  const inscritos = new Set((ya ?? []).map((x: Obj) => x.user_id));
-  const inscritosEmail = new Set((ya ?? []).map((x: Obj) => String(x.email ?? "").toLowerCase()));
+  const ya = await filas("secuencia_inscritos", "user_id,email", "user_id");
+  const inscritos = new Set(ya.map((x: Obj) => x.user_id));
+  const inscritosEmail = new Set(ya.map((x: Obj) => String(x.email ?? "").toLowerCase()));
   for (const o of borradores ?? []) {
     if (inscritos.has(o.user_id) || compro.has(o.user_id) || !o.answers?.objetivo) continue;
     const { data: ud } = await admin.auth.admin.getUserById(o.user_id);
@@ -276,12 +308,17 @@ Deno.serve(async (req) => {
   }
 
   // 2) send whatever is due
-  const { data: activos } = await admin.from("secuencia_inscritos").select("*").is("salio_at", null).limit(2000);
-  const { data: hechos } = await admin.from("secuencia_envios").select("user_id,secuencia,paso").eq("ok", true);
-  const enviados = new Set((hechos ?? []).map((e: Obj) => `${e.user_id}|${e.secuencia}|${e.paso}`));
+  const activos = await filas("secuencia_inscritos", "*", "user_id", (q) => q.is("salio_at", null));
+  const hechos = await filas("secuencia_envios", "id,user_id,secuencia,paso", "id", (q) => q.eq("ok", true));
+  const enviados = new Set(hechos.map((e: Obj) => `${e.user_id}|${e.secuencia}|${e.paso}`));
+  // People who have not received anything go first, and among them the ones who left most recently.
+  const conAlgo = new Set(hechos.map((e: Obj) => e.user_id));
+  activos.sort((a, b) => Number(conAlgo.has(a.user_id)) - Number(conAlgo.has(b.user_id)) || (a.desde < b.desde ? 1 : -1));
+  // a third of the room is kept for the free-rating sequence, so one sequence never leaves the other without sending
+  const cupoGeneral = Math.ceil(cupo * 2 / 3);
   let cuenta = 0;
-  for (const ins of activos ?? []) {
-    if (cuenta >= MAX_POR_CORRIDA) break;
+  for (const ins of activos) {
+    if (lleno || cuenta >= cupoGeneral) break;
     if (compro.has(ins.user_id)) { await admin.from("secuencia_inscritos").update({ salio_at: new Date().toISOString(), motivo: "compra" }).eq("user_id", ins.user_id); resumen.salieron++; continue; }
     if (bajas.has(ins.email)) { await admin.from("secuencia_inscritos").update({ salio_at: new Date().toISOString(), motivo: "baja" }).eq("user_id", ins.user_id); continue; }
     const pasos = porSec[ins.secuencia] ?? [];
@@ -290,18 +327,21 @@ Deno.serve(async (req) => {
     if (ahora + 120000 < new Date(ins.desde).getTime() + Number(sig.dias) * 864e5) continue;
     // never two emails on the same day
     if (hoy.has(String(ins.email).toLowerCase())) continue;
+    // already sent according to the email log: note it and go on to the next step in the next run, never send it twice
+    if (mandados.has(`${String(ins.email).toLowerCase()}|${ins.secuencia}|${sig.paso}`)) {
+      await admin.from("secuencia_envios").upsert({ user_id: ins.user_id, email: ins.email, secuencia: ins.secuencia, paso: sig.paso, ok: true }, { onConflict: "user_id,secuencia,paso" });
+      continue;
+    }
 
     // if they filled the form more than once, the emails use their newest answers
     const { data: os } = await admin.from("orders").select("id,answers,foto_correo,nivel_precio,medidas->beta2->resumen").eq("user_id", ins.user_id).not("answers", "is", null).order("created_at", { ascending: false }).limit(1);
     const o = os?.[0] ?? (await admin.from("orders").select("id,answers,foto_correo,nivel_precio,medidas->beta2->resumen").eq("id", ins.order_id).maybeSingle()).data;
     // Beta 2 onboarding: no AI rating; the number they saw is their front harmony (assets/js/armonia.js)
     const arm = Number((o as Obj)?.resumen?.frente) || null;
-    // People who got as far as the payment page (create-checkout saves their price level) get the whole sequence,
-    // opens or not: they were one step from buying. Everyone else follows the engagement rule.
-    // Orders from before 26-nov have no level saved, so the site's begin_checkout event counts too.
-    const { count: alPago } = await admin.from("orders").select("id", { count: "exact", head: true }).eq("user_id", ins.user_id).not("nivel_precio", "is", null);
-    const { count: abrioPago } = alPago ? { count: 0 } : await admin.from("eventos").select("id", { count: "exact", head: true }).eq("user_id", ins.user_id).eq("nombre", "begin_checkout");
-    if (sinInteres(ins.email, !!(alPago ?? 0) || !!(abrioPago ?? 0))) { await admin.from("secuencia_inscritos").update({ salio_at: new Date().toISOString(), motivo: "no_abre" }).eq("user_id", ins.user_id); resumen.salieron++; continue; }
+    // People who got as far as the payment page get more room: they were one step from buying. Only the site's
+    // begin_checkout event says so (until 16-dec the price level was saved just for seeing the price).
+    const { count: abrioPago } = await admin.from("eventos").select("id", { count: "exact", head: true }).eq("user_id", ins.user_id).eq("nombre", "begin_checkout");
+    if (sinInteres(ins.email, !!(abrioPago ?? 0))) { await admin.from("secuencia_inscritos").update({ salio_at: new Date().toISOString(), motivo: "no_abre" }).eq("user_id", ins.user_id); resumen.salieron++; continue; }
     const { data: ud } = await admin.auth.admin.getUserById(ins.user_id);
     if (!ud?.user) { await admin.from("secuencia_inscritos").update({ salio_at: new Date().toISOString(), motivo: "sin_cuenta" }).eq("user_id", ins.user_id); continue; }
     const a = o?.answers ?? {}, nombre = nombreDe(a, ud.user);
@@ -319,35 +359,35 @@ Deno.serve(async (req) => {
     const baja = `${Deno.env.get("SUPABASE_URL")}/functions/v1/secuencias?baja=${encodeURIComponent(ins.email)}&t=${await firma(ins.email)}`;
     const asunto = String(sig.asunto).replace(/\{(nombre|objetivo)\}/g, (_: string, k: string) => String((vars as Obj)[k] ?? ""));
     const idc = await registrarCorreo(admin, { email: ins.email, tipo: "secuencia", secuencia: ins.secuencia, paso: sig.paso, asunto });
-    const ok = await enviar(key, ins.email, asunto, rastrear(plantilla(resultado + render(sig.cuerpo, vars, banderas(a), enlace), baja), idc), nombre);
+    const envio = await enviar(key, ins.email, asunto, rastrear(plantilla(resultado + render(sig.cuerpo, vars, banderas(a), enlace), baja), idc), nombre), ok = envio === true;
     await cerrarCorreo(admin, idc, ok);
     await admin.from("secuencia_envios").upsert({ user_id: ins.user_id, email: ins.email, secuencia: ins.secuencia, paso: sig.paso, ok, enviado_at: new Date().toISOString() }, { onConflict: "user_id,secuencia,paso" });
     if (ok) hoy.add(String(ins.email).toLowerCase());
     cuenta++; ok ? resumen.enviados++ : resumen.fallidos++;
-    if (!ok) break; // Sender is refusing (limit or account issue): try again next hour
+    if (envio === "limite" || resumen.fallidos >= 5) { lleno = true; break; } // no room, or Sender is refusing: next hour
   }
   // 3) free-rating sequence: people who only did the free rating get one email per step after their result.
   // They leave it as soon as they create an account and start the plan form (then the general sequence takes
   // over), buy, or unsubscribe. One run per email address, however many times they repeat the rating.
   const gratis = porSec["gratis"] ?? [];
-  if (gratis.length && cuenta < MAX_POR_CORRIDA && resumen.fallidos === 0) {
-    const { data: nuevos } = await admin.from("leads").select("id,email,created_at").eq("source", "calificacion")
-      .not("enviado_at", "is", null).gt("created_at", LANZAMIENTO_GRATIS).gt("created_at", mes).order("created_at", { ascending: true }).limit(1000);
-    const { data: yaL } = await admin.from("lead_secuencia").select("email");
-    const enLeads = new Set((yaL ?? []).map((x: Obj) => x.email));
-    for (const l of nuevos ?? []) {
+  if (gratis.length && !lleno && cuenta < cupo) {
+    const nuevos = await filas("leads", "id,email,created_at", "id", (q) => q.eq("source", "calificacion").not("enviado_at", "is", null).gt("created_at", LANZAMIENTO_GRATIS).gt("created_at", mes));
+    const yaL = await filas("lead_secuencia", "email", "email");
+    const enLeads = new Set(yaL.map((x: Obj) => x.email));
+    for (const l of nuevos) {
       const email = String(l.email).toLowerCase();
       if (enLeads.has(email) || bajas.has(email)) continue;
       const { error } = await admin.from("lead_secuencia").insert({ email, lead_id: l.id, desde: l.created_at });
       if (!error) { enLeads.add(email); resumen.inscritos++; }
     }
-    const { data: activosL } = await admin.from("lead_secuencia").select("*").is("salio_at", null).limit(2000);
-    const { data: hechosL } = await admin.from("lead_envios").select("email,paso,enviado_at").eq("ok", true);
-    const hechoL = new Set((hechosL ?? []).map((e: Obj) => `${e.email}|${e.paso}`));
+    const activosL = await filas("lead_secuencia", "*", "email", (q) => q.is("salio_at", null));
+    activosL.sort((a, b) => (a.desde < b.desde ? 1 : -1));
+    const hechosL = await filas("lead_envios", "id,email,paso,enviado_at", "id", (q) => q.eq("ok", true));
+    const hechoL = new Set(hechosL.map((e: Obj) => `${e.email}|${e.paso}`));
     const ultimoL: Record<string, number> = {};
-    for (const e of hechosL ?? []) ultimoL[e.email] = Math.max(ultimoL[e.email] ?? 0, new Date(e.enviado_at).getTime());
-    for (const ins of activosL ?? []) {
-      if (cuenta >= MAX_POR_CORRIDA) break;
+    for (const e of hechosL) ultimoL[e.email] = Math.max(ultimoL[e.email] ?? 0, new Date(e.enviado_at).getTime());
+    for (const ins of activosL) {
+      if (lleno || cuenta >= cupo) break;
       const sale = (motivo: string) => admin.from("lead_secuencia").update({ salio_at: new Date().toISOString(), motivo }).eq("email", ins.email);
       if (bajas.has(ins.email)) { await sale("baja"); continue; }
       if (sinInteres(ins.email)) { await sale("no_abre"); resumen.salieron++; continue; }
@@ -357,6 +397,7 @@ Deno.serve(async (req) => {
       if (!sig) { await sale("terminó"); continue; }
       if (ahora + 120000 < new Date(ins.desde).getTime() + Number(sig.dias) * 864e5) continue;
       if (ahora - (ultimoL[ins.email] ?? 0) < 20 * 3600e3 || hoy.has(String(ins.email).toLowerCase())) continue;
+      if (mandados.has(`${String(ins.email).toLowerCase()}|gratis|${sig.paso}`)) { await admin.from("lead_envios").upsert({ email: ins.email, paso: sig.paso, ok: true }, { onConflict: "email,paso" }); continue; }
       // their most recent rating: if they repeated it, the emails talk about the newest number
       const { data: ls } = await admin.from("leads").select("nombre,score,metrics").eq("email", ins.email).eq("source", "calificacion").order("created_at", { ascending: false }).limit(1);
       const l = ls?.[0] ?? {};
@@ -371,12 +412,12 @@ Deno.serve(async (req) => {
       const baja = `${Deno.env.get("SUPABASE_URL")}/functions/v1/secuencias?baja=${encodeURIComponent(ins.email)}&t=${await firma(ins.email)}`;
       const asunto = String(sig.asunto).replace(/\{(nombre|puntaje)\}/g, (_: string, k: string) => String((vars as Obj)[k] ?? ""));
       const idc = await registrarCorreo(admin, { email: ins.email, tipo: "secuencia", secuencia: "gratis", paso: sig.paso, asunto });
-      const ok = await enviar(key, ins.email, asunto, rastrear(plantilla(render(sig.cuerpo, vars, flags, enlace), baja, "hiciste tu calificación gratis"), idc), nombre);
+      const envio = await enviar(key, ins.email, asunto, rastrear(plantilla(render(sig.cuerpo, vars, flags, enlace), baja, "hiciste tu calificación gratis"), idc), nombre), ok = envio === true;
       await cerrarCorreo(admin, idc, ok);
       await admin.from("lead_envios").upsert({ email: ins.email, paso: sig.paso, ok, enviado_at: new Date().toISOString() }, { onConflict: "email,paso" });
       if (ok) hoy.add(String(ins.email).toLowerCase());
       cuenta++; ok ? resumen.enviados++ : resumen.fallidos++;
-      if (!ok) break;
+      if (envio === "limite" || resumen.fallidos >= 5) { lleno = true; break; }
     }
   }
   // 3) (off) the free month of the follow-up ends in 3 days
@@ -413,13 +454,13 @@ Deno.serve(async (req) => {
           + emBoton("Ir a mi cuenta", `${SITE}/panel?utm_source=email&utm_medium=aviso&utm_campaign=fin-prueba`),
         pie: "Resalta · resalta.co<br>Te escribimos porque activaste el seguimiento mensual. Si tienes dudas, responde a este correo." });
       const idc = await registrarCorreo(admin, { email, tipo: "aviso", secuencia: "aviso_prueba", paso: 1, asunto });
-      const ok = await enviar(key, email, asunto, rastrear(cuerpo, idc), nombre);
+      const ok = (await enviar(key, email, asunto, rastrear(cuerpo, idc), nombre)) === true;
       await cerrarCorreo(admin, idc, ok); cuenta++; ok ? resumen.enviados++ : resumen.fallidos++;
     }
   }
 
   // 4) about five weeks after their analysis, people without the follow-up get one note: time for a second scan
-  if (cuenta < MAX_POR_CORRIDA) {
+  if (!lleno && cuenta < cupo) {
     const d45 = new Date(ahora - 45 * 864e5).toISOString(), d35 = new Date(ahora - 35 * 864e5).toISOString();
     const { data: viejos } = await admin.from("orders").select("user_id,tier,origen,paid_at").eq("status", "listo")
       .gt("paid_at", d45).lt("paid_at", d35).order("paid_at", { ascending: false }).limit(300);
@@ -427,7 +468,7 @@ Deno.serve(async (req) => {
     const conSub = new Map((subs ?? []).map((x: Obj) => [x.user_id, x]));
     const vistos = new Set<string>();
     for (const o of viejos ?? []) {
-      if (cuenta >= MAX_POR_CORRIDA) break;
+      if (cuenta >= cupo) break;
       if (o.origen === "suscripcion" || vistos.has(o.user_id)) continue; vistos.add(o.user_id);
       const sx = conSub.get(o.user_id) as Obj | undefined;
       if (sx && ["active", "trialing", "past_due"].includes(sx.estado)) continue;
@@ -446,7 +487,7 @@ Deno.serve(async (req) => {
         + emBoton(gratis ? "Activar mi mes gratis" : "Activar mi seguimiento", `${SITE}/panel?utm_source=email&utm_medium=seguimiento&utm_campaign=segundo-escaneo`),
         baja, "hiciste tu análisis");
       const idc = await registrarCorreo(admin, { email, tipo: "secuencia", secuencia: "segundo_escaneo", paso: 1, asunto });
-      const ok = await enviar(key, email, asunto, rastrear(cuerpo, idc), nombre);
+      const ok = (await enviar(key, email, asunto, rastrear(cuerpo, idc), nombre)) === true;
       await cerrarCorreo(admin, idc, ok); cuenta++; ok ? resumen.enviados++ : resumen.fallidos++;
       if (!ok) break;
     }

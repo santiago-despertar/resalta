@@ -23,6 +23,21 @@ const ZONAS = [
   ["frente", "Frente y cejas"], ["ojos", "Ojos"], ["nariz", "Nariz"], ["mejillas", "Pómulos y mejillas"], ["maxilar", "Maxilar superior"],
   ["mandibula", "Mandíbula"], ["menton", "Mentón"], ["labios", "Labios y boca"], ["cuello", "Cuello"], ["orejas", "Orejas"],
 ];
+// one line icon per zone, all on the same 24px grid and stroke (.sm-ic in site.css)
+const IC = {
+  frente: '<path d="M3.500 9.500c1.900-2.300 4.300-2.900 6.700-1.500M20.500 9.500c-1.900-2.300-4.300-2.900-6.700-1.500"/><path d="M5 15.500c1.500-1.400 3.500-1.400 5 0M19 15.500c-1.500-1.400-3.500-1.400-5 0"/>',
+  ojos: '<path d="M2.8 12.4C5.2 8.8 8.4 7 12 7s6.8 1.8 9.2 5.4C18.8 15.6 15.6 17.2 12 17.2s-6.800-1.600-9.200-4.800z"/><circle cx="12" cy="12" r="2.7"/>',
+  nariz: '<path d="M13.4 3.800c-.2 4.200-1 6.600-3.200 9.200-1.300 1.500-2.400 2.500-2.400 3.900 0 1.700 1.500 2.500 3 2.200.9.900 2.200 1.100 3.200.4"/><path d="M14 19.500c1.700.2 3-.7 3-2.200 0-.9-.4-1.600-1-2.200"/>',
+  mejillas: '<path d="M4.500 4.500v5.700c0 5.400 3.100 9.600 7.500 9.600s7.500-4.200 7.500-9.600V4.500"/><path d="M4.800 11.600c2 .1 3.500.9 4.500 2.500M19.200 11.600c-2 .1-3.500.9-4.500 2.500"/>',
+  maxilar: '<path d="M4 7.500c2.300-1.700 5-2.500 8-2.500s5.700.8 8 2.500v3.700c-2.400 1.500-5 2.200-8 2.200s-5.600-.7-8-2.200z"/><path d="M12 9.300v4.100M8.200 9v3.800M15.800 9v3.800"/><path d="M12 20v-3.300M10.400 18.200 12 16.700l1.600 1.500"/>',
+  mandibula: '<path d="M4.500 4v6.700l3.300 6.300c.7 1.300 2.300 2.500 4.200 2.500s3.500-1.200 4.200-2.500l3.300-6.300V4"/><path d="M9.300 13.200c1.700.9 3.700.9 5.400 0"/>',
+  menton: '<path d="M5 6.500c.3 6.700 2.600 12.500 7 12.500s6.700-5.800 7-12.500"/><path d="M9.300 9.200c1.700.9 3.700.9 5.400 0"/><path d="M10 15.200c1.200-.8 2.800-.8 4 0"/>',
+  labios: '<path d="M2.800 12c2.700-2.900 5-4.500 6.700-4.500 1 0 1.700.8 2.500.8s1.500-.8 2.500-.8c1.700 0 4 1.600 6.700 4.500-2.500 3.300-5.600 5-9.200 5s-6.700-1.700-9.200-5z"/><path d="M2.800 12c3 .3 6.100.5 9.200.5s6.200-.2 9.200-.5"/>',
+  cuello: '<path d="M7.500 3.500v6.300c0 3.700-1.500 5.400-4.500 6.700M16.500 3.500v6.300c0 3.700 1.500 5.400 4.500 6.700"/><path d="M7.500 8.500c2.700 2.700 6.300 2.700 9 0"/><path d="M8 20.500c1.300-1 2.600-1.500 4-1.500s2.700.5 4 1.500"/>',
+  orejas: '<path d="M7 9.500C7 6 9.300 3.500 12.500 3.500S18 6 18 9.300c0 4.200-3.300 5-3.700 8-.2 1.900-1.300 3.200-3 3.200-1.800 0-3-1.300-3-3"/><path d="M10 10c0-2 1-3.300 2.600-3.300s2.500 1.200 2.500 2.800c0 2-2.200 2.300-2.200 4.200"/>',
+  extras: '<path d="M12 3.500c.6 4.700 2.800 6.900 7.500 7.500-4.700.6-6.900 2.800-7.500 7.500-.6-4.700-2.800-6.900-7.500-7.500 4.700-.6 6.900-2.800 7.500-7.500z"/><path d="M18.800 16.500v4M16.800 18.500h4"/>',
+};
+const icono = (z) => IC[z] ? `<svg class="sm-ic" viewBox="0 0 24 24" aria-hidden="true">${IC[z]}</svg>` : "";
 // id, name, zone, [min, max], [low end, high end], unit, and how much it moves each warp of the front (f) and profile (p)
 const MOV = [
   { id: "cejas_altura", n: "Altura de las cejas", z: "frente", r: [-4, 4], e: ["Más bajas", "Más altas"], f: { cejas_altura: 1 } },
@@ -41,7 +56,7 @@ const MOV = [
   { id: "max_avance", n: "Maxilar adelante o atrás", z: "maxilar", r: [-10, 10], e: ["Atrás (retroceso)", "Adelante (avance)"], p: { maxilar: 1 } },
   { id: "max_vert", n: "Impactación o descenso", z: "maxilar", r: [-4, 4], e: ["Sube, cara más corta", "Baja, cara más larga"], f: { cara_baja: 1 }, p: { cara_baja: 1 } },
   { id: "mand_avance", n: "Mandíbula adelante o atrás", z: "mandibula", r: [-10, 10], e: ["Atrás (retroceso)", "Adelante (avance)"], p: { mand_avance: 1 } },
-  { id: "rotacion", n: "Rotación del plano oclusal", z: "mandibula", r: [-6, 6], u: "°", e: ["Horaria", "Antihoraria"], f: { menton_largo: -0.25 }, p: { mand_avance: 0.55, menton_vert: -0.25 } },
+  { id: "rotacion", n: "Rotación del plano oclusal", z: "mandibula", r: [-6, 6], u: "°", e: ["Horaria (mentón atrás)", "Antihoraria (mentón adelante)"], f: { menton_largo: -0.08 }, p: { giro: 1 } },
   { id: "mandibula", n: "Ancho de la mandíbula", z: "mandibula", r: [-5, 5], e: ["Más angosta", "Más ancha"], f: { mandibula: 1 } },
   { id: "menton_proy", n: "Avance del mentón", z: "menton", r: [-4, 8], e: ["Atrás", "Adelante"], p: { menton_proy: 1 } },
   { id: "menton_vert", n: "Largo del mentón", z: "menton", r: [-5, 5], e: ["Más corto", "Más largo"], f: { menton_largo: 1 }, p: { menton_vert: 1 } },
@@ -62,7 +77,6 @@ const EXTRAS = [
   { id: "orejas", n: "Orejas corregidas", d: "Orejas más pegadas a la cabeza.", f: { orejas: -4 } },
   { id: "piel", n: "Piel más limpia", d: "Menos marcas, poros y rojez, como con una buena rutina." },
   { id: "ojeras", n: "Ojeras corregidas", d: "Menos sombra y color bajo los ojos." },
-  { id: "dientes", n: "Sonrisa más blanca", d: "Dientes más claros, si se ven en la foto." },
   { id: "mewing", n: "Mewing", d: "Lengua en el paladar: la línea bajo el mentón un poco más definida. Efecto modesto.", p: { cuello: 2, menton_proy: 0.5 } },
   { id: "postura", n: "Postura del cuello", d: "La cabeza alineada en vez de hacia adelante: menos papada de lado.", p: { cuello: 2.5, mand_avance: 0.4 } },
   { id: "cejas", n: "Cejas arregladas", d: "La cola un poco más alta, como con un buen diseño de cejas.", f: { cejas_cola: 1.5 } },
@@ -156,7 +170,6 @@ async function frente(url, sexo) {
     piel: (mover) => OVALO.map(i => mover(L[i])),
     huecos: (mover) => [[33, 160, 158, 133, 153, 144], [263, 387, 385, 362, 380, 373], [61, 37, 0, 267, 291, 314, 17, 84], [70, 63, 105, 66, 107], [300, 293, 334, 296, 336]].map(ix => ix.map(i => mover(L[i]))),
     ojeras: (mover) => [[145, 0.08], [374, 0.08]].map(([i, k]) => { const p = mover(L[i]); return { x: p.x + abajo[0] * k * ipd, y: p.y + abajo[1] * k * ipd, rx: 0.2 * ipd, ry: 0.09 * ipd }; }),
-    boca: (mover) => [78, 81, 13, 311, 308, 402, 14, 178].map(i => mover(L[i])),
   };
 }
 
@@ -189,6 +202,8 @@ async function perfil(url, sexo, pp) {
     vista: "perfil", img, ancho: base.ancho, alto: base.alto, caja: base.caja, alto_marco: 1.2, mm, P, d, Hf,
     // frame from the face itself: the nose a fifth in from the front edge, the root of the nose a bit above the middle
     enfoque: (() => { const h = 2.7 * Hf, w = 0.8 * h; return { vx: P.Prn.x - d * 0.3 * w - w / 2, vy: P.N.y - 0.4 * h, vw: w, vh: h }; })(),
+    // the occlusal plane turns around a point just behind the base of the nose
+    giro: { eje: { x: P.Sn.x - d * 0.08 * Hf, y: P.Sn.y }, puntos: [[P.Ls, .07, .9], [P.Sto, .08, 1], [P.Li, .09, 1], [P.B, .11, 1], [P.Pog, .13, 1], [P.Me, .13, 1], [P.C, .09, .4]].filter(q => q[0]).map(([p, r, k]) => ({ p, r: r * Hf, k })) },
     anclas: {
       menton_proy: lista(A(P.Pog, fw, .11), A(P.Me, fw, .08, .8), A(P.B, fw, .07, .35)),
       menton_vert: lista(A(P.Me, dn, .1), A(P.Pog, dn, .08, .6)),
@@ -211,9 +226,12 @@ async function perfil(url, sexo, pp) {
       const atras = -d * 0.4 * Hf, ult = pts[pts.length - 1], pri = pts[0];
       return [...pts, { x: ult.x + atras, y: ult.y }, { x: pri.x + atras, y: pri.y }];
     },
-    huecos: () => [],
+    // the eye, the nostril and the mouth stay sharp (ellipses placed from the silhouette)
+    huecos: (mover) => {
+      const elipse = (p, bx, by, rx, ry) => [...Array(16)].map((_, i) => { const t = i / 16 * 2 * Math.PI; return mover({ x: p.x - d * bx * Hf + Math.cos(t) * rx * Hf, y: p.y + by * Hf + Math.sin(t) * ry * Hf }); });
+      return [elipse(P.N, .2, .02, .16, .1), P.Sn && elipse(P.Sn, .05, -.05, .07, .05), P.Sto && elipse(P.Sto, .1, 0, .13, .07)].filter(Boolean);
+    },
     ojeras: () => [],
-    boca: () => [],
   };
 }
 
@@ -221,8 +239,7 @@ async function perfil(url, sexo, pp) {
 const V = { frente: null, perfil: null };
 const mov = {};          // movement id -> value
 const extras = new Set(); // extra ids switched on
-let antesVista = false;   // the original photos (export)
-let mezcla = 1;           // the before/after slider: 0 the photo as it is, 1 all the changes
+let antesVista = false;   // the original photos, while the person holds a photo down
 const activos = new Set(); // treatment indexes switched on
 
 // the value of each warp anchor of a view, from the movements and the extras
@@ -234,6 +251,16 @@ function valoresDe(S) {
 }
 function campo(S, vals, x, y) {
   let dx = 0, dy = 0;
+  if (vals.giro && S.giro) {
+    // a real turn, in degrees: the lips, the jaw and the chin go around a fixed point by the base of the nose, so what
+    // is further from it moves more. Counterclockwise (seen facing right) takes the chin forward.
+    let sw = 0;
+    for (const an of S.giro.puntos) { const d2 = ((x - an.p.x) ** 2 + (y - an.p.y) ** 2) / (an.r * an.r); if (d2 <= 9) sw += an.k * Math.exp(-d2); }
+    if (sw) {
+      const t = vals.giro * Math.PI / 180, s = Math.sin(t) * S.d, c = Math.cos(t) - 1, qx = x - S.giro.eje.x, qy = y - S.giro.eje.y, w = Math.min(1, sw);
+      dx += w * (qx * c + qy * s); dy += w * (qy * c - qx * s);
+    }
+  }
   for (const k in vals) {
     const a = vals[k]; if (!a || !S.anclas[k]) continue;
     let sx = 0, sy = 0, sw = 0;
@@ -290,8 +317,8 @@ function pintar(S, original = false) {
   const { vx, vy, vw, vh, cw, ch, k, g } = S.v;
   g.setTransform(1, 0, 0, 1, 0, 0); g.filter = "none"; g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
   g.drawImage(S.img, vx, vy, vw, vh, 0, 0, cw, ch);
-  if (original || mezcla <= 0) return;
-  const vals = Object.fromEntries(Object.entries(valoresDe(S)).map(([q, x]) => [q, x * mezcla]));
+  if (original) return;
+  const vals = valoresDe(S);
   if (Object.values(vals).some(Boolean)) {
     const NX = 36, NY = Math.round(NX * vh / vw), gx = vw / NX, gy = vh / NY, Sx = [], D = [];
     for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
@@ -305,9 +332,9 @@ function pintar(S, original = false) {
       tri(g, S.img, S.ancho, S.alto, Sx[a], Sx[b], Sx[c], D[a], D[b], D[c]); tri(g, S.img, S.ancho, S.alto, Sx[b], Sx[d], Sx[c], D[b], D[d], D[c]);
     }
   }
-  if (mezcla >= 0.5) retoques(S, vals);
+  retoques(S, vals);
 }
-// retouching on top of the warped photo: smoother skin, lighter under-eyes, whiter teeth (no pixel reads, so the
+// retouching on top of the warped photo: smoother skin and lighter under-eyes (no pixel reads, so the
 // picture can still be exported)
 function retoques(S, vals) {
   const { vx, vy, k, g, cw, ch } = S.v, mv = mover(S, vals), aV = (p) => [(p.x - vx) * k, (p.y - vy) * k];
@@ -315,8 +342,8 @@ function retoques(S, vals) {
   if (extras.has("piel")) {
     // a soft copy (made smaller and stretched back, which blurs it in every browser) laid over the skin only,
     // through a mask with feathered edges so no outline shows
-    const s = 4, chico = document.createElement("canvas"); chico.width = Math.round(cw / s); chico.height = Math.round(ch / s);
-    const gc = chico.getContext("2d"); gc.imageSmoothingQuality = "high"; gc.drawImage(S.cv, 0, 0, chico.width, chico.height);
+    const copia = (s) => { const c = document.createElement("canvas"); c.width = Math.round(cw / s); c.height = Math.round(ch / s); const q = c.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(S.cv, 0, 0, c.width, c.height); return c; };
+    const chico = copia(6), tono = copia(40);
     const capa = document.createElement("canvas"); capa.width = cw; capa.height = ch; const gk = capa.getContext("2d");
     const borde = Math.max(6, cw / 30), lejos = cw * 3;
     const forma = (pts) => { gk.beginPath(); pts.forEach((p, i) => { const [x, y] = aV(p); i ? gk.lineTo(x - lejos, y) : gk.moveTo(x - lejos, y); }); gk.closePath(); };
@@ -327,7 +354,12 @@ function retoques(S, vals) {
     for (const h of S.huecos(mv)) { forma(h); gk.fill(); }
     gk.shadowColor = "transparent"; gk.globalCompositeOperation = "source-in";
     gk.imageSmoothingQuality = "high"; gk.drawImage(chico, 0, 0, cw, ch);
-    g.save(); g.globalAlpha = 0.55; g.drawImage(capa, 0, 0); g.restore();
+    // marks and pores: most of the soft copy, so some of the skin's own texture stays
+    g.save(); g.globalAlpha = 0.62; g.drawImage(capa, 0, 0); g.restore();
+    // redness: the color of each spot moves towards the skin around it; light and shadow stay as they were
+    gk.drawImage(tono, 0, 0, cw, ch);
+    g.save(); g.globalCompositeOperation = "color"; g.globalAlpha = 0.6; g.drawImage(capa, 0, 0); g.restore();
+    g.save(); g.globalCompositeOperation = "soft-light"; g.globalAlpha = 0.1; gk.fillStyle = "#fff"; gk.fillRect(0, 0, cw, ch); g.drawImage(capa, 0, 0); g.restore();
   }
   if (extras.has("ojeras")) {
     for (const o of S.ojeras(mv)) {
@@ -338,12 +370,6 @@ function retoques(S, vals) {
       g.globalCompositeOperation = "screen"; g.globalAlpha = 0.35; g.fill(); g.restore();
     }
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
-  }
-  if (extras.has("dientes")) {
-    const b = S.boca(mv); if (b.length) {
-      g.save(); poli(b); g.clip(); g.globalCompositeOperation = "screen"; g.fillStyle = "rgba(255,255,250,0.22)"; g.fillRect(0, 0, cw, ch); g.restore();
-      g.globalCompositeOperation = "source-over";
-    }
   }
 }
 
@@ -366,16 +392,10 @@ function numeros() {
   const p0 = typeof b.perfil === "number" ? b.perfil : V.perfil ? V.perfil.r0 : null;
   const cl = (x) => Math.max(0, Math.min(10, x));
   const f1 = r.frente && f0 != null ? cl(f0 + r.frente.d) : null, p1 = r.perfil && p0 != null ? cl(p0 + r.perfil.d) : null;
-  const nF = b.medidas_frente || (V.frente ? conPuntaje(V.frente.antes).length : 0), nP = b.medidas_perfil || (V.perfil ? conPuntaje(V.perfil.antes).length : 0);
-  const dF = r.frente ? f1 - f0 : 0, dP = r.perfil ? p1 - p0 : 0;
-  const g0 = typeof b.armonia === "number" ? b.armonia : f0 != null && p0 != null ? (f0 * nF + p0 * nP) / ((nF + nP) || 1) : f0;
-  const dG = (dF * (r.frente ? nF : 0) + dP * (r.perfil ? nP : 0)) / (((r.frente ? nF : 0) + (r.perfil ? nP : 0)) || 1);
-  const g1 = g0 != null ? cl(g0 + dG) : null;
-  const caja = (t, a, z) => a == null ? `<div class="sm-sc"><small>${t}</small><b class="mono">–</b></div>`
-    : `<div class="sm-sc"><small>${t}</small><span class="mono">${a.toFixed(1)}</span><i>→</i><b class="mono">${z.toFixed(1)}</b><em class="sm-d ${Math.abs(z - a) < 0.05 ? "" : z > a ? "sube" : "baja"}">${sg(z - a)}</em></div>`;
-  $("#smScores").innerHTML = caja("Armonía", g0, g1) + caja("Frente", f0, f1) + caja("Perfil", V.perfil ? p0 : null, p1);
-  $("#smFrenteN").innerHTML = f1 != null ? `<b class="mono">${f1.toFixed(1)}</b><em class="sm-d ${dF > 0.04 ? "sube" : dF < -0.04 ? "baja" : ""}">${sg(dF)}</em>` : "";
-  $("#smPerfilN").innerHTML = p1 != null ? `<b class="mono">${p1.toFixed(1)}</b><em class="sm-d ${dP > 0.04 ? "sube" : dP < -0.04 ? "baja" : ""}">${sg(dP)}</em>` : "";
+  // one score per photo, right under it
+  const nota = (a, z) => a == null ? "" : `<span class="sm-de mono">${a.toFixed(1)} →</span><b class="mono">${z.toFixed(1)}</b><em class="sm-d ${z - a > 0.04 ? "sube" : z - a < -0.04 ? "baja" : ""}">${sg(z - a)}</em>`;
+  $("#smFrenteN").innerHTML = nota(f0, f1);
+  $("#smPerfilN").innerHTML = V.perfil ? nota(p0, p1) : "";
   // the measures that moved most, front and profile together
   const cambios = [];
   for (const k of ["frente", "perfil"]) {
@@ -386,7 +406,6 @@ function numeros() {
   cambios.sort((p, q) => Math.abs(q.d) - Math.abs(p.d));
   $("#smDelta").innerHTML = cambios.length ? cambios.slice(0, 10).map(x => `<div class="sm-row"><span>${esc(x.m.nombre)}<small><i>${x.k === "frente" ? "Frente" : "Perfil"}</i> <span class="mono">${x.o.valor}${x.o.unidad || ""} → ${x.m.valor}${x.m.unidad || ""}</span></small></span><em class="sm-d ${x.d > 0 ? "sube" : "baja"}">${sg(x.d)}</em><b class="mono">${x.m.puntaje.toFixed(1)}</b></div>`).join("")
     : '<p class="hint">Mueve un control o elige un tratamiento para ver qué medidas cambian.</p>';
-  return { dG };
 }
 
 let raf = false;
@@ -452,7 +471,7 @@ function pintarTratamientos() {
       const xs = items.filter(x => x.t[2] === z); if (!xs.length) return "";
       const on = xs.filter(x => activos.has(x.i)).length, mejor = Math.max(...xs.map(x => x.g ?? -1));
       const abre = q || tratAbiertas.has(z);
-      return `<details class="sm-z sm-tz"${abre ? " open" : ""} data-tz="${z}"><summary><b>${esc(n)}</b><small>${xs.length} ${xs.length === 1 ? "tratamiento" : "tratamientos"}</small>${on ? `<span class="sm-z-n">${on}</span>` : ""}${mejor >= 0.05 ? `<em class="sm-tz-g mono">hasta +${mejor.toFixed(1)}</em>` : ""}<i aria-hidden="true">⌄</i></summary><div class="sm-t-l">${xs.map(tarjeta).join("")}</div></details>`;
+      return `<details class="sm-z sm-tz"${abre ? " open" : ""} data-tz="${z}"><summary>${icono(z)}<b>${esc(n)}</b><small>${xs.length} ${xs.length === 1 ? "tratamiento" : "tratamientos"}</small>${on ? `<span class="sm-z-n">${on}</span>` : ""}${mejor >= 0.05 ? `<em class="sm-tz-g mono">hasta +${mejor.toFixed(1)}</em>` : ""}<i aria-hidden="true">⌄</i></summary><div class="sm-t-l">${xs.map(tarjeta).join("")}</div></details>`;
     }).join("") || '<p class="hint">No encontramos ese tratamiento.</p>';
   }
 }
@@ -565,10 +584,10 @@ function pintarMovil() {
       const ts = TRAT.map((t, i) => [t, i]).filter(([t]) => t[2] === z), ms = MOV.filter(m => m.z === z && disp(m));
       if (!ts.length && !ms.length) return "";
       const on = ts.filter(([, i]) => activos.has(i)).length + ms.filter(m => mov[m.id]).length, mejor = Math.max(-1, ...ts.map(([, i]) => gan(i) ?? -1));
-      return `<button type="button" class="sm-zc${on ? " on" : ""}" data-zm="${z}"><b>${esc(n)}</b><small>${ts.length ? `${ts.length} ${ts.length === 1 ? "tratamiento" : "tratamientos"}` : `${ms.length} ajustes`}</small>${mejor >= 0.05 ? `<em class="mono">hasta +${mejor.toFixed(1)}</em>` : ""}${on ? `<span class="sm-z-n">${on}</span>` : ""}</button>`;
+      return `<button type="button" class="sm-zc${on ? " on" : ""}" data-zm="${z}">${icono(z)}<b>${esc(n)}</b><small>${ts.length ? `${ts.length} ${ts.length === 1 ? "tratamiento" : "tratamientos"}` : `${ms.length} ajustes`}</small>${mejor >= 0.05 ? `<em class="mono">hasta +${mejor.toFixed(1)}</em>` : ""}${on ? `<span class="sm-z-n">${on}</span>` : ""}</button>`;
     }).join("");
     const nx = EXTRAS.filter(x => extras.has(x.id)).length;
-    box.innerHTML = `<p class="sm-m-h">Elige una zona</p><div class="sm-zcs">${cards}<button type="button" class="sm-zc${nx ? " on" : ""}" data-zm="extras"><b>Sin cirugía</b><small>Grasa, piel, postura</small>${nx ? `<span class="sm-z-n">${nx}</span>` : ""}</button></div>`;
+    box.innerHTML = `<p class="sm-m-h">Elige una zona</p><div class="sm-zcs">${cards}<button type="button" class="sm-zc${nx ? " on" : ""}" data-zm="extras">${icono("extras")}<b>Sin cirugía</b><small>Grasa, piel, postura</small>${nx ? `<span class="sm-z-n">${nx}</span>` : ""}</button></div>`;
     return;
   }
   if (zonaM === "extras") { box.innerHTML = cabeza("Sin cirugía") + `<div class="sm-extras">${extrasHTML()}</div>`; return; }
@@ -581,7 +600,7 @@ function pintarMovil() {
 
 // ---------- export: before and after, front and profile, with the numbers, as one picture
 async function exportar() {
-  const b = $("#smExport"), m0 = mezcla; b.disabled = true; b.classList.add("cargando"); mezcla = 1;
+  const b = $("#smExport"); b.disabled = true; b.classList.add("cargando");
   try {
     const vistas = ["frente", "perfil"].filter(k => V[k]);
     const cw = 520, pad = 36, head = 120, pie = 150, gap = 18;
@@ -604,7 +623,7 @@ async function exportar() {
       }
     }
     // the numbers and what was changed
-    const sc = [...document.querySelectorAll("#smScores .sm-sc")].map(e => e.innerText.replace(/\s+/g, " ").trim());
+    const sc = [["Frente", "#smFrenteN"], ["Perfil", "#smPerfilN"]].map(([n, q]) => { const t = [...$(q).children].map(e => e.textContent); return t.length ? `${n} ${t[0]} ${t[1]}  (${t[2]})` : ""; }).filter(Boolean);
     g.fillStyle = "#1E2328"; g.font = "500 24px Inter, Helvetica, Arial, sans-serif"; g.fillText(sc.join("     "), pad, head + ch + 92);
     const cambios = [...TRAT.filter((_, i) => activos.has(i)).map(t => t[0]), ...MOV.filter(m => mov[m.id]).map(m => `${m.n} ${sg(mov[m.id], 1).replace(".0", "")}${m.u === "°" ? "°" : " mm"}`), ...EXTRAS.filter(e => extras.has(e.id)).map(e => e.n)];
     g.fillStyle = "#5B6470"; g.font = "400 18px Inter, Helvetica, Arial, sans-serif";
@@ -623,7 +642,7 @@ async function exportar() {
   } catch (e) {
     const m = $("#smMsg"); if (m) { m.textContent = "No pudimos exportar la imagen. Inténtalo de nuevo."; m.className = "msg show err"; }
   }
-  mezcla = m0; refrescar();
+  refrescar();
   b.disabled = false; b.classList.remove("cargando");
 }
 
@@ -636,8 +655,7 @@ async function cargarVista(k, url, sexo, pp) {
 }
 export async function iniciar(datos) {
   actuales = datos; base = datos.base || null;
-  for (const k in mov) delete mov[k]; extras.clear(); extrasTrat.clear(); activos.clear(); abierta = null; zonaM = null; mezcla = 1;
-  { const mz = $("#smMezcla"); if (mz) mz.value = 100; }
+  for (const k in mov) delete mov[k]; extras.clear(); extrasTrat.clear(); activos.clear(); abierta = null; zonaM = null; antesVista = false;
   for (const k in optimos) delete optimos[k];
   V.frente = await cargarVista("frente", datos.url, datos.sexo);
   V.perfil = null;
@@ -670,7 +688,6 @@ export function pedir(texto) { window.rsSimPedido = texto; if (listo) pendiente(
 function eventos() {
   const raiz = $("#simBox");
   raiz.addEventListener("input", e => {
-    if (e.target.id === "smMezcla") { mezcla = +e.target.value / 100; pintar(V.frente); pintar(V.perfil); return; }
     const r = e.target.closest("input[data-m]"); if (!r) return;
     const id = r.dataset.m, x = +r.value, m = MOVP[id];
     if (x) mov[id] = x; else delete mov[id];
@@ -709,17 +726,22 @@ function eventos() {
     if (d.classList.contains("sm-z") && d.open) abierta = d.dataset.z;
   }, true);
   const bq = $("#smBusca"); if (bq) bq.addEventListener("input", () => { busca = bq.value; pintarTratamientos(); });
-  // on a phone: what the panel under the photos shows (adjust, the measures, or ask Resalta GPT about it)
+  // on a phone: what the panel under the photos shows (adjust or the measures)
   raiz.addEventListener("click", e => {
     const md = e.target.closest("[data-smodo]");
     if (md) { modoM = md.dataset.smodo; $$("#simBox [data-smodo]").forEach(b => b.classList.toggle("on", b === md)); raiz.classList.toggle("sm-medidas", modoM === "medidas"); const d = $("#simBox .sm-med"); if (d && modoM === "medidas") d.open = true; return; }
     const zm = e.target.closest("[data-zm]");
     if (zm) { zonaM = zm.dataset.zm || null; pintarMovil(); const p = $("#smMovil"); if (p && innerWidth <= 900) p.scrollIntoView({ block: "nearest" }); return; }
-    const gp = e.target.closest("#smGpt");
-    if (gp) {
-      const cosas = [...TRAT.filter((_, i) => activos.has(i)).map(t => t[0]), ...MOV.filter(m => mov[m.id]).map(m => `${m.n.toLowerCase()} ${mmTxt(m, mov[m.id])}`), ...EXTRAS.filter(x => extras.has(x.id)).map(x => x.n.toLowerCase())];
-      gp.dataset.preguntar = cosas.length ? `Simulé esto en mi cara: ${cosas.join(", ")}. ¿Qué opinas y qué tendría que saber antes?` : "¿Qué cambio en mi cara me subiría más la armonía?";
-    }
   });
   const sel = $("#simBox .sm-pegado"); if (sel) sel.addEventListener("contextmenu", e => e.preventDefault());
+  // hold a photo (or the button under them) to see the photos as they were; let go and the changes come back
+  const ver = (si) => { if (antesVista === si) return; antesVista = si; raiz.classList.toggle("sm-viendo", si); pintar(V.frente, si); pintar(V.perfil, si); };
+  for (const el of [$("#simBox .sm-fotos"), $("#smAntes")]) {
+    if (!el) continue;
+    el.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && e.button) return; ver(true); });
+    el.addEventListener("pointerleave", () => ver(false));
+  }
+  ["pointerup", "pointercancel", "blur"].forEach(t => addEventListener(t, () => ver(false)));
+  const ba = $("#smAntes");
+  if (ba) { ba.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); ver(true); } }); ba.addEventListener("keyup", () => ver(false)); ba.addEventListener("blur", () => ver(false)); }
 }
