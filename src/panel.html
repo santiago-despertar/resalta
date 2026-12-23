@@ -158,6 +158,23 @@
       <div class="vpm-box">
         <button type="button" class="vpm-x" id="vpmX" aria-label="Cerrar">✕</button>
         <section class="vpm-s on" data-s="1">
+          <!-- phones: one simple screen, two plans and one button (the columns below are for a computer) -->
+          <div class="vm">
+            <span class="vm-foto" id="vmFoto" aria-hidden="true"></span>
+            <h2 class="vm-t">Desbloquea tu análisis completo</h2>
+            <div class="vm-pl" role="group" aria-label="Elige tu plan">
+              <button type="button" class="on" data-vm="hard" aria-pressed="true"><b>Completo</b><span data-price="hard">$499</span></button>
+              <button type="button" data-vm="soft" aria-pressed="false"><b>Esencial</b><span data-price="soft">$199</span></button>
+            </div>
+            <ul class="vm-li" data-vm-li="hard"><li>Tu calificación y tus medidas</li><li>Tu plan, paso a paso</li><li>Simulador en tu propia foto</li><li>Resalta GPT y reporte en PDF</li></ul>
+            <ul class="vm-li" data-vm-li="soft" hidden><li>Tu calificación general</li><li>Tus medidas de frente y perfil</li><li>Tu plan sin procedimientos</li></ul>
+            <div class="vm-fin">
+              <div class="msg" id="vmMsg" role="alert"></div>
+              <button type="button" class="vm-cta" id="vmCta" data-vpm-pagar="hard">Desbloquear</button>
+              <p class="vm-pago" id="vmPago">Un solo pago en MXN, con tarjeta u OXXO</p>
+              <p class="vm-pie">Al pagar aceptas los <a href="/terminos" target="_blank">términos</a> y el <a href="/privacidad" target="_blank">aviso de privacidad</a>. No hay reembolsos.</p>
+            </div>
+          </div>
           <div class="vpm-top">
             <div class="vpm-yo" id="vpmYo"><span class="vpm-foto" id="vpmFoto" aria-hidden="true"></span><span><b>Tu análisis ya está hecho</b><small id="vpmYoT">Falta desbloquearlo</small></span></div>
             <h2 id="vpmT">Desbloquea tu cara completa</h2>

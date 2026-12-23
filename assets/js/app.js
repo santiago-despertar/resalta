@@ -1856,15 +1856,24 @@
     }
     // Mejorar plan: what each plan includes, then the plans and Stripe
     function abrirMejora(paso) {
-      const m = $("#vpm"); if (m.hidden) history.pushState({ rsT: tabAct, rsM: 1 }, "");
+      const m = $("#vpm"); planMovil("hard"); if (m.hidden) history.pushState({ rsT: tabAct, rsM: 1 }, "");
       m.hidden = false; document.body.style.overflow = "hidden"; m.querySelector(".vpm-box").scrollTop = 0;
       // the person's own face and free score at the top: it is their analysis that is waiting
       const b2 = vpOrder && vpOrder.medidas && vpOrder.medidas.beta2, f = b2 && b2.resumen && b2.resumen.frente;
       $("#vpmYoT").textContent = f != null ? `Armonía de frente ${f.toFixed(1)} · tu calificación general y tu plan te esperan` : "Tu calificación general y tu plan te esperan";
       const src = ($("#appAn img") || $(".order.actual .order-fotos img") || {}).src;
-      if (src) $("#vpmFoto").style.backgroundImage = `url("${src}")`;
+      if (src) ["#vpmFoto", "#vmFoto"].forEach(x => { $(x).style.backgroundImage = `url("${src}")`; });
+      $("#vmFoto").hidden = !src;
+      $("#vmPago").textContent = `Un solo pago${SUFIJO ? " en " + SUFIJO : ""}, con tarjeta${moneda === "MXN" ? " u OXXO" : ""}`;
+      clearMsg($("#vmMsg")); clearMsg($("#vpmMsg"));
       $("#vpmOxxo").hidden = moneda !== "MXN";
       registrar("mejorar_plan", { paso: paso || 1 });
+    }
+    // the phone version: tapping a plan marks it, shows what it includes and sets what the button charges
+    function planMovil(t) {
+      $$("#vpm [data-vm]").forEach(b => { const on = b.dataset.vm === t; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+      $$("#vpm [data-vm-li]").forEach(u => { u.hidden = u.dataset.vmLi !== t; });
+      $("#vmCta").dataset.vpmPagar = t;
     }
     function ocultarMejora() { $("#vpm").hidden = true; document.body.style.overflow = ""; }
     function cerrarMejora() { ocultarMejora(); if ((history.state || {}).rsM) history.back(); }
@@ -1874,11 +1883,12 @@
       const vt = e.target.closest("[data-vp-tab]"); if (vt) { e.preventDefault(); vpTab(vt.dataset.vpTab); return; }
       const ir = e.target.closest("[data-vpm-ir]"); if (ir) { abrirMejora(+ir.dataset.vpmIr); return; }
       if (e.target.closest("[data-vpm-cerrar]") || e.target.id === "vpmX" || e.target.id === "vpm") { cerrarMejora(); return; }
+      const vm = e.target.closest("[data-vm]"); if (vm) { planMovil(vm.dataset.vm); return; }
       const pg = e.target.closest("[data-vpm-pagar]"); if (pg) pagarPlan(pg);
     });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#vpm").hidden) cerrarMejora(); });
     async function pagarPlan(b) {
-      const tier = b.dataset.vpmPagar, m = (b.closest(".vpl-precio") || document).querySelector("[data-pago-msg]") || $("#vpmMsg"); clearMsg(m);
+      const tier = b.dataset.vpmPagar, m = b.id === "vmCta" ? $("#vmMsg") : b.closest("#vpm") ? $("#vpmMsg") : (b.closest(".vpl-precio") || document).querySelector("[data-pago-msg]") || $("#vpmMsg"); // the message shows next to the button that was pressed clearMsg(m);
       if (!vpOrder) return;
       track("begin_checkout", { currency: moneda, value: precio(tier), items: [{ item_id: tier, item_name: (C.PLAN_NAMES || {})[tier] }] });
       const txt = b.textContent; b.disabled = true; b.textContent = "Abriendo el pago…";
