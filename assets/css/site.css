@@ -4790,3 +4790,11 @@ html[data-tab=chat] body[data-page=panel] .site-footer{display:none}
   .con-app body[data-page=panel] .pa-hola{margin-top:12px}
   body[data-page=panel] .dash-nav{background:#fff}
 }
+/* on a computer too: a small, even gap under the top bar */
+@media (min-width:901px){
+  .con-app body[data-page=panel] .app-main{padding-top:96px}
+  .con-app body[data-page=panel] #reportArea{margin-top:0}
+}
+/* the big score over the photo follows the same colours as the list next to it */
+.p2-an-foto .p2-num.lg2[data-c=ambar]{color:#F0B27A}
+.p2-an-foto .p2-num.lg2[data-c=rojo]{color:#F2978A}
