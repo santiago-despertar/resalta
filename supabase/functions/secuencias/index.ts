@@ -15,6 +15,9 @@ const MAX_POR_CORRIDA = 150;    // emails per run
 // Sender's plan accepts about 100 emails in any 24 hours, shared by every flow. The sequences only use a part, so
 // results and "your analysis is ready" emails always have room. Change them with secrets if the plan changes.
 const LIMITE_DIA = Number(Deno.env.get("SENDER_LIMITE_DIA") ?? "100");
+// Nobody gets a first sales email weeks after leaving: past these days without having received any, they are skipped
+// (they stay in the list, so raising the number would write to them again).
+const DIAS_PRIMER_CORREO = Number(Deno.env.get("SECUENCIA_DIAS_PRIMERO") ?? "14");
 const RESERVA_AVISOS = Number(Deno.env.get("SENDER_RESERVA_AVISOS") ?? "40");
 type Obj = Record<string, any>; // deno-lint-ignore no-explicit-any
 
@@ -319,6 +322,7 @@ const atender = (async (req: Request): Promise<Response> => {
   let cuenta = 0;
   for (const ins of activos) {
     if (lleno || cuenta >= cupoGeneral) break;
+    if (!conAlgo.has(ins.user_id) && ahora - new Date(ins.desde).getTime() > DIAS_PRIMER_CORREO * 864e5) continue;
     if (compro.has(ins.user_id)) { await admin.from("secuencia_inscritos").update({ salio_at: new Date().toISOString(), motivo: "compra" }).eq("user_id", ins.user_id); resumen.salieron++; continue; }
     if (bajas.has(ins.email)) { await admin.from("secuencia_inscritos").update({ salio_at: new Date().toISOString(), motivo: "baja" }).eq("user_id", ins.user_id); continue; }
     const pasos = porSec[ins.secuencia] ?? [];
@@ -388,6 +392,7 @@ const atender = (async (req: Request): Promise<Response> => {
     for (const e of hechosL) ultimoL[e.email] = Math.max(ultimoL[e.email] ?? 0, new Date(e.enviado_at).getTime());
     for (const ins of activosL) {
       if (lleno || cuenta >= cupo) break;
+      if (!ultimoL[ins.email] && ahora - new Date(ins.desde).getTime() > DIAS_PRIMER_CORREO * 864e5) continue;
       const sale = (motivo: string) => admin.from("lead_secuencia").update({ salio_at: new Date().toISOString(), motivo }).eq("email", ins.email);
       if (bajas.has(ins.email)) { await sale("baja"); continue; }
       if (sinInteres(ins.email)) { await sale("no_abre"); resumen.salieron++; continue; }
