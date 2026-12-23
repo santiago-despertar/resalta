@@ -4695,7 +4695,7 @@ li.p2-step.p5-c{display:flex!important;flex-direction:column;align-items:stretch
   .sm-m-h{margin:2px 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
   .sm-zcs{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;margin:0 -24px;padding:2px 24px 10px}
   .sm-zcs::-webkit-scrollbar{display:none}
-  .sm-zc{position:relative;flex:0 0 136px;height:112px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;padding:12px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(160deg,#F7F8FA,#E6EBEF);font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .sm-zc{position:relative;flex:0 0 136px;min-height:144px;box-sizing:border-box;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;padding:12px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(160deg,#F7F8FA,#E6EBEF);font:inherit;color:inherit;text-align:left;cursor:pointer}
   .sm-zc.on{border-color:var(--ink)}
   .sm-zc b{font-size:15px;font-weight:500;line-height:1.2}
   .sm-zc small{font-size:12px;color:var(--ink-muted)}
