@@ -554,7 +554,7 @@
   "busquedas": 4400,
   "dificultad": 10,
   "slug": "sonrisa-gingival",
-  "estado": "pendiente"
+  "estado": "escrito"
  },
  {
   "n": 49,
@@ -565,7 +565,7 @@
   "busquedas": 6600,
   "dificultad": 20,
   "slug": "ojos-almendrados",
-  "estado": "pendiente",
+  "estado": "escrito",
   "tipo": "long tail",
   "mercado_busquedas": "MX"
  },
@@ -578,7 +578,7 @@
   "busquedas": 135000,
   "dificultad": 43,
   "slug": "rinoplastia",
-  "estado": "pendiente"
+  "estado": "escrito"
  },
  {
   "n": 51,
